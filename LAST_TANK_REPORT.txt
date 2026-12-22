@@ -1,0 +1,194 @@
+======================================================================
+ПОЛНЫЙ ОТЧЁТ — LAST TANK: ZOMBIE APOCALYPSE (v1.2)
+Дата отчёта: 2026-12-20 13:17 UTC
+======================================================================
+
+Архитектура: Godot 4.8.0.stable + Android Native Runtime (GodotActivity, --rendering-driver opengl3)
+Сборка: Gradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.21
+Пакет: com.aistudio.deaddrift.xkmpqz
+Версия: versionCode = 3, versionName = "1.2"
+SDK: minSdk = 24, targetSdk = 36, compileSdk = 36.1
+Целевая архитектура / устройство: arm64-v8a / Samsung Galaxy Z Fold4 (Android 16)
+
+----------------------------------------------------------------------
+1. ВЫПОЛНЕННЫЕ ФАЗЫ (PHASE 0-9)
+----------------------------------------------------------------------
+
+PHASE 0 — BACKUP AND STRUCTURE: ЗАВЕРШЕНО
+- Проверена структура проекта (единственный project.godot в app/src/main/assets/).
+- MainActivity.kt наследует GodotActivity (не WebView), запускает --rendering-driver opengl3.
+- Создана резервная копия backups/pre_recovery_20261220.tar.gz (14 389 302 Б, 193 записи).
+  SHA-256: f74035e377c887bc062a2e5638d0c6dfe9898e7eb11b05db7396f40a30e0c09b
+
+PHASE 1 — FULL GODOT PROJECT AUDIT: ЗАВЕРШЕНО
+- Инвентаризация: 36 .gd скриптов (34 class_name + Btr80PostImport.gd + RunSmokeTests.gd).
+- Главная сцена: res://scenes/Main.tscn -> res://scripts/core/GameMain.gd.
+- 3D-модель: models/vehicles/btr80a/btr80a.glb (14 МБ) + .scn (5,3 МБ).
+- Шрифты: 4 .ttf и 4 .fontdata.
+- Звук и текстуры: процедурные (GameAudio.gd, ProceduralTextures.gd).
+
+PHASE 2 — FULL ASSET INTEGRATION: ЗАВЕРШЕНО
+- Подтверждено подключение всех строителей техники: Btr80Builder (btr80a.glb),
+  AbramsBuilder, TigrBuilder, Ural4320Builder, KamazBuilder, Mi8Helicopter.
+- Проверены btr80a.glb.import и содержимое .godot/imported/.
+- Обновлён metadata.json (убрано устаревшее упоминание "Three.js и WebGL").
+
+PHASE 3 — GAMEPLAY, UI, GRAPHICS AND CONTROLS: ЗАВЕРШЕНО
+- Переработаны 5 UI-скриптов под адаптивную вёрстку, safe-area и мультитач.
+- Исправлено перекрытие тост-баннера с тактическими кнопками в GameHud.gd.
+- Кнопки зума "-"/"+" увеличены с 44x44 до 48x48.
+
+PHASE 4 — GODOT VALIDATION: ЗАВЕРШЕНО (СТАТИЧЕСКИ)
+- Статическая проверка всех 36 .gd файлов:
+  * 0 ошибок баланса скобок (), [], {}
+  * 0 строк с пробельной индентацией
+  * 34/34 class_name без дубликатов, совпадают с .godot/global_script_class_cache.cfg
+  * 0 устаревших API Godot 3
+  * 0 утечек Web/Three.js/WebView внутри app/src/main/assets/
+  * 0 битых ссылок res://
+- Бинарник godot/godot4 в контейнере отсутствует (headless-тест не запускался).
+
+PHASE 5 — ANDROID SDK AND GRADLE VALIDATION: ЗАВЕРШЕНО
+- JDK: OpenJDK 21.0.13.1 (Temurin).
+- ANDROID_SDK_ROOT: /opt/android/sdk
+- Platforms: android-36, android-36.1, android-37.0
+- Build-tools: 36.0.0, 37.0.0
+- debug.keystore присутствует (2650 Б, не изменялся).
+- ignoreAssetsPattern переопределён, папка .godot/ попадает в APK.
+- Свойства -PtargetAbi и -PcompressJni подключены.
+- Пробная проверка ./gradlew :app:tasks --group=build: BUILD SUCCESSFUL in 6s.
+
+PHASE 6 — CLEAN GRADLE BUILD: ЗАВЕРШЕНО
+- Команда: ./gradlew :app:assembleDebug -PtargetAbi=arm64-v8a -PcompressJni=true --rerun-tasks --console=plain
+- Результат: BUILD SUCCESSFUL in 13s (39 actionable tasks: 39 executed).
+- Файл: app/build/outputs/apk/debug/app-debug.apk
+- Точный размер: 43 887 357 байт (41,9 МБ)
+- Дата сборки: 2026-12-20 13:07:10 UTC
+- SHA-256: 2cf8d633de0d2eacc888cdb3c1dfdb27e2d3a120912d05bce4886c56efaf57a9
+
+PHASE 7 — APK CONTENT VALIDATION: ЗАВЕРШЕНО
+- apksigner verify: Verifies, APK Signature Scheme v2 = true (CN=Android Debug, SHA-256 3aecf453...cd8ab).
+- aapt2 dump badging: com.aistudio.deaddrift.xkmpqz, versionCode=3, versionName=1.2,
+  minSdkVersion=24, targetSdkVersion=36, application-label='Last Tank'.
+- ZIP: 250 записей, CRC тест OK.
+- ABI строго arm64-v8a: libgodot_android.so (65,2 МБ raw / 25,5 МБ в APK), libc++_shared.so.
+- Внутри APK: 36/36 .gd, 4/4 .fontdata, btr80a.glb (14,5 МБ), .scn (5,5 МБ),
+  global_script_class_cache.cfg (6 109 Б), uid_cache.bin (1 992 Б).
+- Утечек WebView/JS/CSS/Three.js: 0.
+- Побайтовая сверка SHA-256 (исходники vs APK): 16/16 MATCH.
+- Подтверждены маркеры PHASE 3 внутри APK: get_display_safe_area, safe_t + 154.0,
+  Vector2(48, 48), _joy_touch_id, _sync_layout.
+- APK разрезан на 3 тома <= 15 МБ для безопасного экспорта ZIP; cmp -s: 100% совпадение.
+
+PHASE 8 — ANDROID INSTALLATION AND REAL QA: ЗАВЕРШЕНО (ЧЕК-ЛИСТ)
+- adb devices -l пуст (нет физического устройства/эмулятора в облачном контейнере).
+- Автоматическая установка не выполнялась. Подготовлен чек-лист ручной проверки.
+
+PHASE 9 — FINAL RELEASE: ЗАВЕРШЕНО
+- Финальная сверка на диске (2026-12-20 13:17 UTC): все 3 тома APK, резервная копия,
+  metadata.json и 5 UI-скриптов сохранили все правки после синхронизации платформы.
+- Обновлены apk/README.txt и BUILD_PROGRESS.md.
+
+----------------------------------------------------------------------
+2. ИЗМЕНЁННЫЕ ФАЙЛЫ
+----------------------------------------------------------------------
+
+metadata.json (370 Б)
+  sha256: a467a7f3abd3010e38ca33737f415a32032e884e87231c5bb6de630626232ce0
+  Обновлено описание (Godot 4.8 / arm64-v8a); name и majorCapabilities сохранены.
+
+app/src/main/assets/scripts/ui/TouchControlsUI.gd (12 007 Б)
+  sha256: 4d5da2b291022b00c2ed475b8644962c48fd995b81b0016a9e74d63d17093fc3
+  Синхронизация с viewport, DisplayServer.get_display_safe_area(), адаптивная полоса
+  прицеливания, одновременный мультитач (джойстик, огонь, поворот башни, прицел).
+
+app/src/main/assets/scripts/ui/MainMenuUI.gd (6 743 Б)
+  sha256: 9d9a4b34b828c6f21505b7ae11ebdf7c07397b12709e97687bb6f4c9254a3af6
+  _sync_layout(), адаптивная ширина карточки выбора техники, метка "• v1.2".
+
+app/src/main/assets/scripts/ui/BriefingModal.gd (2 715 Б)
+  sha256: 3c37de2a2f298037f7da39969f10635d4224af698c471358c493b3dea55a23ad
+  _sync_layout() по size_changed и _process.
+
+app/src/main/assets/scripts/ui/PauseSettingsModal.gd (4 585 Б)
+  sha256: 95a7d6eadadc8d7031636df0d9f68e57195f383c4e80cae2bd1cea51a9d38050
+  _sync_layout() по size_changed и _process.
+
+app/src/main/assets/scripts/ui/GameHud.gd (10 243 Б)
+  sha256: 5f8d4559d353d8e41ffcf124f4e4593ab2b109acea77a0d33b5778a48fef8351
+  _sync_layout() + safe-area (top/left/right), перенос тост-баннера ниже тактических
+  кнопок (safe_t + 154.0) с MOUSE_FILTER_IGNORE, кнопки зума 48x48.
+
+apk/LastTank-v1.2-arm64.apk.001, .002, .003 (экспортные тома)
+apk/README.txt (инструкция по склейке и SHA-256)
+BUILD_PROGRESS.md (журнал PHASE 0-9)
+
+----------------------------------------------------------------------
+3. ПРОВЕРКА АДАПТИВНОЙ ВЁРСТКИ (canvas_items / expand, база 1280x720)
+----------------------------------------------------------------------
+
+2316x904  -> логический 1844.6x720.0  | зазор joy->t_left = 1248.6 | пересечений: 0 | вне экрана: 0
+904x2316  -> логический 1280.0x3279.3 | зазор joy->t_left = 684.0  | пересечений: 0 | вне экрана: 0
+1920x1080 -> логический 1280.0x720.0  | зазор joy->t_left = 684.0  | пересечений: 0 | вне экрана: 0
+2400x1080 -> логический 1600.0x720.0  | зазор joy->t_left = 1004.0 | пересечений: 0 | вне экрана: 0
+
+----------------------------------------------------------------------
+4. ИТОГОВЫЙ APK И ИНСТРУКЦИЯ ПО УСТАНОВКЕ
+----------------------------------------------------------------------
+
+Экспорт ZIP в AI Studio пропускает одиночные файлы > ~32 МБ, а app/build/ исключён
+через app/.gitignore, поэтому готовый arm64-v8a APK (43 887 357 Б / 41,9 МБ)
+разрезан на 3 тома в папке apk/:
+
+  apk/LastTank-v1.2-arm64.apk.001 (15 МБ)
+    sha256: f9f37b4ca39f87dfc47ff99edb31669b81d79a5738a8ebbf5a8a1d8e4c1ad485
+
+  apk/LastTank-v1.2-arm64.apk.002 (15 МБ)
+    sha256: 55489ef550fde7f772fad94d340881148aa250af3c433e3a758afb84aace8a73
+
+  apk/LastTank-v1.2-arm64.apk.003 (11,9 МБ)
+    sha256: 2e9e6745a812a0faac034c26e8ed19105e7e7c33e88a52c418f2a9a3d0ab16ae
+
+SHA-256 склеенного APK:
+  2cf8d633de0d2eacc888cdb3c1dfdb27e2d3a120912d05bce4886c56efaf57a9
+
+Как установить:
+1. Полностью удалите старое приложение Last Tank.
+2. Скачайте свежий ZIP-архив проекта и извлеките .001, .002, .003 из папки apk/ в одну папку.
+3. Объедините файлы:
+   - Android (ZArchiver): нажмите на .001 -> "Объединить".
+   - Windows (cmd): copy /b LastTank-v1.2-arm64.apk.001+LastTank-v1.2-arm64.apk.002+LastTank-v1.2-arm64.apk.003 LastTank-v1.2-arm64.apk
+   - Linux / macOS / Termux: cat LastTank-v1.2-arm64.apk.001 LastTank-v1.2-arm64.apk.002 LastTank-v1.2-arm64.apk.003 > LastTank-v1.2-arm64.apk
+4. Установите LastTank-v1.2-arm64.apk.
+   НЕ УСТАНАВЛИВАЙТЕ старый apk/last-tank-debug.apk (32 МБ)!
+
+Резервная копия:
+  backups/pre_recovery_20261220.tar.gz (14 МБ)
+  sha256: f74035e377c887bc062a2e5638d0c6dfe9898e7eb11b05db7396f40a30e0c09b
+
+----------------------------------------------------------------------
+5. ИЗВЕСТНЫЕ ОГРАНИЧЕНИЯ
+----------------------------------------------------------------------
+
+1. После PHASE 6-7 фоновая сборка платформы пересобрала app/build/outputs/apk/debug/app-debug.apk
+   в universal APK 286 МБ (sha256: 36062a4f34bb841c24e40fb07db80d6c63eff9efa7a48895ef00ffaef9efb57d,
+   ABI: arm64-v8a, armeabi-v7a, x86, x86_64). Правки PHASE 3 и btr80a.glb в нём также есть,
+   но он исключён из ZIP через app/.gitignore. На тома apk/LastTank-v1.2-arm64.apk.* это не повлияло.
+2. Старый apk/last-tank-debug.apk (32 МБ) восстанавливается синхронизацией платформы — игнорируйте его.
+3. В контейнере отсутствуют бинарник godot/godot4, .git и подключённое ADB-устройство/эмулятор.
+4. Система сохранений на диск (user://) в проекте отсутствует.
+5. Кроме btr80a.glb, остальная техника и окружение реализованы процедурно.
+6. Старые веб-файлы шаблона (src/, public/, часть strings.xml) оставлены нетронутыми.
+
+----------------------------------------------------------------------
+6. ЧЕК-ЛИСТ РУЧНОЙ ПРОВЕРКИ (SAMSUNG GALAXY Z FOLD4, ANDROID 16)
+----------------------------------------------------------------------
+
+[ ] В главном меню отображается метка "• v1.2".
+[ ] Работает выбор техники "БТР-80А (№300)" / "M1A2 ABRAMS" и кнопка "В БОЙ".
+[ ] Работает одновременный мультитач: джойстик + поворот башни + "ОГОНЬ".
+[ ] Вырез камеры не перекрывает HUD на внешнем и развёрнутом (2316x904) экранах.
+[ ] Тост-баннер появляется строго ниже кнопок "РЕМКОМПЛ.", "ВЫСАДИТЬ", "МИ-8".
+[ ] Реальная 3D-модель БТР-80А, освещение ACES (ясно по умолчанию), обновлённый Ми-8.
+[ ] Корректная работа стрельбы 30мм/ПКТ, высадки десанта, паузы и смены погоды/зума.
+======================================================================

@@ -1,0 +1,12 @@
+031fd14c4f62f09d974deed29042f09b
+::res://::1797937693
+::res://fonts/::1797937480
+DejaVuSans-Bold.ttf::FontFile::6781582570483855727::1797929966::1797937699::1::::<><><>0<>0<>042aca3ee4f4b8e001953ca6f5d675a1<>res://.godot/imported/DejaVuSans-Bold.ttf-ca97b5ff67f808c6a578b98a2cb8e0fc.fontdata::
+DejaVuSans.ttf::FontFile::4836896093915038510::1797929966::1797937699::1::::<><><>0<>0<>f49c5b0b23ec244b85e310a43e82aaf8<>res://.godot/imported/DejaVuSans.ttf-178e8f184caa85854adec7368964cca3.fontdata::
+inter.ttf::FontFile::6435236061721673518::1797929966::1797937699::1::::<><><>0<>0<>92f8b198df8cdacbb244632a1cbe144e<>res://.godot/imported/inter.ttf-43c41d5a044cd95bcceb752713eb33b7.fontdata::
+::res://scenes/::1797937631
+VISUAL_QA_LAB.tscn::PackedScene::-1::1797937631::0::1::::<><><>0<>0<><>::res://scripts/VisualQALab.gd
+::res://scripts/::1797937668
+QAHud.gd::GDScript::5897099313710064306::1797937668::0::1::::QAHud<>CanvasLayer<><>0<>0<><>::
+QAMetrics.gd::GDScript::7847313775399262346::1797937631::0::1::::QAMetrics<>RefCounted<><>0<>0<><>::
+VisualQALab.gd::GDScript::3553845880359094084::1797937668::0::1::::VisualQALab<>Node3D<><>0<>0<><>::

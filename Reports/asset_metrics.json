@@ -1,0 +1,1616 @@
+{
+  "generatedAt": "2026-12-22T09:13:53.974Z",
+  "target": {
+    "engine": "Godot 4.8 Stable",
+    "renderer": "GL Compatibility (opengl3)",
+    "platform": "Android arm64-v8a (Samsung Galaxy Z Fold4, Android 16)",
+    "vramCompression": "ETC2/ASTC (import_etc2_astc=true)",
+    "lodDistancesMeters": {
+      "LOD0": "0-20",
+      "LOD1": "20-45",
+      "LOD2": "45-80",
+      "LOD3": "80+"
+    }
+  },
+  "models": [
+    {
+      "id": "btr80a",
+      "category": "military_vehicle_hero",
+      "profile": "military_vehicle_hero",
+      "source": "Assets_Original/local_models/btr80a.glb",
+      "optimizedFile": "Assets_Optimized/btr80a.glb",
+      "origSize": 14488020,
+      "optSize": 2515156,
+      "sizeReductionPct": 82.6,
+      "before": {
+        "meshes": 48,
+        "prims": 48,
+        "verts": 391796,
+        "tris": 159319,
+        "materials": 7,
+        "doubleSidedMats": 7,
+        "textures": 0,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 48,
+        "prims": 48,
+        "verts": 86459,
+        "tris": 68275,
+        "materials": 7,
+        "doubleSidedMats": 0,
+        "textures": 0,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 0,
+        "vramAfterMiB": 0,
+        "resizedCount": 0,
+        "reencodedCount": 0
+      },
+      "triReductionPct": 57.1,
+      "meshReductionPct": 0,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_7",
+        "weld",
+        "lod0_simplify_lockBorder_err_0.004"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/btr80a/btr80a_LOD0.glb",
+          "bytes": 2515156,
+          "verts": 86459,
+          "tris": 68275,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/btr80a/btr80a_LOD1.glb",
+          "bytes": 2161956,
+          "verts": 74905,
+          "tris": 55625,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/btr80a/btr80a_LOD2.glb",
+          "bytes": 2026452,
+          "verts": 70405,
+          "tris": 51043,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/btr80a/btr80a_LOD3.glb",
+          "bytes": 1989848,
+          "verts": 69204,
+          "tris": 49745,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "gaz_tigr_free",
+      "category": "military_vehicle_support",
+      "profile": "military_vehicle_support",
+      "source": "Assets_Original/drive/Техника__gaz_tigr_free.glb",
+      "optimizedFile": "Assets_Optimized/gaz_tigr_free.glb",
+      "origSize": 6566500,
+      "optSize": 2227188,
+      "sizeReductionPct": 66.1,
+      "before": {
+        "meshes": 32,
+        "prims": 32,
+        "verts": 91813,
+        "tris": 89413,
+        "materials": 28,
+        "doubleSidedMats": 28,
+        "textures": 2,
+        "skins": 0,
+        "animations": 2,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 32,
+        "prims": 32,
+        "verts": 43851,
+        "tris": 33784,
+        "materials": 18,
+        "doubleSidedMats": 0,
+        "textures": 1,
+        "skins": 0,
+        "animations": 2,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 5.33,
+        "vramAfterMiB": 1.33,
+        "resizedCount": 1,
+        "reencodedCount": 1
+      },
+      "triReductionPct": 62.2,
+      "meshReductionPct": 0,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_18",
+        "textures_opt_1(resized_1)",
+        "weld",
+        "lod0_simplify_ratio_0.280"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/gaz_tigr_free/gaz_tigr_free_LOD0.glb",
+          "bytes": 2227188,
+          "verts": 43851,
+          "tris": 33784,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/gaz_tigr_free/gaz_tigr_free_LOD1.glb",
+          "bytes": 1905396,
+          "verts": 37035,
+          "tris": 25840,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/gaz_tigr_free/gaz_tigr_free_LOD2.glb",
+          "bytes": 1577580,
+          "verts": 30457,
+          "tris": 19043,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/gaz_tigr_free/gaz_tigr_free_LOD3.glb",
+          "bytes": 1164116,
+          "verts": 22024,
+          "tris": 14130,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "vehicle_63bf527a",
+      "category": "military_vehicle_support",
+      "profile": "military_vehicle_support",
+      "source": "Assets_Original/drive/Техника__63bf527a2a834d99b0a1f29994be2f9d.glb",
+      "optimizedFile": "Assets_Optimized/vehicle_63bf527a.glb",
+      "origSize": 4077696,
+      "optSize": 2601140,
+      "sizeReductionPct": 36.2,
+      "before": {
+        "meshes": 96,
+        "prims": 96,
+        "verts": 101685,
+        "tris": 60561,
+        "materials": 16,
+        "doubleSidedMats": 16,
+        "textures": 0,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_emissive_strength"
+        ]
+      },
+      "after": {
+        "meshes": 16,
+        "prims": 16,
+        "verts": 87731,
+        "tris": 45711,
+        "materials": 16,
+        "doubleSidedMats": 2,
+        "textures": 0,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_emissive_strength"
+        ]
+      },
+      "textures": {
+        "vramBeforeMiB": 0,
+        "vramAfterMiB": 0,
+        "resizedCount": 0,
+        "reencodedCount": 0
+      },
+      "triReductionPct": 24.5,
+      "meshReductionPct": 83.3,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_14",
+        "flatten",
+        "join_by_material",
+        "weld",
+        "lod0_simplify_ratio_0.330"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/vehicle_63bf527a/vehicle_63bf527a_LOD0.glb",
+          "bytes": 2601140,
+          "verts": 87731,
+          "tris": 45711,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/vehicle_63bf527a/vehicle_63bf527a_LOD1.glb",
+          "bytes": 2563184,
+          "verts": 86533,
+          "tris": 44360,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/vehicle_63bf527a/vehicle_63bf527a_LOD2.glb",
+          "bytes": 2555616,
+          "verts": 86290,
+          "tris": 44129,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/vehicle_63bf527a/vehicle_63bf527a_LOD3.glb",
+          "bytes": 2552888,
+          "verts": 86207,
+          "tris": 44042,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "sedan1",
+      "category": "civilian_vehicle",
+      "profile": "civilian_vehicle",
+      "source": "Assets_Original/drive/abandoned_generic_sedan_1_-_game_ready.glb",
+      "optimizedFile": "Assets_Optimized/sedan1.glb",
+      "origSize": 3933060,
+      "optSize": 1215524,
+      "sizeReductionPct": 69.1,
+      "before": {
+        "meshes": 16,
+        "prims": 16,
+        "verts": 9500,
+        "tris": 9591,
+        "materials": 1,
+        "doubleSidedMats": 1,
+        "textures": 3,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "after": {
+        "meshes": 1,
+        "prims": 1,
+        "verts": 7182,
+        "tris": 6500,
+        "materials": 1,
+        "doubleSidedMats": 0,
+        "textures": 3,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "textures": {
+        "vramBeforeMiB": 16,
+        "vramAfterMiB": 4,
+        "resizedCount": 3,
+        "reencodedCount": 3
+      },
+      "triReductionPct": 32.2,
+      "meshReductionPct": 93.8,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_1",
+        "flatten",
+        "join_by_material",
+        "textures_opt_3(resized_3)",
+        "weld",
+        "lod0_simplify_ratio_0.678"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/sedan1/sedan1_LOD0.glb",
+          "bytes": 1215524,
+          "verts": 7182,
+          "tris": 6500,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/sedan1/sedan1_LOD1.glb",
+          "bytes": 1127732,
+          "verts": 5597,
+          "tris": 4548,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/sedan1/sedan1_LOD2.glb",
+          "bytes": 1032412,
+          "verts": 3856,
+          "tris": 2590,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/sedan1/sedan1_LOD3.glb",
+          "bytes": 993904,
+          "verts": 3132,
+          "tris": 1964,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "sedan2",
+      "category": "civilian_vehicle",
+      "profile": "civilian_vehicle",
+      "source": "Assets_Original/drive/abandoned_generic_sedan_2_-_game_ready.glb",
+      "optimizedFile": "Assets_Optimized/sedan2.glb",
+      "origSize": 5055480,
+      "optSize": 1677360,
+      "sizeReductionPct": 66.8,
+      "before": {
+        "meshes": 15,
+        "prims": 15,
+        "verts": 18660,
+        "tris": 16463,
+        "materials": 1,
+        "doubleSidedMats": 1,
+        "textures": 3,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "after": {
+        "meshes": 2,
+        "prims": 2,
+        "verts": 11527,
+        "tris": 7998,
+        "materials": 1,
+        "doubleSidedMats": 0,
+        "textures": 3,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "textures": {
+        "vramBeforeMiB": 16,
+        "vramAfterMiB": 4,
+        "resizedCount": 3,
+        "reencodedCount": 3
+      },
+      "triReductionPct": 51.4,
+      "meshReductionPct": 86.7,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_1",
+        "flatten",
+        "join_by_material",
+        "textures_opt_3(resized_3)",
+        "weld",
+        "lod0_simplify_ratio_0.486"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/sedan2/sedan2_LOD0.glb",
+          "bytes": 1677360,
+          "verts": 11527,
+          "tris": 7998,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/sedan2/sedan2_LOD1.glb",
+          "bytes": 1527316,
+          "verts": 9224,
+          "tris": 5597,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/sedan2/sedan2_LOD2.glb",
+          "bytes": 1446876,
+          "verts": 7903,
+          "tris": 4311,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/sedan2/sedan2_LOD3.glb",
+          "bytes": 1445804,
+          "verts": 7886,
+          "tris": 4298,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "ghoul_animation",
+      "category": "zombie_rigged",
+      "profile": "zombie_rigged",
+      "source": "Assets_Original/drive/ghoul_animation.glb",
+      "optimizedFile": "Assets_Optimized/ghoul_animation.glb",
+      "origSize": 753588,
+      "optSize": 557108,
+      "sizeReductionPct": 26.1,
+      "before": {
+        "meshes": 1,
+        "prims": 1,
+        "verts": 3138,
+        "tris": 5036,
+        "materials": 1,
+        "doubleSidedMats": 1,
+        "textures": 1,
+        "skins": 1,
+        "animations": 4,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 1,
+        "prims": 1,
+        "verts": 3138,
+        "tris": 5036,
+        "materials": 1,
+        "doubleSidedMats": 0,
+        "textures": 1,
+        "skins": 1,
+        "animations": 4,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 0.33,
+        "vramAfterMiB": 0.33,
+        "resizedCount": 0,
+        "reencodedCount": 1
+      },
+      "triReductionPct": 0,
+      "meshReductionPct": 0,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_1",
+        "textures_opt_1(resized_0)",
+        "weld"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/ghoul_animation/ghoul_animation_LOD0.glb",
+          "bytes": 557108,
+          "verts": 3138,
+          "tris": 5036,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/ghoul_animation/ghoul_animation_LOD1.glb",
+          "bytes": 502900,
+          "verts": 2332,
+          "tris": 3524,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/ghoul_animation/ghoul_animation_LOD2.glb",
+          "bytes": 445788,
+          "verts": 1474,
+          "tris": 2013,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/ghoul_animation/ghoul_animation_LOD3.glb",
+          "bytes": 400436,
+          "verts": 783,
+          "tris": 905,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "zombie",
+      "category": "zombie_rigged",
+      "profile": "zombie_rigged",
+      "source": "Assets_Original/drive/zombie.glb",
+      "optimizedFile": "Assets_Optimized/zombie.glb",
+      "origSize": 24790904,
+      "optSize": 2573624,
+      "sizeReductionPct": 89.6,
+      "before": {
+        "meshes": 5,
+        "prims": 5,
+        "verts": 58103,
+        "tris": 109396,
+        "materials": 1,
+        "doubleSidedMats": 1,
+        "textures": 5,
+        "skins": 1,
+        "animations": 1,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "after": {
+        "meshes": 5,
+        "prims": 5,
+        "verts": 4874,
+        "tris": 7990,
+        "materials": 1,
+        "doubleSidedMats": 0,
+        "textures": 4,
+        "skins": 1,
+        "animations": 1,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "textures": {
+        "vramBeforeMiB": 85.33,
+        "vramAfterMiB": 5.33,
+        "resizedCount": 4,
+        "reencodedCount": 4
+      },
+      "triReductionPct": 92.7,
+      "meshReductionPct": 0,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_1",
+        "textures_opt_4(resized_4)",
+        "weld",
+        "lod0_simplify_ratio_0.073"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/zombie/zombie_LOD0.glb",
+          "bytes": 2573624,
+          "verts": 4874,
+          "tris": 7990,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/zombie/zombie_LOD1.glb",
+          "bytes": 2462692,
+          "verts": 3534,
+          "tris": 5582,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/zombie/zombie_LOD2.glb",
+          "bytes": 2350120,
+          "verts": 2170,
+          "tris": 3187,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/zombie/zombie_LOD3.glb",
+          "bytes": 2264472,
+          "verts": 1127,
+          "tris": 1433,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "polyart_zombies_pack",
+      "category": "zombie_pack",
+      "profile": "zombie_pack",
+      "source": "Assets_Original/drive/polyart_zombies_with_animations_free_pack.glb",
+      "optimizedFile": "Assets_Optimized/polyart_zombies_pack.glb",
+      "origSize": 7194056,
+      "optSize": 5969800,
+      "sizeReductionPct": 17,
+      "before": {
+        "meshes": 15,
+        "prims": 15,
+        "verts": 38819,
+        "tris": 18840,
+        "materials": 1,
+        "doubleSidedMats": 1,
+        "textures": 1,
+        "skins": 10,
+        "animations": 1,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 15,
+        "prims": 15,
+        "verts": 38819,
+        "tris": 18840,
+        "materials": 1,
+        "doubleSidedMats": 0,
+        "textures": 1,
+        "skins": 10,
+        "animations": 1,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 0.33,
+        "vramAfterMiB": 0.33,
+        "resizedCount": 0,
+        "reencodedCount": 1
+      },
+      "triReductionPct": 0,
+      "meshReductionPct": 0,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_1",
+        "textures_opt_1(resized_0)",
+        "weld"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/polyart_zombies_pack/polyart_zombies_pack_LOD0.glb",
+          "bytes": 5969800,
+          "verts": 38819,
+          "tris": 18840,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/polyart_zombies_pack/polyart_zombies_pack_LOD1.glb",
+          "bytes": 5968272,
+          "verts": 38780,
+          "tris": 18802,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/polyart_zombies_pack/polyart_zombies_pack_LOD2.glb",
+          "bytes": 5967936,
+          "verts": 38771,
+          "tris": 18794,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/polyart_zombies_pack/polyart_zombies_pack_LOD3.glb",
+          "bytes": 5967936,
+          "verts": 38771,
+          "tris": 18794,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "country_house",
+      "category": "building_large",
+      "profile": "building_large",
+      "source": "Assets_Original/drive/Дома поселок__country_house.glb",
+      "optimizedFile": "Assets_Optimized/country_house.glb",
+      "origSize": 6851508,
+      "optSize": 3552640,
+      "sizeReductionPct": 48.1,
+      "before": {
+        "meshes": 1361,
+        "prims": 1361,
+        "verts": 143132,
+        "tris": 87294,
+        "materials": 20,
+        "doubleSidedMats": 20,
+        "textures": 0,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 20,
+        "prims": 20,
+        "verts": 127847,
+        "tris": 77691,
+        "materials": 20,
+        "doubleSidedMats": 4,
+        "textures": 0,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 0,
+        "vramAfterMiB": 0,
+        "resizedCount": 0,
+        "reencodedCount": 0
+      },
+      "triReductionPct": 11,
+      "meshReductionPct": 98.5,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_20",
+        "flatten",
+        "join_by_material",
+        "weld",
+        "lod0_simplify_ratio_0.252",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/country_house/country_house_LOD0.glb",
+          "bytes": 3552640,
+          "verts": 127847,
+          "tris": 77691,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/country_house/country_house_LOD1.glb",
+          "bytes": 3480652,
+          "verts": 125212,
+          "tris": 76234,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/country_house/country_house_LOD2.glb",
+          "bytes": 3463676,
+          "verts": 124585,
+          "tris": 75914,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/country_house/country_house_LOD3.glb",
+          "bytes": 3462700,
+          "verts": 124550,
+          "tris": 75892,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "house",
+      "category": "building_small",
+      "profile": "building_small",
+      "source": "Assets_Original/drive/Дома поселок__house.glb",
+      "optimizedFile": "Assets_Optimized/house.glb",
+      "origSize": 15059576,
+      "optSize": 3351912,
+      "sizeReductionPct": 77.7,
+      "before": {
+        "meshes": 23,
+        "prims": 23,
+        "verts": 7935,
+        "tris": 5359,
+        "materials": 5,
+        "doubleSidedMats": 4,
+        "textures": 12,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "after": {
+        "meshes": 5,
+        "prims": 5,
+        "verts": 7935,
+        "tris": 5359,
+        "materials": 5,
+        "doubleSidedMats": 1,
+        "textures": 12,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_specular"
+        ]
+      },
+      "textures": {
+        "vramBeforeMiB": 64,
+        "vramAfterMiB": 16,
+        "resizedCount": 12,
+        "reencodedCount": 12
+      },
+      "triReductionPct": 0,
+      "meshReductionPct": 78.3,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_4",
+        "flatten",
+        "join_by_material",
+        "textures_opt_12(resized_12)",
+        "weld",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/house/house_LOD0.glb",
+          "bytes": 3351912,
+          "verts": 7935,
+          "tris": 5359,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/house/house_LOD1.glb",
+          "bytes": 3257808,
+          "verts": 6155,
+          "tris": 3915,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/house/house_LOD2.glb",
+          "bytes": 3222032,
+          "verts": 5489,
+          "tris": 3281,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/house/house_LOD3.glb",
+          "bytes": 3221432,
+          "verts": 5479,
+          "tris": 3261,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "russian_village_house",
+      "category": "building_small",
+      "profile": "building_small",
+      "source": "Assets_Original/drive/Дома поселок__russian_village_house.glb",
+      "optimizedFile": "Assets_Optimized/russian_village_house.glb",
+      "origSize": 271868,
+      "optSize": 49904,
+      "sizeReductionPct": 81.6,
+      "before": {
+        "meshes": 1,
+        "prims": 1,
+        "verts": 537,
+        "tris": 275,
+        "materials": 1,
+        "doubleSidedMats": 1,
+        "textures": 1,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 1,
+        "prims": 1,
+        "verts": 537,
+        "tris": 275,
+        "materials": 1,
+        "doubleSidedMats": 0,
+        "textures": 1,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 1.33,
+        "vramAfterMiB": 0.67,
+        "resizedCount": 1,
+        "reencodedCount": 1
+      },
+      "triReductionPct": 0,
+      "meshReductionPct": 0,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_1",
+        "flatten",
+        "join_by_material",
+        "textures_opt_1(resized_1)",
+        "weld"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/russian_village_house/russian_village_house_LOD0.glb",
+          "bytes": 49904,
+          "verts": 537,
+          "tris": 275,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/russian_village_house/russian_village_house_LOD1.glb",
+          "bytes": 49832,
+          "verts": 535,
+          "tris": 273,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/russian_village_house/russian_village_house_LOD2.glb",
+          "bytes": 49832,
+          "verts": 535,
+          "tris": 273,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/russian_village_house/russian_village_house_LOD3.glb",
+          "bytes": 49832,
+          "verts": 535,
+          "tris": 273,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "little_shop",
+      "category": "building_small",
+      "profile": "building_small",
+      "source": "Assets_Original/drive/little_shop.glb",
+      "optimizedFile": "Assets_Optimized/little_shop.glb",
+      "origSize": 32009804,
+      "optSize": 7346300,
+      "sizeReductionPct": 77,
+      "before": {
+        "meshes": 14,
+        "prims": 14,
+        "verts": 19316,
+        "tris": 17758,
+        "materials": 13,
+        "doubleSidedMats": 13,
+        "textures": 38,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_pbrSpecularGlossiness"
+        ]
+      },
+      "after": {
+        "meshes": 12,
+        "prims": 12,
+        "verts": 11801,
+        "tris": 10125,
+        "materials": 12,
+        "doubleSidedMats": 4,
+        "textures": 35,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_ior",
+          "KHR_materials_specular"
+        ]
+      },
+      "textures": {
+        "vramBeforeMiB": 186.66,
+        "vramAfterMiB": 46.67,
+        "resizedCount": 35,
+        "reencodedCount": 35
+      },
+      "triReductionPct": 43,
+      "meshReductionPct": 14.3,
+      "actions": [
+        "converted_spec_gloss_to_metal_rough",
+        "dedup_prune",
+        "disabled_double_sided_11",
+        "flatten",
+        "join_by_material",
+        "textures_opt_35(resized_35)",
+        "weld",
+        "lod0_simplify_ratio_0.563",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/little_shop/little_shop_LOD0.glb",
+          "bytes": 7346300,
+          "verts": 11801,
+          "tris": 10125,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/little_shop/little_shop_LOD1.glb",
+          "bytes": 7208540,
+          "verts": 9245,
+          "tris": 7535,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/little_shop/little_shop_LOD2.glb",
+          "bytes": 7077392,
+          "verts": 6813,
+          "tris": 5079,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/little_shop/little_shop_LOD3.glb",
+          "bytes": 6981884,
+          "verts": 5045,
+          "tris": 3305,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "shopping_mall",
+      "category": "building_large",
+      "profile": "building_large",
+      "source": "Assets_Original/drive/shopping_mall.glb",
+      "optimizedFile": "Assets_Optimized/shopping_mall.glb",
+      "origSize": 4945324,
+      "optSize": 65212,
+      "sizeReductionPct": 98.7,
+      "before": {
+        "meshes": 13,
+        "prims": 13,
+        "verts": 654,
+        "tris": 369,
+        "materials": 4,
+        "doubleSidedMats": 4,
+        "textures": 2,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 4,
+        "prims": 4,
+        "verts": 650,
+        "tris": 369,
+        "materials": 4,
+        "doubleSidedMats": 1,
+        "textures": 2,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 42.75,
+        "vramAfterMiB": 1.42,
+        "resizedCount": 1,
+        "reencodedCount": 2
+      },
+      "triReductionPct": 0,
+      "meshReductionPct": 69.2,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_4",
+        "flatten",
+        "join_by_material",
+        "textures_opt_2(resized_1)",
+        "weld",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/shopping_mall/shopping_mall_LOD0.glb",
+          "bytes": 65212,
+          "verts": 650,
+          "tris": 369,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/shopping_mall/shopping_mall_LOD1.glb",
+          "bytes": 63884,
+          "verts": 614,
+          "tris": 333,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/shopping_mall/shopping_mall_LOD2.glb",
+          "bytes": 63852,
+          "verts": 613,
+          "tris": 332,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/shopping_mall/shopping_mall_LOD3.glb",
+          "bytes": 63032,
+          "verts": 610,
+          "tris": 331,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "the_gray_house",
+      "category": "building_large",
+      "profile": "building_large",
+      "source": "Assets_Original/drive/the_house_in_which..._the_gray_house.glb",
+      "optimizedFile": "Assets_Optimized/the_gray_house.glb",
+      "origSize": 16341388,
+      "optSize": 3043900,
+      "sizeReductionPct": 81.4,
+      "before": {
+        "meshes": 296,
+        "prims": 296,
+        "verts": 57911,
+        "tris": 31790,
+        "materials": 31,
+        "doubleSidedMats": 31,
+        "textures": 21,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 30,
+        "prims": 30,
+        "verts": 53669,
+        "tris": 27819,
+        "materials": 30,
+        "doubleSidedMats": 2,
+        "textures": 21,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 116,
+        "vramAfterMiB": 26.33,
+        "resizedCount": 19,
+        "reencodedCount": 21
+      },
+      "triReductionPct": 12.5,
+      "meshReductionPct": 89.9,
+      "actions": [
+        "stripped_4_aux_nodes",
+        "dedup_prune",
+        "disabled_double_sided_30",
+        "flatten",
+        "join_by_material",
+        "textures_opt_21(resized_19)",
+        "weld",
+        "lod0_simplify_ratio_0.566",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/the_gray_house/the_gray_house_LOD0.glb",
+          "bytes": 3043900,
+          "verts": 53669,
+          "tris": 27819,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/the_gray_house/the_gray_house_LOD1.glb",
+          "bytes": 3037076,
+          "verts": 53473,
+          "tris": 27551,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/the_gray_house/the_gray_house_LOD2.glb",
+          "bytes": 3033672,
+          "verts": 53378,
+          "tris": 27381,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/the_gray_house/the_gray_house_LOD3.glb",
+          "bytes": 3030992,
+          "verts": 53298,
+          "tris": 27255,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "military_base_2",
+      "category": "building_large",
+      "profile": "building_large",
+      "source": "Assets_Original/drive/military_base_2_-_truck_masters_india_simulator.glb",
+      "optimizedFile": "Assets_Optimized/military_base_2.glb",
+      "origSize": 15514432,
+      "optSize": 3095508,
+      "sizeReductionPct": 80,
+      "before": {
+        "meshes": 429,
+        "prims": 429,
+        "verts": 81882,
+        "tris": 58152,
+        "materials": 28,
+        "doubleSidedMats": 28,
+        "textures": 25,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 25,
+        "prims": 25,
+        "verts": 61236,
+        "tris": 35287,
+        "materials": 25,
+        "doubleSidedMats": 7,
+        "textures": 25,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 70,
+        "vramAfterMiB": 28.67,
+        "resizedCount": 11,
+        "reencodedCount": 25
+      },
+      "triReductionPct": 39.3,
+      "meshReductionPct": 94.2,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_25",
+        "flatten",
+        "join_by_material",
+        "textures_opt_25(resized_11)",
+        "weld",
+        "lod0_simplify_ratio_0.481",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/military_base_2/military_base_2_LOD0.glb",
+          "bytes": 3095508,
+          "verts": 61236,
+          "tris": 35287,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/military_base_2/military_base_2_LOD1.glb",
+          "bytes": 2966776,
+          "verts": 57832,
+          "tris": 31987,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/military_base_2/military_base_2_LOD2.glb",
+          "bytes": 2917100,
+          "verts": 56466,
+          "tris": 30996,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/military_base_2/military_base_2_LOD3.glb",
+          "bytes": 2886164,
+          "verts": 55607,
+          "tris": 30423,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "russian_roads_pack",
+      "category": "road_pack",
+      "profile": "road_pack",
+      "source": "Assets_Original/drive/large_modular_pack_of_russian_roads.glb",
+      "optimizedFile": "Assets_Optimized/russian_roads_pack.glb",
+      "origSize": 27470764,
+      "optSize": 4837324,
+      "sizeReductionPct": 82.4,
+      "before": {
+        "meshes": 119,
+        "prims": 119,
+        "verts": 5216,
+        "tris": 3405,
+        "materials": 12,
+        "doubleSidedMats": 12,
+        "textures": 19,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 112,
+        "prims": 112,
+        "verts": 5076,
+        "tris": 3333,
+        "materials": 12,
+        "doubleSidedMats": 10,
+        "textures": 19,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 85.5,
+        "vramAfterMiB": 26.83,
+        "resizedCount": 13,
+        "reencodedCount": 15
+      },
+      "triReductionPct": 2.1,
+      "meshReductionPct": 5.9,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_10",
+        "textures_opt_15(resized_13)",
+        "weld",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/russian_roads_pack/russian_roads_pack_LOD0.glb",
+          "bytes": 4837324,
+          "verts": 5076,
+          "tris": 3333,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/russian_roads_pack/russian_roads_pack_LOD1.glb",
+          "bytes": 4780372,
+          "verts": 4013,
+          "tris": 2371,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/russian_roads_pack/russian_roads_pack_LOD2.glb",
+          "bytes": 4730948,
+          "verts": 3077,
+          "tris": 1666,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/russian_roads_pack/russian_roads_pack_LOD3.glb",
+          "bytes": 4697940,
+          "verts": 2487,
+          "tris": 1253,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "traffic_light",
+      "category": "prop_small",
+      "profile": "prop_small",
+      "source": "Assets_Original/drive/traffic_light.glb",
+      "optimizedFile": "Assets_Optimized/traffic_light.glb",
+      "origSize": 26038796,
+      "optSize": 2222024,
+      "sizeReductionPct": 91.5,
+      "before": {
+        "meshes": 16,
+        "prims": 16,
+        "verts": 38615,
+        "tris": 43153,
+        "materials": 10,
+        "doubleSidedMats": 10,
+        "textures": 32,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_emissive_strength",
+          "KHR_materials_specular"
+        ]
+      },
+      "after": {
+        "meshes": 10,
+        "prims": 10,
+        "verts": 13780,
+        "tris": 8482,
+        "materials": 10,
+        "doubleSidedMats": 1,
+        "textures": 32,
+        "skins": 0,
+        "animations": 0,
+        "extensions": [
+          "KHR_materials_emissive_strength",
+          "KHR_materials_specular"
+        ]
+      },
+      "textures": {
+        "vramBeforeMiB": 170.66,
+        "vramAfterMiB": 10.67,
+        "resizedCount": 32,
+        "reencodedCount": 32
+      },
+      "triReductionPct": 80.3,
+      "meshReductionPct": 37.5,
+      "actions": [
+        "dedup_prune",
+        "disabled_double_sided_10",
+        "flatten",
+        "join_by_material",
+        "textures_opt_32(resized_32)",
+        "weld",
+        "lod0_simplify_ratio_0.104",
+        "restored_double_sided_qa"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/traffic_light/traffic_light_LOD0.glb",
+          "bytes": 2222024,
+          "verts": 13780,
+          "tris": 8482,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/traffic_light/traffic_light_LOD1.glb",
+          "bytes": 2138704,
+          "verts": 12221,
+          "tris": 7002,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/traffic_light/traffic_light_LOD2.glb",
+          "bytes": 2117704,
+          "verts": 11828,
+          "tris": 6630,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/traffic_light/traffic_light_LOD3.glb",
+          "bytes": 2104516,
+          "verts": 11576,
+          "tris": 6442,
+          "distance": "80+"
+        }
+      }
+    },
+    {
+      "id": "russian_city_fence",
+      "category": "fence_thin",
+      "profile": "fence_thin",
+      "source": "Assets_Original/drive/russian_city_fence.glb",
+      "optimizedFile": "Assets_Optimized/russian_city_fence.glb",
+      "origSize": 85460,
+      "optSize": 52320,
+      "sizeReductionPct": 38.8,
+      "before": {
+        "meshes": 22,
+        "prims": 22,
+        "verts": 1700,
+        "tris": 1486,
+        "materials": 22,
+        "doubleSidedMats": 22,
+        "textures": 1,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "after": {
+        "meshes": 2,
+        "prims": 2,
+        "verts": 1700,
+        "tris": 1486,
+        "materials": 2,
+        "doubleSidedMats": 2,
+        "textures": 1,
+        "skins": 0,
+        "animations": 0,
+        "extensions": []
+      },
+      "textures": {
+        "vramBeforeMiB": 0,
+        "vramAfterMiB": 0,
+        "resizedCount": 0,
+        "reencodedCount": 0
+      },
+      "triReductionPct": 0,
+      "meshReductionPct": 90.9,
+      "actions": [
+        "dedup_prune",
+        "flatten",
+        "join_by_material",
+        "weld"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "Assets_LOD/russian_city_fence/russian_city_fence_LOD0.glb",
+          "bytes": 52320,
+          "verts": 1700,
+          "tris": 1486,
+          "distance": "0-20"
+        },
+        "LOD1": {
+          "file": "Assets_LOD/russian_city_fence/russian_city_fence_LOD1.glb",
+          "bytes": 39136,
+          "verts": 1262,
+          "tris": 1040,
+          "distance": "20-45"
+        },
+        "LOD2": {
+          "file": "Assets_LOD/russian_city_fence/russian_city_fence_LOD2.glb",
+          "bytes": 25748,
+          "verts": 816,
+          "tris": 594,
+          "distance": "45-80"
+        },
+        "LOD3": {
+          "file": "Assets_LOD/russian_city_fence/russian_city_fence_LOD3.glb",
+          "bytes": 15972,
+          "verts": 490,
+          "tris": 268,
+          "distance": "80+"
+        }
+      }
+    }
+  ],
+  "textures": [
+    {
+      "source": "curb_real.jpg",
+      "output": "Assets_Textures/curb_real.jpg",
+      "origBytes": 4268,
+      "optBytes": 4268,
+      "origRes": "256x256",
+      "optRes": "256x256",
+      "format": "JPEG (original kept)",
+      "isNormal": false,
+      "hasAlpha": false,
+      "vramBeforeMiB": 0.33,
+      "vramAfterMiB": 0.33,
+      "estAstc6MiB": 0.04
+    },
+    {
+      "source": "fire_sheet_3x3.png",
+      "output": "Assets_Textures/fire_sheet_3x3.png",
+      "origBytes": 324667,
+      "optBytes": 279644,
+      "origRes": "768x768",
+      "optRes": "512x512",
+      "format": "PNG (RGBA, POT)",
+      "isNormal": false,
+      "hasAlpha": true,
+      "vramBeforeMiB": 3,
+      "vramAfterMiB": 1.33,
+      "estAstc6MiB": 0.15
+    },
+    {
+      "source": "grass_real.jpg",
+      "output": "Assets_Textures/grass_real.jpg",
+      "origBytes": 115721,
+      "optBytes": 103946,
+      "origRes": "512x512",
+      "optRes": "512x512",
+      "format": "JPEG (mozjpeg q86)",
+      "isNormal": false,
+      "hasAlpha": false,
+      "vramBeforeMiB": 1.33,
+      "vramAfterMiB": 1.33,
+      "estAstc6MiB": 0.15
+    },
+    {
+      "source": "road_2x2.jpg",
+      "output": "Assets_Textures/road_2x2.jpg",
+      "origBytes": 32544,
+      "optBytes": 30069,
+      "origRes": "512x512",
+      "optRes": "512x512",
+      "format": "JPEG (mozjpeg q86)",
+      "isNormal": false,
+      "hasAlpha": false,
+      "vramBeforeMiB": 1.33,
+      "vramAfterMiB": 1.33,
+      "estAstc6MiB": 0.15
+    },
+    {
+      "source": "road_2x2_normal.jpg",
+      "output": "Assets_Textures/road_2x2_normal.png",
+      "origBytes": 11776,
+      "optBytes": 158176,
+      "origRes": "512x512",
+      "optRes": "512x512",
+      "format": "PNG (Normal lossless)",
+      "isNormal": true,
+      "hasAlpha": false,
+      "vramBeforeMiB": 1.33,
+      "vramAfterMiB": 1.33,
+      "estAstc6MiB": 0.15
+    },
+    {
+      "source": "road_main.jpg",
+      "output": "Assets_Textures/road_main.jpg",
+      "origBytes": 37609,
+      "optBytes": 34506,
+      "origRes": "512x512",
+      "optRes": "512x512",
+      "format": "JPEG (mozjpeg q86)",
+      "isNormal": false,
+      "hasAlpha": false,
+      "vramBeforeMiB": 1.33,
+      "vramAfterMiB": 1.33,
+      "estAstc6MiB": 0.15
+    },
+    {
+      "source": "road_main_normal.jpg",
+      "output": "Assets_Textures/road_main_normal.png",
+      "origBytes": 22862,
+      "optBytes": 303095,
+      "origRes": "512x512",
+      "optRes": "512x512",
+      "format": "PNG (Normal lossless)",
+      "isNormal": true,
+      "hasAlpha": false,
+      "vramBeforeMiB": 1.33,
+      "vramAfterMiB": 1.33,
+      "estAstc6MiB": 0.15
+    },
+    {
+      "source": "road_yard.jpg",
+      "output": "Assets_Textures/road_yard.jpg",
+      "origBytes": 46134,
+      "optBytes": 40255,
+      "origRes": "512x512",
+      "optRes": "512x512",
+      "format": "JPEG (mozjpeg q86)",
+      "isNormal": false,
+      "hasAlpha": false,
+      "vramBeforeMiB": 1.33,
+      "vramAfterMiB": 1.33,
+      "estAstc6MiB": 0.15
+    }
+  ],
+  "skipped": [
+    {
+      "source": "Assets_Original/drive/shopping_mall (1).glb",
+      "reason": "Duplicate geometry of shopping_mall.glb (654 verts, 369 tris); consolidated into shopping_mall"
+    },
+    {
+      "source": "Assets_Original/drive/realistic-fire-flames-checkered-transparent-background-burn-hot-heat-flame-wildfire-energy-vector-il.zip",
+      "reason": "Stock vector EPS + 4500x4500 RGB JPEG with baked checkered background and no alpha channel; unsuitable for runtime billboard sprite"
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+extends Node
+class_name MissionController
+
+signal mission_message(title: String, body: String)
+signal objective_changed(text: String)
+signal mission_completed(mission_id: String)
+signal victory_reached()
+
+var active_mission_id: String = "base_breakout"
+var phase: String = "base_briefing"
+var phase_timer: float = 0.0
+var mission_elapsed: float = 0.0
+var outpost_stage: int = 0
+var outpost_progress: float = 0.0
+var horde_total: int = 0
+
+var boom_pivot: Node3D = null
+var cmd_npc: Node3D = null
+var outpost_stages: Array = []
+
+var _boom_open: bool = false
+var _village_start_kills: int = 0
+var _city_start_kills: int = 0
+var _mission_done: bool = false
+
+func reset(world_data: Dictionary) -> void:
+	start_mission("base_breakout", world_data, null, null, null, null)
+
+func start_mission(mission_id: String, world_data: Dictionary, zombie_sys: Node = null, civ_group: Node = null, fac_group: Node = null, world_physics: Node = null) -> void:
+	active_mission_id = mission_id if MissionData.MISSIONS.has(mission_id) else "base_breakout"
+	var m := MissionData.get_mission(active_mission_id)
+	phase = String(m.get("start_phase", "base_briefing"))
+	phase_timer = 0.0
+	mission_elapsed = 0.0
+	outpost_stage = 0
+	outpost_progress = 0.0
+	horde_total = 0
+	_boom_open = (phase != "base_briefing")
+	_village_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
+	_city_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
+	_mission_done = false
+
+	boom_pivot = world_data.get("boom_pivot", null)
+	cmd_npc = world_data.get("cmd_npc", null)
+	outpost_stages = world_data.get("outpost_stages", [])
+	for st in outpost_stages:
+		if st != null and is_instance_valid(st):
+			(st as Node3D).visible = (phase == "boss_fight")
+	if boom_pivot != null:
+		boom_pivot.rotation.x = deg_to_rad(-82.0) if _boom_open else 0.0
+
+	var title := "МИССИЯ %d // %s" % [int(m["index"]), String(m["title"]).to_upper()]
+	mission_message.emit(title, String(m["desc"]))
+
+	match active_mission_id:
+		"base_breakout":
+			objective_changed.emit("Выезжайте через КПП №1 и пробейтесь до села Береговое")
+		"village_evac":
+			if zombie_sys != null:
+				zombie_sys.spawn_village_wave(42, Vector3(-278.0, 0.0, 0.0), world_physics)
+			objective_changed.emit("Отразите волну зомби у магазина «Продукты» и прикройте Урал-4320")
+		"factory_raid":
+			objective_changed.emit("Зачистите квартал Миасса (цель: 55 зомби) и спасите руководство «УРАЛ»")
+		"outpost_hold":
+			objective_changed.emit("Постройте укрепрайон на проспекте (X:-26, Z:20): этап 0/4")
+		"boss_assault":
+			if zombie_sys != null:
+				zombie_sys.spawn_boss(Vector3(38.0, 0.0, 4.0))
+			objective_changed.emit("Уничтожьте Мутанта-Титан на площади Миасса!")
+
+	var bus := get_node_or_null("/root/EventBus")
+	if bus != null:
+		bus.emit_signal("mission_stage_changed", active_mission_id)
+
+func _finish_active_mission() -> void:
+	if _mission_done:
+		return
+	_mission_done = true
+	phase = "victory"
+	phase_timer = 0.0
+	mission_completed.emit(active_mission_id)
+	if active_mission_id == "boss_assault":
+		victory_reached.emit()
+
+func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, fac_group: Node, cmd_tigr: Node, world_physics: Node) -> void:
+	if player == null or _mission_done:
+		return
+	phase_timer += dt
+	mission_elapsed += dt
+	var p_pos: Vector3 = player.position
+
+	if cmd_npc != null and is_instance_valid(cmd_npc):
+		var arm: Node3D = cmd_npc.get_node_or_null("WaveArm")
+		if arm != null:
+			arm.rotation_degrees.z = -135.0 + sin(t * 6.5) * 22.0
+
+	if boom_pivot != null and _boom_open:
+		boom_pivot.rotation.x = lerpf(boom_pivot.rotation.x, deg_to_rad(-82.0), clampf(dt * 4.5, 0.0, 1.0))
+
+	match phase:
+		"base_briefing":
+			if p_pos.x > -486.0:
+				_boom_open = true
+				phase = "travel_to_village"
+				phase_timer = 0.0
+				objective_changed.emit("Двигайтесь по трассе к селу Береговое")
+				mission_message.emit("ШЛАГБАУМ ОТКРЫТ", "На трассе впереди блокпосты заражённых. Направляйтесь в Береговое.")
+		"travel_to_village":
+			if p_pos.x > -346.0:
+				if active_mission_id == "base_breakout":
+					objective_changed.emit("Прорыв к селу Береговое выполнен!")
+					mission_message.emit("ЗАДАЧА ВЫПОЛНЕНА", "Блокпосты прорваны! Село Береговое впереди.")
+					_finish_active_mission()
+					return
+				phase = "village_defense"
+				phase_timer = 0.0
+				_village_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
+				if zombie_sys != null:
+					zombie_sys.spawn_village_wave(42, Vector3(-278.0, 0.0, 0.0), world_physics)
+				objective_changed.emit("Отразите волну зомби у магазина «Продукты» и защитите жителей")
+				mission_message.emit("СЕЛО БЕРЕГОВОЕ", "Село окружено! Зачистите центр Берегового — к эвакуации готовится Урал-4320.")
+		"village_defense":
+			var near_v := int(zombie_sys.count_in_radius(Vector3(-278.0, 0.0, 0.0), 68.0)) if zombie_sys != null else 0
+			var gained := (int(zombie_sys.kill_count) - _village_start_kills) if zombie_sys != null else 0
+			if near_v <= 8 or (gained >= 48 and near_v <= 16) or phase_timer > 75.0:
+				phase = "village_evac"
+				phase_timer = 0.0
+				if civ_group != null and civ_group.has_method("call_ural_evac"):
+					civ_group.call_ural_evac()
+				objective_changed.emit("Прикрывайте погрузку гражданских в армейский Урал-4320")
+				mission_message.emit("ЭВАКУАЦИЯ НА УРАЛЕ", "Урал-4320 прибыл! Прикройте посадку жителей у сельской площади.")
+		"village_evac":
+			if civ_group != null and String(civ_group.state) == "done":
+				if active_mission_id == "village_evac":
+					objective_changed.emit("Жители Берегового спасены!")
+					mission_message.emit("ЖИТЕЛИ СПАСЕНЫ", "Урал-4320 успешно эвакуировал село!")
+					_finish_active_mission()
+					return
+				phase = "travel_to_city"
+				phase_timer = 0.0
+				objective_changed.emit("Следуйте на восток в Миасс (проспект Автозаводцев)")
+				mission_message.emit("ЖИТЕЛИ СПАСЕНЫ", "Урал-4320 вывез людей на базу. Выдвигайтесь к промзоне Миасса!")
+		"travel_to_city":
+			if p_pos.x > -142.0:
+				phase = "city_sweep"
+				phase_timer = 0.0
+				_city_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
+				objective_changed.emit("Прорвитесь к проходной «УРАЛ» и зачистите квартал (цель: 55 зомби)")
+				mission_message.emit("ГОРОД МИАСС", "Огромная орда в городе! Зачистите центральный квартал, чтобы вызвать эвакуацию руководства завода.")
+		"city_sweep":
+			var gained := (int(zombie_sys.kill_count) - _city_start_kills) if zombie_sys != null else 0
+			objective_changed.emit("Зачистка кварталов Миасса: %d / 55" % mini(55, gained))
+			if gained >= 55:
+				phase = "factory_rescue"
+				phase_timer = 0.0
+				if fac_group != null and fac_group.has_method("call_kamaz_convoy"):
+					fac_group.call_kamaz_convoy()
+				objective_changed.emit("Сопроводите колонну КамАЗ к проходной завода «УРАЛ» (X:58, Z:-40)")
+				mission_message.emit("СПАСЕНИЕ РУКОВОДСТВА ЗАВОДА", "КамАЗы выехали на заводской двор! Защитите эвакуацию дирекции «УралАЗ».")
+		"factory_rescue":
+			if fac_group != null and String(fac_group.state) == "done":
+				if active_mission_id == "factory_raid":
+					objective_changed.emit("Руководство завода «УРАЛ» спасено!")
+					mission_message.emit("КОЛОННА ВЫШЛА", "Дирекция завода успешно эвакуирована!")
+					_finish_active_mission()
+					return
+				phase = "outpost_build"
+				phase_timer = 0.0
+				outpost_stage = 0
+				outpost_progress = 0.0
+				objective_changed.emit("Постройте укрепрайон на площади (X:-26, Z:20): этап 0/4")
+				mission_message.emit("ПОСТРОЙКА УКРЕПРАЙОНА", "Руководство спасено! Займите площадку (X:-26, Z:20) для возведения блокпоста (4 этапа).")
+		"outpost_build":
+			var site := Vector3(-26.0, 0.0, 20.0)
+			var dist := Vector2(p_pos.x - site.x, p_pos.z - site.z).length()
+			if dist <= 18.0:
+				outpost_progress += dt
+				if outpost_progress >= 1.8 and outpost_stage < 4:
+					outpost_progress = 0.0
+					if outpost_stage < outpost_stages.size() and is_instance_valid(outpost_stages[outpost_stage]):
+						(outpost_stages[outpost_stage] as Node3D).visible = true
+					outpost_stage += 1
+					if outpost_stage >= 4:
+						phase = "city_horde"
+						phase_timer = 0.0
+						horde_total = int(zombie_sys.spawn_city_horde(180, p_pos, world_physics)) if zombie_sys != null else 0
+						objective_changed.emit("Отразите гигантскую орду Миасса со всех улиц!")
+						mission_message.emit("МАССИРОВАННАЯ ОРДА!", "180 заражённых рвутся к укрепрайону со всех направлений! Держите оборону!")
+						return
+			objective_changed.emit("Укрепрайон (X:-26, Z:20): этап %d/4 %s" % [outpost_stage, "(строим...)" if dist <= 18.0 else "(подъедьте)"])
+		"city_horde":
+			var rem := int(zombie_sys.count_zone("horde")) if zombie_sys != null else 0
+			objective_changed.emit("Отразите орду Миасса! Осталось: %d" % rem)
+			if rem <= 22:
+				if active_mission_id == "outpost_hold":
+					objective_changed.emit("Укрепрайон выстоял против орды!")
+					mission_message.emit("ОРДА РАЗБИТА", "Блокпост удержан! Город готов к финальному штурму.")
+					_finish_active_mission()
+					return
+				phase = "boss_fight"
+				phase_timer = 0.0
+				if zombie_sys != null:
+					zombie_sys.spawn_boss(Vector3(38.0, 0.0, 4.0))
+				if cmd_tigr != null and cmd_tigr.has_method("dispatch_commander"):
+					cmd_tigr.dispatch_commander(Vector3(-120.0, 0.0, 0.0), Vector3(-22.0, 0.0, 12.0))
+				objective_changed.emit("Уничтожьте Мутанта-Титан на площади и встретьте командирский Тигр!")
+				mission_message.emit("БОСС МИАССА!", "Появился гигантский альфа-заражённый! Командирский «Тигр» с длинными антеннами выдвинулся на точку!")
+		"boss_fight":
+			if cmd_tigr != null and phase_timer < 1.0 and String(cmd_tigr.state) == "hidden" and cmd_tigr.has_method("dispatch_commander"):
+				cmd_tigr.dispatch_commander(Vector3(-42.0, 0.0, 6.0), Vector3(-16.0, 0.0, 10.0))
+			if zombie_sys != null and bool(zombie_sys.boss_killed):
+				objective_changed.emit("Миасс освобождён! Победа!")
+				mission_message.emit("ПОБЕДА!", "Город зачищен, укрепрайон построен, командирский ГАЗ-2330 «Тигр» на точке!")
+				_finish_active_mission()

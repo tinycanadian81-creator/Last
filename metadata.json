@@ -1,0 +1,6 @@
+{
+  "name": "Last Tank",
+  "description": "3D тактический экшен на Godot 4.8 (Android Native, arm64-v8a): БТР-80А и M1A2 Abrams, независимая башня, оборона военной базы и Миасса от орд зомби.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

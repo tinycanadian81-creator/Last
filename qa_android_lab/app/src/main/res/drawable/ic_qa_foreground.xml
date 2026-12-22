@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer diagnostic ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="5"
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z" />
+    <!-- Split comparison cube left (ORIG green) -->
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M34,42 L53,32 L53,76 L34,66 Z" />
+    <!-- Split comparison cube right (OPT blue) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M55,32 L74,42 L74,66 L55,76 Z" />
+    <!-- Vertical divider -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53,28 L55,28 L55,80 L53,80 Z" />
+</vector>

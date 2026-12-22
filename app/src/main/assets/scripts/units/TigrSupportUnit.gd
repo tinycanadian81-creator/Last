@@ -1,0 +1,143 @@
+extends Node3D
+class_name TigrSupportUnit
+
+signal commander_arrived()
+
+var role: String = "gun_support" # "gun_support" | "commander"
+var state: String = "hidden"     # hidden | driving | escorting | arrived
+var model_refs: Dictionary = {}
+var yaw: float = 0.0
+var speed: float = 0.0
+var _gun_cd: float = 0.0
+var _smoke_cd: float = 0.0
+var _target_dest: Vector3 = Vector3.ZERO
+var _drive_waypoints: Array[Vector3] = []
+var _wp_idx: int = 0
+
+func configure(p_role: String) -> void:
+	role = p_role
+	for ch in get_children():
+		ch.queue_free()
+	model_refs = TigrBuilder.build(role)
+	add_child(model_refs["root"])
+	visible = false
+	state = "hidden"
+
+func dispatch_reinforcement(spawn_pos: Vector3, rally_pos: Vector3) -> void:
+	position = spawn_pos
+	_target_dest = rally_pos
+	_drive_waypoints = [
+		Vector3(spawn_pos.x + 14.0, 0.0, clampf(rally_pos.z, -18.0, 18.0)),
+		rally_pos,
+	]
+	_wp_idx = 0
+	visible = true
+	state = "driving"
+
+func dispatch_commander(start_pos: Vector3, dest_pos: Vector3) -> void:
+	position = start_pos
+	_target_dest = dest_pos
+	_drive_waypoints = [
+		Vector3(-25.0, 0.0, 2.0),
+		dest_pos,
+	]
+	_wp_idx = 0
+	visible = true
+	state = "driving"
+
+func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physics: Node, effects: Node, audio: Node) -> void:
+	if state == "hidden":
+		return
+
+	var goal := _target_dest
+	if state == "driving" and _wp_idx < _drive_waypoints.size():
+		goal = _drive_waypoints[_wp_idx]
+	elif state == "escorting" and player != null:
+		var p_pos: Vector3 = player.position
+		var offset := Vector3(-11.0, 0.0, 7.5)
+		goal = Vector3(clampf(p_pos.x + offset.x, -530.0, 136.0), 0.0, clampf(p_pos.z + offset.z, -125.0, 125.0))
+
+	var delta := goal - position
+	delta.y = 0.0
+	var dist := delta.length()
+
+	var max_spd := 13.5 if state == "driving" else 11.5
+	var desired_spd := 0.0
+	if dist > 4.2:
+		desired_spd = minf(max_spd, dist * 1.4)
+		var desired_yaw := atan2(-delta.x, -delta.z)
+		# Ray/feeler obstacle avoidance
+		if world_physics != null and world_physics.has_method("is_point_blocked"):
+			var f_pt := position + Vector3(-sin(desired_yaw), 0.0, -cos(desired_yaw)) * 4.5
+			if world_physics.is_point_blocked(f_pt.x, f_pt.z, 1.3):
+				var ly := desired_yaw + 0.65
+				var ry := desired_yaw - 0.65
+				var l_blk: bool = bool(world_physics.is_point_blocked(position.x - sin(ly) * 4.5, position.z - cos(ly) * 4.5, 1.2))
+				var r_blk: bool = bool(world_physics.is_point_blocked(position.x - sin(ry) * 4.5, position.z - cos(ry) * 4.5, 1.2))
+				if not l_blk:
+					desired_yaw = ly
+				elif not r_blk:
+					desired_yaw = ry
+		var diff := wrapf(desired_yaw - yaw, -PI, PI)
+		yaw = wrapf(yaw + clampf(diff, -2.6 * dt, 2.6 * dt), -PI, PI)
+		for sp in model_refs.get("steer_pivots", []):
+			(sp as Node3D).rotation.y = clampf(diff, -0.35, 0.35)
+	else:
+		if state == "driving":
+			if _wp_idx + 1 < _drive_waypoints.size():
+				_wp_idx += 1
+			else:
+				if role == "commander":
+					state = "arrived"
+					commander_arrived.emit()
+				else:
+					state = "escorting"
+
+	speed = move_toward(speed, desired_spd, dt * 8.5)
+	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var next_pos := position + fwd * (speed * dt)
+	next_pos.y = 0.0
+
+	if world_physics != null and world_physics.has_method("resolve_obb"):
+		var p_pos: Vector3 = player.position if player != null else Vector3(9999, 0, 9999)
+		var p_r := float(player.get_hull_radius()) if (player != null and player.has_method("get_hull_radius")) else 0.0
+		var obb: Dictionary = world_physics.resolve_obb(next_pos, yaw, 1.25, 2.45, p_pos, p_r)
+		next_pos = obb["pos"]
+		if bool(obb.get("hit", false)):
+			speed *= 0.45
+
+	position = next_pos
+	rotation.y = yaw
+
+	var w_roll := -(speed * dt) / 0.56
+	for w in model_refs.get("wheels", []):
+		(w as Node3D).rotation.x += w_roll
+
+	_smoke_cd -= dt
+	if _smoke_cd <= 0.0 and effects != null:
+		_smoke_cd = 0.14 if speed > 1.0 else 0.30
+		var ex: Node3D = model_refs.get("exhaust", null)
+		if ex != null:
+			effects.spawn_smoke(ex.global_position, -fwd * 1.4 + Vector3(0, 1.1, 0), Color(0.28, 0.29, 0.31), 0.44, 0.65)
+
+	if role == "gun_support" and zombie_sys != null and zombie_sys.has_method("find_nearest"):
+		var tgt: Dictionary = zombie_sys.find_nearest(position, 38.0)
+		var turret: Node3D = model_refs.get("turret", null)
+		var muzzle: Node3D = model_refs.get("muzzle", null)
+		if not tgt.is_empty() and turret != null and muzzle != null:
+			var zp: Vector3 = (tgt["pos"] as Vector3) + Vector3(0.0, 0.95, 0.0)
+			var td := zp - turret.global_position
+			var want_y := atan2(-td.x, -td.z)
+			turret.rotation.y = wrapf(want_y - yaw, -PI, PI)
+			_gun_cd -= dt
+			if _gun_cd <= 0.0:
+				_gun_cd = 0.115
+				var mp := muzzle.global_position
+				var dir := (zp - mp).normalized()
+				if effects != null:
+					effects.spawn_muzzle_flash(mp, dir, 0.65)
+					effects.spawn_muzzle_smoke(mp, dir, 0.45)
+				if audio != null and audio.has_method("play_mg"):
+					audio.play_mg(false)
+				if proj_sys != null and proj_sys.has_method("spawn"):
+					proj_sys.spawn(mp, dir, 96.0, 18.0, 0.0, "kord_127")

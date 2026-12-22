@@ -1,0 +1,1405 @@
+{
+  "optimized": [
+    {
+      "file": "btr80a.glb",
+      "ok": true,
+      "bytes": 2515156,
+      "meshes": 48,
+      "prims": 48,
+      "verts": 86459,
+      "tris": 68275,
+      "uv0": "0/48",
+      "norm": "48/48",
+      "mats": 7,
+      "mat_names": [
+        "Color_C05",
+        "Color_C08",
+        "Color_M04",
+        "Color_M05",
+        "Color_M06",
+        "Color_M07",
+        "material"
+      ],
+      "ds_mats": 0,
+      "imgs": 0,
+      "non_pot": [],
+      "vram_mb": 0.0,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        2718.726,
+        7126.9,
+        4297.305
+      ],
+      "issues": [],
+      "orig_bbox": [
+        2718.726,
+        7127.86,
+        4297.305
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "48/48",
+      "orig_mat_names": [
+        "Color_C05",
+        "Color_C08",
+        "Color_M04",
+        "Color_M05",
+        "Color_M06",
+        "Color_M07",
+        "material"
+      ]
+    },
+    {
+      "file": "country_house.glb",
+      "ok": true,
+      "bytes": 3552716,
+      "meshes": 20,
+      "prims": 20,
+      "verts": 127847,
+      "tris": 77691,
+      "uv0": "0/20",
+      "norm": "20/20",
+      "mats": 20,
+      "mat_names": [
+        "lambert1",
+        "Dark",
+        "Green_04",
+        "White_01",
+        "White_02",
+        "White_03",
+        "White_04",
+        "White",
+        "Glass_01",
+        "Green_02",
+        "Green_03",
+        "Shifer_01",
+        "Shifer_2",
+        "Shif_03",
+        "Green_01",
+        "Gra_02",
+        "Gra_01",
+        "Gra_03",
+        "grgrass",
+        "lambert2"
+      ],
+      "ds_mats": 4,
+      "imgs": 0,
+      "non_pot": [],
+      "vram_mb": 0.0,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        1175.031,
+        60.332,
+        59.197
+      ],
+      "issues": [],
+      "orig_bbox": [
+        40.916,
+        29.715,
+        124.127
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "1361/1361",
+      "orig_mat_names": []
+    },
+    {
+      "file": "gaz_tigr_free.glb",
+      "ok": true,
+      "bytes": 2227188,
+      "meshes": 32,
+      "prims": 32,
+      "verts": 43851,
+      "tris": 33784,
+      "uv0": "4/32",
+      "norm": "32/32",
+      "mats": 18,
+      "mat_names": [
+        "Plastic_rubber.001",
+        "1_.001",
+        "material_4",
+        "material_9",
+        "Screen",
+        "material_12",
+        "material_13",
+        "pthrfkj",
+        "material_15",
+        "material_16",
+        "material_17",
+        "material_18",
+        "material_20",
+        "material_21",
+        "material_22",
+        ".001_24",
+        "material_25",
+        ".002_27"
+      ],
+      "ds_mats": 0,
+      "imgs": 1,
+      "non_pot": [],
+      "vram_mb": 1.33,
+      "skins": 0,
+      "anims": 2,
+      "exts": [],
+      "bbox": [
+        3.245,
+        3.01,
+        6.595
+      ],
+      "issues": [],
+      "orig_bbox": [
+        3.25,
+        3.01,
+        6.595
+      ],
+      "orig_skins": 0,
+      "orig_anims": 2,
+      "orig_uv0": "32/32",
+      "orig_mat_names": []
+    },
+    {
+      "file": "ghoul_animation.glb",
+      "ok": true,
+      "bytes": 557108,
+      "meshes": 1,
+      "prims": 1,
+      "verts": 3138,
+      "tris": 5036,
+      "uv0": "1/1",
+      "norm": "1/1",
+      "mats": 1,
+      "mat_names": [
+        "ghoulD"
+      ],
+      "ds_mats": 0,
+      "imgs": 1,
+      "non_pot": [],
+      "vram_mb": 0.33,
+      "skins": 1,
+      "anims": 4,
+      "exts": [],
+      "bbox": [
+        0.636,
+        2.152,
+        1.119
+      ],
+      "issues": [],
+      "orig_bbox": [
+        0.636,
+        2.152,
+        1.119
+      ],
+      "orig_skins": 1,
+      "orig_anims": 4,
+      "orig_uv0": "1/1",
+      "orig_mat_names": []
+    },
+    {
+      "file": "house.glb",
+      "ok": true,
+      "bytes": 3351932,
+      "meshes": 5,
+      "prims": 5,
+      "verts": 7935,
+      "tris": 5359,
+      "uv0": "4/5",
+      "norm": "5/5",
+      "mats": 5,
+      "mat_names": [
+        "roof",
+        "walls",
+        "details",
+        "windows",
+        "ground"
+      ],
+      "ds_mats": 1,
+      "imgs": 12,
+      "non_pot": [],
+      "vram_mb": 16.0,
+      "skins": 0,
+      "anims": 0,
+      "exts": [
+        "KHR_materials_specular"
+      ],
+      "bbox": [
+        76.176,
+        28.245,
+        44.674
+      ],
+      "issues": [],
+      "orig_bbox": [
+        55.125,
+        21.873,
+        40.898
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "23/23",
+      "orig_mat_names": []
+    },
+    {
+      "file": "little_shop.glb",
+      "ok": true,
+      "bytes": 7346356,
+      "meshes": 12,
+      "prims": 12,
+      "verts": 11801,
+      "tris": 10125,
+      "uv0": "11/12",
+      "norm": "12/12",
+      "mats": 12,
+      "mat_names": [
+        "Door",
+        "Floor",
+        "Glass",
+        "Inside_Walls",
+        "Material__25",
+        "Osnovanie",
+        "Outside_Walls",
+        "Potolok",
+        "Roof_2",
+        "Roof_3",
+        "Windows",
+        "wire_115115115"
+      ],
+      "ds_mats": 4,
+      "imgs": 35,
+      "non_pot": [],
+      "vram_mb": 46.67,
+      "skins": 0,
+      "anims": 0,
+      "exts": [
+        "KHR_materials_ior",
+        "KHR_materials_specular"
+      ],
+      "bbox": [
+        818.099,
+        569.505,
+        459.247
+      ],
+      "issues": [],
+      "orig_bbox": [
+        818.099,
+        569.505,
+        461.107
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "14/14",
+      "orig_mat_names": []
+    },
+    {
+      "file": "military_base_2.glb",
+      "ok": true,
+      "bytes": 3095644,
+      "meshes": 25,
+      "prims": 25,
+      "verts": 61236,
+      "tris": 35287,
+      "uv0": "25/25",
+      "norm": "25/25",
+      "mats": 25,
+      "mat_names": [
+        "X_Marker",
+        "concreate",
+        "army_warehouse",
+        "Toll_Booth_Props",
+        "Army_camp",
+        "barbwire",
+        "Tree_Base",
+        "Chopper",
+        "Tanker",
+        "Army_vehicles",
+        "Electric_Pole_Concrete_01",
+        "Small_Ad_Board",
+        "Army_Box",
+        "CITY_2_LANE_ROAD",
+        "Dry_Median_Tree",
+        "Trees_Sheet",
+        "FAR_PLANE",
+        "Red_Sandal_Wood",
+        "Metro_Constructions__Floor",
+        "Median_02",
+        "Double_Street_light",
+        "Fence",
+        "RIver_Side_Fence",
+        "Road_markings_Material",
+        "Street_Props"
+      ],
+      "ds_mats": 7,
+      "imgs": 25,
+      "non_pot": [],
+      "vram_mb": 28.67,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        24488.724,
+        20807.524,
+        18031.523
+      ],
+      "issues": [],
+      "orig_bbox": [
+        11173.842,
+        16909.483,
+        10404.554
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "429/429",
+      "orig_mat_names": []
+    },
+    {
+      "file": "polyart_zombies_pack.glb",
+      "ok": true,
+      "bytes": 5969800,
+      "meshes": 15,
+      "prims": 15,
+      "verts": 38819,
+      "tris": 18840,
+      "uv0": "15/15",
+      "norm": "15/15",
+      "mats": 1,
+      "mat_names": [
+        "peopleColors"
+      ],
+      "ds_mats": 0,
+      "imgs": 1,
+      "non_pot": [],
+      "vram_mb": 0.33,
+      "skins": 10,
+      "anims": 1,
+      "exts": [],
+      "bbox": [
+        718.042,
+        557.625,
+        65.561
+      ],
+      "issues": [],
+      "orig_bbox": [
+        718.042,
+        557.625,
+        65.561
+      ],
+      "orig_skins": 10,
+      "orig_anims": 1,
+      "orig_uv0": "15/15",
+      "orig_mat_names": []
+    },
+    {
+      "file": "russian_city_fence.glb",
+      "ok": true,
+      "bytes": 52320,
+      "meshes": 2,
+      "prims": 2,
+      "verts": 1700,
+      "tris": 1486,
+      "uv0": "1/2",
+      "norm": "2/2",
+      "mats": 2,
+      "mat_names": [
+        "Material_158",
+        "Material_133"
+      ],
+      "ds_mats": 2,
+      "imgs": 1,
+      "non_pot": [],
+      "vram_mb": 0.0,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        882.667,
+        221.053,
+        14.06
+      ],
+      "issues": [],
+      "orig_bbox": [
+        856.349,
+        219.328,
+        17.575
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "1/22",
+      "orig_mat_names": []
+    },
+    {
+      "file": "russian_roads_pack.glb",
+      "ok": true,
+      "bytes": 4837476,
+      "meshes": 112,
+      "prims": 112,
+      "verts": 5076,
+      "tris": 3333,
+      "uv0": "112/112",
+      "norm": "112/112",
+      "mats": 12,
+      "mat_names": [
+        "Road",
+        "bord",
+        "grass",
+        "material",
+        "sever",
+        "Road1",
+        "Road3",
+        "decal1",
+        "material_8",
+        "Road2x",
+        "Road2x2",
+        "RoadYard"
+      ],
+      "ds_mats": 10,
+      "imgs": 19,
+      "non_pot": [],
+      "vram_mb": 26.83,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        17.3,
+        14.9,
+        0.04
+      ],
+      "issues": [],
+      "orig_bbox": [
+        17.3,
+        14.9,
+        0.04
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "119/119",
+      "orig_mat_names": []
+    },
+    {
+      "file": "russian_village_house.glb",
+      "ok": true,
+      "bytes": 49904,
+      "meshes": 1,
+      "prims": 1,
+      "verts": 537,
+      "tris": 275,
+      "uv0": "1/1",
+      "norm": "1/1",
+      "mats": 1,
+      "mat_names": [
+        "Dom5"
+      ],
+      "ds_mats": 0,
+      "imgs": 1,
+      "non_pot": [],
+      "vram_mb": 0.67,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        22085.467,
+        13058.237,
+        6105.613
+      ],
+      "issues": [],
+      "orig_bbox": [
+        22085.467,
+        13058.237,
+        6105.613
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "1/1",
+      "orig_mat_names": []
+    },
+    {
+      "file": "sedan1.glb",
+      "ok": true,
+      "bytes": 1215524,
+      "meshes": 1,
+      "prims": 1,
+      "verts": 7182,
+      "tris": 6500,
+      "uv0": "1/1",
+      "norm": "1/1",
+      "mats": 1,
+      "mat_names": [
+        "Material_1"
+      ],
+      "ds_mats": 0,
+      "imgs": 3,
+      "non_pot": [],
+      "vram_mb": 4.0,
+      "skins": 0,
+      "anims": 0,
+      "exts": [
+        "KHR_materials_specular"
+      ],
+      "bbox": [
+        12.674,
+        8.63,
+        21.439
+      ],
+      "issues": [],
+      "orig_bbox": [
+        8.016,
+        8.761,
+        25.595
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "16/16",
+      "orig_mat_names": []
+    },
+    {
+      "file": "sedan2.glb",
+      "ok": true,
+      "bytes": 1677360,
+      "meshes": 2,
+      "prims": 2,
+      "verts": 11527,
+      "tris": 7998,
+      "uv0": "2/2",
+      "norm": "2/2",
+      "mats": 1,
+      "mat_names": [
+        "Material"
+      ],
+      "ds_mats": 0,
+      "imgs": 3,
+      "non_pot": [],
+      "vram_mb": 4.0,
+      "skins": 0,
+      "anims": 0,
+      "exts": [
+        "KHR_materials_specular"
+      ],
+      "bbox": [
+        138.299,
+        70.033,
+        47.652
+      ],
+      "issues": [],
+      "orig_bbox": [
+        257.409,
+        90.828,
+        87.586
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "15/15",
+      "orig_mat_names": []
+    },
+    {
+      "file": "shopping_mall.glb",
+      "ok": true,
+      "bytes": 65232,
+      "meshes": 4,
+      "prims": 4,
+      "verts": 650,
+      "tris": 369,
+      "uv0": "2/4",
+      "norm": "4/4",
+      "mats": 4,
+      "mat_names": [
+        "dom_byta_4kk",
+        "ograda",
+        "side_1_15",
+        "side_2_6"
+      ],
+      "ds_mats": 1,
+      "imgs": 2,
+      "non_pot": [],
+      "vram_mb": 1.42,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        44.99,
+        10.74,
+        44.101
+      ],
+      "issues": [],
+      "orig_bbox": [
+        58.386,
+        11.564,
+        44.101
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "13/13",
+      "orig_mat_names": []
+    },
+    {
+      "file": "the_gray_house.glb",
+      "ok": true,
+      "bytes": 3043940,
+      "meshes": 30,
+      "prims": 30,
+      "verts": 53669,
+      "tris": 27819,
+      "uv0": "21/30",
+      "norm": "30/30",
+      "mats": 30,
+      "mat_names": [
+        "old_house",
+        "old_roof",
+        "black",
+        "concrite",
+        "trees",
+        "skin",
+        "wood",
+        "rust",
+        "dirt",
+        "01_-_Default",
+        "Material_2",
+        "01_-_Default_0",
+        "Material_3",
+        "01_-_Default_1",
+        "01_-_Default_2",
+        "01_-_Default_3",
+        "01_-_Default_4",
+        "01_-_Default_5",
+        "01_-_Default_6",
+        "01_-_Default_7",
+        "01_-_Default_8",
+        "01_-_Default_9",
+        "01_-_Default_10",
+        "01_-_Default_11",
+        "01_-_Default_12",
+        "01_-_Default_13",
+        "01_-_Default_14",
+        "01_-_Default_15",
+        "01_-_Default_16",
+        "1.m.onetex"
+      ],
+      "ds_mats": 2,
+      "imgs": 21,
+      "non_pot": [],
+      "vram_mb": 26.33,
+      "skins": 0,
+      "anims": 0,
+      "exts": [],
+      "bbox": [
+        50103.607,
+        48431.41,
+        7986.678
+      ],
+      "issues": [],
+      "orig_bbox": [
+        45733.404,
+        48431.41,
+        2014.029
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "290/296",
+      "orig_mat_names": []
+    },
+    {
+      "file": "traffic_light.glb",
+      "ok": true,
+      "bytes": 2222044,
+      "meshes": 10,
+      "prims": 10,
+      "verts": 13780,
+      "tris": 8482,
+      "uv0": "10/10",
+      "norm": "10/10",
+      "mats": 10,
+      "mat_names": [
+        "big_things",
+        "knopkes_mini",
+        "little_light_things",
+        "big_thing",
+        "little_stuff",
+        "light_thing_1",
+        "many_bolts_nad_lnopkes",
+        "bottom_shitngs",
+        "plates",
+        "emmis"
+      ],
+      "ds_mats": 1,
+      "imgs": 32,
+      "non_pot": [],
+      "vram_mb": 10.67,
+      "skins": 0,
+      "anims": 0,
+      "exts": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular"
+      ],
+      "bbox": [
+        2.59,
+        11.638,
+        9.585
+      ],
+      "issues": [],
+      "orig_bbox": [
+        2.272,
+        10.971,
+        9.586
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "16/16",
+      "orig_mat_names": []
+    },
+    {
+      "file": "vehicle_63bf527a.glb",
+      "ok": true,
+      "bytes": 2601140,
+      "meshes": 16,
+      "prims": 16,
+      "verts": 87731,
+      "tris": 45711,
+      "uv0": "0/16",
+      "norm": "16/16",
+      "mats": 16,
+      "mat_names": [
+        "Material.001",
+        "Material.002",
+        "Material",
+        "Material.004",
+        "Material.008",
+        "Material.003",
+        "Material.006",
+        "FARFA",
+        "2222222",
+        "GLOSS",
+        "RED_GLOSS",
+        "Material.005",
+        "Material.007",
+        "Material.012",
+        "Material.010",
+        "Material.011"
+      ],
+      "ds_mats": 2,
+      "imgs": 0,
+      "non_pot": [],
+      "vram_mb": 0.0,
+      "skins": 0,
+      "anims": 0,
+      "exts": [
+        "KHR_materials_emissive_strength"
+      ],
+      "bbox": [
+        43.091,
+        97.166,
+        8.195
+      ],
+      "issues": [],
+      "orig_bbox": [
+        106.719,
+        22.121,
+        6.743
+      ],
+      "orig_skins": 0,
+      "orig_anims": 0,
+      "orig_uv0": "96/96",
+      "orig_mat_names": []
+    },
+    {
+      "file": "zombie.glb",
+      "ok": true,
+      "bytes": 2573624,
+      "meshes": 5,
+      "prims": 5,
+      "verts": 4874,
+      "tris": 7990,
+      "uv0": "5/5",
+      "norm": "5/5",
+      "mats": 1,
+      "mat_names": [
+        "deadman"
+      ],
+      "ds_mats": 0,
+      "imgs": 4,
+      "non_pot": [],
+      "vram_mb": 5.33,
+      "skins": 1,
+      "anims": 1,
+      "exts": [
+        "KHR_materials_specular"
+      ],
+      "bbox": [
+        2.206,
+        4.089,
+        0.896
+      ],
+      "issues": [],
+      "orig_bbox": [
+        2.209,
+        4.091,
+        0.897
+      ],
+      "orig_skins": 1,
+      "orig_anims": 1,
+      "orig_uv0": "5/5",
+      "orig_mat_names": []
+    }
+  ],
+  "lods": [
+    {
+      "file": "btr80a/btr80a_LOD0.glb",
+      "ok": true,
+      "bytes": 2515156,
+      "tris": 68275,
+      "issues": []
+    },
+    {
+      "file": "btr80a/btr80a_LOD1.glb",
+      "ok": true,
+      "bytes": 2161956,
+      "tris": 55625,
+      "issues": []
+    },
+    {
+      "file": "btr80a/btr80a_LOD2.glb",
+      "ok": true,
+      "bytes": 2026452,
+      "tris": 51043,
+      "issues": []
+    },
+    {
+      "file": "btr80a/btr80a_LOD3.glb",
+      "ok": true,
+      "bytes": 1989848,
+      "tris": 49745,
+      "issues": []
+    },
+    {
+      "file": "country_house/country_house_LOD0.glb",
+      "ok": true,
+      "bytes": 3552716,
+      "tris": 77691,
+      "issues": []
+    },
+    {
+      "file": "country_house/country_house_LOD1.glb",
+      "ok": true,
+      "bytes": 3480728,
+      "tris": 76234,
+      "issues": []
+    },
+    {
+      "file": "country_house/country_house_LOD2.glb",
+      "ok": true,
+      "bytes": 3463752,
+      "tris": 75914,
+      "issues": []
+    },
+    {
+      "file": "country_house/country_house_LOD3.glb",
+      "ok": true,
+      "bytes": 3462776,
+      "tris": 75892,
+      "issues": []
+    },
+    {
+      "file": "gaz_tigr_free/gaz_tigr_free_LOD0.glb",
+      "ok": true,
+      "bytes": 2227188,
+      "tris": 33784,
+      "issues": []
+    },
+    {
+      "file": "gaz_tigr_free/gaz_tigr_free_LOD1.glb",
+      "ok": true,
+      "bytes": 1905396,
+      "tris": 25840,
+      "issues": []
+    },
+    {
+      "file": "gaz_tigr_free/gaz_tigr_free_LOD2.glb",
+      "ok": true,
+      "bytes": 1577580,
+      "tris": 19043,
+      "issues": []
+    },
+    {
+      "file": "gaz_tigr_free/gaz_tigr_free_LOD3.glb",
+      "ok": true,
+      "bytes": 1164116,
+      "tris": 14130,
+      "issues": []
+    },
+    {
+      "file": "ghoul_animation/ghoul_animation_LOD0.glb",
+      "ok": true,
+      "bytes": 557108,
+      "tris": 5036,
+      "issues": []
+    },
+    {
+      "file": "ghoul_animation/ghoul_animation_LOD1.glb",
+      "ok": true,
+      "bytes": 502900,
+      "tris": 3524,
+      "issues": []
+    },
+    {
+      "file": "ghoul_animation/ghoul_animation_LOD2.glb",
+      "ok": true,
+      "bytes": 445788,
+      "tris": 2013,
+      "issues": []
+    },
+    {
+      "file": "ghoul_animation/ghoul_animation_LOD3.glb",
+      "ok": true,
+      "bytes": 400436,
+      "tris": 905,
+      "issues": []
+    },
+    {
+      "file": "house/house_LOD0.glb",
+      "ok": true,
+      "bytes": 3351932,
+      "tris": 5359,
+      "issues": []
+    },
+    {
+      "file": "house/house_LOD1.glb",
+      "ok": true,
+      "bytes": 3257828,
+      "tris": 3915,
+      "issues": []
+    },
+    {
+      "file": "house/house_LOD2.glb",
+      "ok": true,
+      "bytes": 3222052,
+      "tris": 3281,
+      "issues": []
+    },
+    {
+      "file": "house/house_LOD3.glb",
+      "ok": true,
+      "bytes": 3221452,
+      "tris": 3261,
+      "issues": []
+    },
+    {
+      "file": "little_shop/little_shop_LOD0.glb",
+      "ok": true,
+      "bytes": 7346356,
+      "tris": 10125,
+      "issues": []
+    },
+    {
+      "file": "little_shop/little_shop_LOD1.glb",
+      "ok": true,
+      "bytes": 7208596,
+      "tris": 7535,
+      "issues": []
+    },
+    {
+      "file": "little_shop/little_shop_LOD2.glb",
+      "ok": true,
+      "bytes": 7077448,
+      "tris": 5079,
+      "issues": []
+    },
+    {
+      "file": "little_shop/little_shop_LOD3.glb",
+      "ok": true,
+      "bytes": 6981940,
+      "tris": 3305,
+      "issues": []
+    },
+    {
+      "file": "military_base_2/military_base_2_LOD0.glb",
+      "ok": true,
+      "bytes": 3095644,
+      "tris": 35287,
+      "issues": []
+    },
+    {
+      "file": "military_base_2/military_base_2_LOD1.glb",
+      "ok": true,
+      "bytes": 2966908,
+      "tris": 31987,
+      "issues": []
+    },
+    {
+      "file": "military_base_2/military_base_2_LOD2.glb",
+      "ok": true,
+      "bytes": 2917232,
+      "tris": 30996,
+      "issues": []
+    },
+    {
+      "file": "military_base_2/military_base_2_LOD3.glb",
+      "ok": true,
+      "bytes": 2886296,
+      "tris": 30423,
+      "issues": []
+    },
+    {
+      "file": "polyart_zombies_pack/polyart_zombies_pack_LOD0.glb",
+      "ok": true,
+      "bytes": 5969800,
+      "tris": 18840,
+      "issues": []
+    },
+    {
+      "file": "polyart_zombies_pack/polyart_zombies_pack_LOD1.glb",
+      "ok": true,
+      "bytes": 5968272,
+      "tris": 18802,
+      "issues": []
+    },
+    {
+      "file": "polyart_zombies_pack/polyart_zombies_pack_LOD2.glb",
+      "ok": true,
+      "bytes": 5967936,
+      "tris": 18794,
+      "issues": []
+    },
+    {
+      "file": "polyart_zombies_pack/polyart_zombies_pack_LOD3.glb",
+      "ok": true,
+      "bytes": 5967936,
+      "tris": 18794,
+      "issues": []
+    },
+    {
+      "file": "russian_city_fence/russian_city_fence_LOD0.glb",
+      "ok": true,
+      "bytes": 52320,
+      "tris": 1486,
+      "issues": []
+    },
+    {
+      "file": "russian_city_fence/russian_city_fence_LOD1.glb",
+      "ok": true,
+      "bytes": 39136,
+      "tris": 1040,
+      "issues": []
+    },
+    {
+      "file": "russian_city_fence/russian_city_fence_LOD2.glb",
+      "ok": true,
+      "bytes": 25748,
+      "tris": 594,
+      "issues": []
+    },
+    {
+      "file": "russian_city_fence/russian_city_fence_LOD3.glb",
+      "ok": true,
+      "bytes": 15972,
+      "tris": 268,
+      "issues": []
+    },
+    {
+      "file": "russian_roads_pack/russian_roads_pack_LOD0.glb",
+      "ok": true,
+      "bytes": 4837476,
+      "tris": 3333,
+      "issues": []
+    },
+    {
+      "file": "russian_roads_pack/russian_roads_pack_LOD1.glb",
+      "ok": true,
+      "bytes": 4780524,
+      "tris": 2371,
+      "issues": []
+    },
+    {
+      "file": "russian_roads_pack/russian_roads_pack_LOD2.glb",
+      "ok": true,
+      "bytes": 4731100,
+      "tris": 1666,
+      "issues": []
+    },
+    {
+      "file": "russian_roads_pack/russian_roads_pack_LOD3.glb",
+      "ok": true,
+      "bytes": 4698092,
+      "tris": 1253,
+      "issues": []
+    },
+    {
+      "file": "russian_village_house/russian_village_house_LOD0.glb",
+      "ok": true,
+      "bytes": 49904,
+      "tris": 275,
+      "issues": []
+    },
+    {
+      "file": "russian_village_house/russian_village_house_LOD1.glb",
+      "ok": true,
+      "bytes": 49832,
+      "tris": 273,
+      "issues": []
+    },
+    {
+      "file": "russian_village_house/russian_village_house_LOD2.glb",
+      "ok": true,
+      "bytes": 49832,
+      "tris": 273,
+      "issues": []
+    },
+    {
+      "file": "russian_village_house/russian_village_house_LOD3.glb",
+      "ok": true,
+      "bytes": 49832,
+      "tris": 273,
+      "issues": []
+    },
+    {
+      "file": "sedan1/sedan1_LOD0.glb",
+      "ok": true,
+      "bytes": 1215524,
+      "tris": 6500,
+      "issues": []
+    },
+    {
+      "file": "sedan1/sedan1_LOD1.glb",
+      "ok": true,
+      "bytes": 1127732,
+      "tris": 4548,
+      "issues": []
+    },
+    {
+      "file": "sedan1/sedan1_LOD2.glb",
+      "ok": true,
+      "bytes": 1032412,
+      "tris": 2590,
+      "issues": []
+    },
+    {
+      "file": "sedan1/sedan1_LOD3.glb",
+      "ok": true,
+      "bytes": 993904,
+      "tris": 1964,
+      "issues": []
+    },
+    {
+      "file": "sedan2/sedan2_LOD0.glb",
+      "ok": true,
+      "bytes": 1677360,
+      "tris": 7998,
+      "issues": []
+    },
+    {
+      "file": "sedan2/sedan2_LOD1.glb",
+      "ok": true,
+      "bytes": 1527316,
+      "tris": 5597,
+      "issues": []
+    },
+    {
+      "file": "sedan2/sedan2_LOD2.glb",
+      "ok": true,
+      "bytes": 1446876,
+      "tris": 4311,
+      "issues": []
+    },
+    {
+      "file": "sedan2/sedan2_LOD3.glb",
+      "ok": true,
+      "bytes": 1445804,
+      "tris": 4298,
+      "issues": []
+    },
+    {
+      "file": "shopping_mall/shopping_mall_LOD0.glb",
+      "ok": true,
+      "bytes": 65232,
+      "tris": 369,
+      "issues": []
+    },
+    {
+      "file": "shopping_mall/shopping_mall_LOD1.glb",
+      "ok": true,
+      "bytes": 63900,
+      "tris": 333,
+      "issues": []
+    },
+    {
+      "file": "shopping_mall/shopping_mall_LOD2.glb",
+      "ok": true,
+      "bytes": 63868,
+      "tris": 332,
+      "issues": []
+    },
+    {
+      "file": "shopping_mall/shopping_mall_LOD3.glb",
+      "ok": true,
+      "bytes": 63052,
+      "tris": 331,
+      "issues": []
+    },
+    {
+      "file": "the_gray_house/the_gray_house_LOD0.glb",
+      "ok": true,
+      "bytes": 3043940,
+      "tris": 27819,
+      "issues": []
+    },
+    {
+      "file": "the_gray_house/the_gray_house_LOD1.glb",
+      "ok": true,
+      "bytes": 3037112,
+      "tris": 27551,
+      "issues": []
+    },
+    {
+      "file": "the_gray_house/the_gray_house_LOD2.glb",
+      "ok": true,
+      "bytes": 3033712,
+      "tris": 27381,
+      "issues": []
+    },
+    {
+      "file": "the_gray_house/the_gray_house_LOD3.glb",
+      "ok": true,
+      "bytes": 3031032,
+      "tris": 27255,
+      "issues": []
+    },
+    {
+      "file": "traffic_light/traffic_light_LOD0.glb",
+      "ok": true,
+      "bytes": 2222044,
+      "tris": 8482,
+      "issues": []
+    },
+    {
+      "file": "traffic_light/traffic_light_LOD1.glb",
+      "ok": true,
+      "bytes": 2138724,
+      "tris": 7002,
+      "issues": []
+    },
+    {
+      "file": "traffic_light/traffic_light_LOD2.glb",
+      "ok": true,
+      "bytes": 2117720,
+      "tris": 6630,
+      "issues": []
+    },
+    {
+      "file": "traffic_light/traffic_light_LOD3.glb",
+      "ok": true,
+      "bytes": 2104536,
+      "tris": 6442,
+      "issues": []
+    },
+    {
+      "file": "vehicle_63bf527a/vehicle_63bf527a_LOD0.glb",
+      "ok": true,
+      "bytes": 2601140,
+      "tris": 45711,
+      "issues": []
+    },
+    {
+      "file": "vehicle_63bf527a/vehicle_63bf527a_LOD1.glb",
+      "ok": true,
+      "bytes": 2563184,
+      "tris": 44360,
+      "issues": []
+    },
+    {
+      "file": "vehicle_63bf527a/vehicle_63bf527a_LOD2.glb",
+      "ok": true,
+      "bytes": 2555616,
+      "tris": 44129,
+      "issues": []
+    },
+    {
+      "file": "vehicle_63bf527a/vehicle_63bf527a_LOD3.glb",
+      "ok": true,
+      "bytes": 2552888,
+      "tris": 44042,
+      "issues": []
+    },
+    {
+      "file": "zombie/zombie_LOD0.glb",
+      "ok": true,
+      "bytes": 2573624,
+      "tris": 7990,
+      "issues": []
+    },
+    {
+      "file": "zombie/zombie_LOD1.glb",
+      "ok": true,
+      "bytes": 2462692,
+      "tris": 5582,
+      "issues": []
+    },
+    {
+      "file": "zombie/zombie_LOD2.glb",
+      "ok": true,
+      "bytes": 2350120,
+      "tris": 3187,
+      "issues": []
+    },
+    {
+      "file": "zombie/zombie_LOD3.glb",
+      "ok": true,
+      "bytes": 2264472,
+      "tris": 1433,
+      "issues": []
+    }
+  ],
+  "textures": [
+    {
+      "file": "curb_real.jpg",
+      "bytes": 4268,
+      "res": "256x256",
+      "pot": true
+    },
+    {
+      "file": "fire_sheet_3x3.png",
+      "bytes": 279644,
+      "res": "512x512",
+      "pot": true
+    },
+    {
+      "file": "fire_sheet_3x3_1024.png",
+      "bytes": 1008680,
+      "res": "1024x1024",
+      "pot": true
+    },
+    {
+      "file": "grass_real.jpg",
+      "bytes": 103946,
+      "res": "512x512",
+      "pot": true
+    },
+    {
+      "file": "road_2x2.jpg",
+      "bytes": 30069,
+      "res": "512x512",
+      "pot": true
+    },
+    {
+      "file": "road_2x2_normal.png",
+      "bytes": 158176,
+      "res": "512x512",
+      "pot": true
+    },
+    {
+      "file": "road_main.jpg",
+      "bytes": 34506,
+      "res": "512x512",
+      "pot": true
+    },
+    {
+      "file": "road_main_normal.png",
+      "bytes": 303095,
+      "res": "512x512",
+      "pot": true
+    },
+    {
+      "file": "road_yard.jpg",
+      "bytes": 40255,
+      "res": "512x512",
+      "pot": true
+    }
+  ]
+}

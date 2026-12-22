@@ -1,0 +1,85 @@
+{
+  "military_base_2": {
+    "restored": [
+      "barbwire",
+      "Tree_Base",
+      "Dry_Median_Tree",
+      "Trees_Sheet",
+      "FAR_PLANE",
+      "Fence",
+      "RIver_Side_Fence"
+    ],
+    "totalDs": 7,
+    "totalMats": 25,
+    "lodFilesUpdated": 4
+  },
+  "the_gray_house": {
+    "restored": [
+      "old_roof",
+      "trees"
+    ],
+    "totalDs": 2,
+    "totalMats": 30,
+    "lodFilesUpdated": 4
+  },
+  "shopping_mall": {
+    "restored": [
+      "ograda"
+    ],
+    "totalDs": 1,
+    "totalMats": 4,
+    "lodFilesUpdated": 4
+  },
+  "little_shop": {
+    "restored": [
+      "Roof_2",
+      "Roof_3",
+      "wire_115115115"
+    ],
+    "totalDs": 4,
+    "totalMats": 12,
+    "lodFilesUpdated": 4
+  },
+  "country_house": {
+    "restored": [
+      "Glass_01",
+      "Shifer_01",
+      "Shifer_2",
+      "grgrass"
+    ],
+    "totalDs": 4,
+    "totalMats": 20,
+    "lodFilesUpdated": 4
+  },
+  "house": {
+    "restored": [
+      "roof"
+    ],
+    "totalDs": 1,
+    "totalMats": 5,
+    "lodFilesUpdated": 4
+  },
+  "russian_roads_pack": {
+    "restored": [
+      "Road",
+      "bord",
+      "grass",
+      "Road1",
+      "Road3",
+      "Road2x",
+      "Road2x2",
+      "RoadYard"
+    ],
+    "totalDs": 10,
+    "totalMats": 12,
+    "lodFilesUpdated": 4
+  },
+  "traffic_light": {
+    "restored": [
+      "plates"
+    ],
+    "totalDs": 1,
+    "totalMats": 10,
+    "lodFilesUpdated": 4
+  }
+}

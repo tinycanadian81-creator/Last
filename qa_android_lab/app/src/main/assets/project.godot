@@ -1,0 +1,35 @@
+; Engine configuration file.
+; Last Tank — Android Visual QA Laboratory (Standalone Side-by-Side Build)
+
+config_version=5
+
+[application]
+
+config/name="Last Tank QA Lab"
+config/description="Изолированная лаборатория визуального сравнения 3D-ассетов (Original vs Optimized vs UVFixed vs LOD0-3)"
+run/main_scene="res://scenes/VISUAL_QA_LAB.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/mode=3
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+gl_compatibility/driver.android="opengl3"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.09, 0.11, 0.14, 1)
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=1024

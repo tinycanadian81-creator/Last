@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Last Tank</string>
+    <string name="garage_subtitle">ИЗОМЕТРИЧЕСКИЙ ПИКСЕЛЬ • ABRAMS &amp; RAGDOLL</string>
+    <string name="action_play">В БОЙ</string>
+    <string name="action_retry">ЕЩЁ ЗАЕЗД</string>
+    <string name="action_garage">В ГАРАЖ</string>
+    <string name="action_resume">ПРОДОЛЖИТЬ</string>
+    <string name="action_upgrade">УЛУЧШИТЬ</string>
+    <string name="action_unlock">ОТКРЫТЬ</string>
+    <string name="action_select">ВЫБРАТЬ</string>
+    <string name="label_selected">В БОЮ</string>
+    <string name="tab_garage">Гараж</string>
+    <string name="tab_records">Рекорды</string>
+    <string name="label_scrap">Металлолом</string>
+    <string name="label_best_kills">Рекорд сбитых</string>
+    <string name="label_best_wave">Макс. волна</string>
+    <string name="label_best_combo">Лучшее комбо</string>
+    <string name="label_wave">ВОЛНА %1$d</string>
+    <string name="label_kills">СБИТО</string>
+    <string name="label_hp">БРОНЯ</string>
+    <string name="label_nitro">НИТРО</string>
+    <string name="label_paused">ПАУЗА</string>
+    <string name="label_game_over">МАШИНА РАЗБИТА</string>
+    <string name="label_new_record">НОВЫЙ РЕКОРД!</string>
+    <string name="empty_records_title">Пока нет завершённых заездов</string>
+    <string name="empty_records_desc">Выезжайте на арену, сбивайте толпы зомби в дрифте и ставьте рекорды.</string>
+    <string name="cd_hero_banner">Иллюстрация бронепикапа в заносе</string>
+    <string name="cd_pause">Пауза</string>
+    <string name="cd_nitro_button">Нитро-ускорение</string>
+    <string name="cd_joystick">Виртуальный руль управления</string>
+</resources>

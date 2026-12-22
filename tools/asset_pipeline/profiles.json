@@ -1,0 +1,171 @@
+{
+  "version": "1.0.0",
+  "target": {
+    "engine": "Godot 4.8 Stable",
+    "renderer": "GL Compatibility (opengl3)",
+    "platform": "Android arm64-v8a (Samsung Galaxy Z Fold4, Android 16)",
+    "vramCompression": "ETC2/ASTC (import_etc2_astc=true)",
+    "lodDistancesMeters": {
+      "LOD0": "0-20",
+      "LOD1": "20-45",
+      "LOD2": "45-80",
+      "LOD3": "80+"
+    }
+  },
+  "lodRatios": {
+    "LOD0": 1.0,
+    "LOD1": 0.70,
+    "LOD2": 0.40,
+    "LOD3": 0.18
+  },
+  "profiles": {
+    "military_vehicle_hero": {
+      "maxTextureSize": 1024,
+      "lod0TargetTris": 45000,
+      "simplifyErrorLod0": 0.004,
+      "simplifyErrorLod": 0.012,
+      "lockBorder": true,
+      "joinStaticMeshes": false,
+      "flattenNodes": false,
+      "preserveMaterialNames": true,
+      "preserveTransform": true,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 88,
+      "notes": "Preserves raw coordinates, thin antenna silhouette, and material names for Btr80PostImport.gd wheel/turret classification"
+    },
+    "military_vehicle_support": {
+      "maxTextureSize": 512,
+      "lod0TargetTris": 25000,
+      "simplifyErrorLod0": 0.02,
+      "simplifyErrorLod": 0.04,
+      "joinStaticMeshes": true,
+      "flattenNodes": true,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 85
+    },
+    "civilian_vehicle": {
+      "maxTextureSize": 512,
+      "lod0TargetTris": 7500,
+      "simplifyErrorLod0": 0.02,
+      "simplifyErrorLod": 0.04,
+      "joinStaticMeshes": true,
+      "flattenNodes": true,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 84
+    },
+    "zombie_rigged": {
+      "maxTextureSize": 512,
+      "lod0TargetTris": 5500,
+      "simplifyErrorLod0": 0.04,
+      "simplifyErrorLod": 0.06,
+      "joinStaticMeshes": false,
+      "flattenNodes": false,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 84,
+      "skinned": true
+    },
+    "zombie_pack": {
+      "maxTextureSize": 256,
+      "lod0TargetTris": 18840,
+      "simplifyErrorLod0": 0.02,
+      "simplifyErrorLod": 0.04,
+      "joinStaticMeshes": false,
+      "flattenNodes": false,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 86,
+      "skinned": true
+    },
+    "building_large": {
+      "maxTextureSize": 512,
+      "lod0TargetTris": 24000,
+      "simplifyErrorLod0": 0.025,
+      "simplifyErrorLod": 0.05,
+      "joinStaticMeshes": true,
+      "flattenNodes": true,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 82
+    },
+    "building_small": {
+      "maxTextureSize": 512,
+      "lod0TargetTris": 12000,
+      "simplifyErrorLod0": 0.02,
+      "simplifyErrorLod": 0.045,
+      "joinStaticMeshes": true,
+      "flattenNodes": true,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 82
+    },
+    "road_pack": {
+      "maxTextureSize": 512,
+      "maxTextureSizeWide": 1024,
+      "lod0TargetTris": 3405,
+      "simplifyErrorLod0": 0.01,
+      "simplifyErrorLod": 0.03,
+      "joinStaticMeshes": false,
+      "flattenNodes": false,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 85,
+      "notes": "Preserves modular road segments for scene placement"
+    },
+    "prop_small": {
+      "maxTextureSize": 256,
+      "lod0TargetTris": 3500,
+      "simplifyErrorLod0": 0.03,
+      "simplifyErrorLod": 0.055,
+      "joinStaticMeshes": true,
+      "flattenNodes": true,
+      "disableDoubleSidedOpaque": true,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 82
+    },
+    "fence_thin": {
+      "maxTextureSize": 256,
+      "lod0TargetTris": 1486,
+      "simplifyErrorLod0": 0.015,
+      "simplifyErrorLod": 0.04,
+      "joinStaticMeshes": true,
+      "flattenNodes": true,
+      "disableDoubleSidedOpaque": false,
+      "keepDoubleSidedBlendMask": true,
+      "jpegQuality": 85
+    }
+  },
+  "assets": [
+    { "id": "btr80a", "source": "Assets_Original/local_models/btr80a.glb", "category": "military_vehicle_hero", "profile": "military_vehicle_hero" },
+    { "id": "gaz_tigr_free", "source": "Assets_Original/drive/Техника__gaz_tigr_free.glb", "category": "military_vehicle_support", "profile": "military_vehicle_support", "joinStaticMeshes": false, "flattenNodes": false, "notes": "Preserves 2 animation clips" },
+    { "id": "vehicle_63bf527a", "source": "Assets_Original/drive/Техника__63bf527a2a834d99b0a1f29994be2f9d.glb", "category": "military_vehicle_support", "profile": "military_vehicle_support", "lod0TargetTris": 20000 },
+    { "id": "sedan1", "source": "Assets_Original/drive/abandoned_generic_sedan_1_-_game_ready.glb", "category": "civilian_vehicle", "profile": "civilian_vehicle", "lod0TargetTris": 6500 },
+    { "id": "sedan2", "source": "Assets_Original/drive/abandoned_generic_sedan_2_-_game_ready.glb", "category": "civilian_vehicle", "profile": "civilian_vehicle", "lod0TargetTris": 8000 },
+    { "id": "ghoul_animation", "source": "Assets_Original/drive/ghoul_animation.glb", "category": "zombie_rigged", "profile": "zombie_rigged", "lod0TargetTris": 5036 },
+    { "id": "zombie", "source": "Assets_Original/drive/zombie.glb", "category": "zombie_rigged", "profile": "zombie_rigged", "lod0TargetTris": 8000, "simplifyErrorLod0": 0.08, "simplifyErrorLod": 0.12 },
+    { "id": "polyart_zombies_pack", "source": "Assets_Original/drive/polyart_zombies_with_animations_free_pack.glb", "category": "zombie_pack", "profile": "zombie_pack" },
+    { "id": "country_house", "source": "Assets_Original/drive/Дома поселок__country_house.glb", "category": "building_large", "profile": "building_large", "lod0TargetTris": 22000 },
+    { "id": "house", "source": "Assets_Original/drive/Дома поселок__house.glb", "category": "building_small", "profile": "building_small", "lod0TargetTris": 5359 },
+    { "id": "russian_village_house", "source": "Assets_Original/drive/Дома поселок__russian_village_house.glb", "category": "building_small", "profile": "building_small", "lod0TargetTris": 275 },
+    { "id": "little_shop", "source": "Assets_Original/drive/little_shop.glb", "category": "building_small", "profile": "building_small", "lod0TargetTris": 10000, "convertSpecGloss": true },
+    { "id": "shopping_mall", "source": "Assets_Original/drive/shopping_mall.glb", "category": "building_large", "profile": "building_large", "lod0TargetTris": 369 },
+    { "id": "the_gray_house", "source": "Assets_Original/drive/the_house_in_which..._the_gray_house.glb", "category": "building_large", "profile": "building_large", "lod0TargetTris": 18000, "stripAuxNames": ["VRaySun", "PhysCamera"] },
+    { "id": "military_base_2", "source": "Assets_Original/drive/military_base_2_-_truck_masters_india_simulator.glb", "category": "building_large", "profile": "building_large", "lod0TargetTris": 28000 },
+    { "id": "russian_roads_pack", "source": "Assets_Original/drive/large_modular_pack_of_russian_roads.glb", "category": "road_pack", "profile": "road_pack" },
+    { "id": "traffic_light", "source": "Assets_Original/drive/traffic_light.glb", "category": "prop_small", "profile": "prop_small", "lod0TargetTris": 4500, "simplifyErrorLod0": 0.05 },
+    { "id": "russian_city_fence", "source": "Assets_Original/drive/russian_city_fence.glb", "category": "fence_thin", "profile": "fence_thin" }
+  ],
+  "skipped": [
+    {
+      "source": "Assets_Original/drive/shopping_mall (1).glb",
+      "reason": "Duplicate geometry of shopping_mall.glb (654 verts, 369 tris); consolidated into shopping_mall"
+    },
+    {
+      "source": "Assets_Original/drive/realistic-fire-flames-checkered-transparent-background-burn-hot-heat-flame-wildfire-energy-vector-il.zip",
+      "reason": "Stock vector EPS + 4500x4500 RGB JPEG with baked checkered background and no alpha channel; unsuitable for runtime billboard sprite"
+    }
+  ]
+}

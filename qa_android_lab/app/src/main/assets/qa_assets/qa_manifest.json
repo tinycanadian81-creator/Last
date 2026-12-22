@@ -1,0 +1,358 @@
+{
+  "version": "1.0",
+  "model_count": 18,
+  "models": [
+    {
+      "id": "btr80a",
+      "title": "БТР-80А",
+      "category": "Военная техника",
+      "target_size": 7.0,
+      "orig": "res://qa_assets/orig/btr80a.glb",
+      "opt": "res://qa_assets/opt/btr80a.glb",
+      "orig_bytes": 14488020,
+      "opt_bytes": 2515156,
+      "lods": [
+        "res://qa_assets/opt/btr80a.glb",
+        "res://qa_assets/lod/btr80a_lod1.glb",
+        "res://qa_assets/lod/btr80a_lod2.glb",
+        "res://qa_assets/lod/btr80a_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "gaz_tigr_free",
+      "title": "ГАЗ Тигр",
+      "category": "Военная техника",
+      "target_size": 6.2,
+      "orig": "res://qa_assets/orig/gaz_tigr_free.glb",
+      "opt": "res://qa_assets/opt/gaz_tigr_free.glb",
+      "orig_bytes": 6566500,
+      "opt_bytes": 2227188,
+      "lods": [
+        "res://qa_assets/opt/gaz_tigr_free.glb",
+        "res://qa_assets/lod/gaz_tigr_free_lod1.glb",
+        "res://qa_assets/lod/gaz_tigr_free_lod2.glb",
+        "res://qa_assets/lod/gaz_tigr_free_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "vehicle_63bf527a",
+      "title": "Спецтехника 63bf",
+      "category": "Военная техника",
+      "target_size": 7.5,
+      "orig": "res://qa_assets/orig/vehicle_63bf527a.glb",
+      "opt": "res://qa_assets/opt/vehicle_63bf527a.glb",
+      "orig_bytes": 4077696,
+      "opt_bytes": 2601140,
+      "lods": [
+        "res://qa_assets/opt/vehicle_63bf527a.glb",
+        "res://qa_assets/lod/vehicle_63bf527a_lod1.glb",
+        "res://qa_assets/lod/vehicle_63bf527a_lod2.glb",
+        "res://qa_assets/lod/vehicle_63bf527a_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "sedan1",
+      "title": "Седан 1 (заброш.)",
+      "category": "Гражданский транспорт",
+      "target_size": 4.6,
+      "orig": "res://qa_assets/orig/sedan1.glb",
+      "opt": "res://qa_assets/opt/sedan1.glb",
+      "orig_bytes": 3933060,
+      "opt_bytes": 1215524,
+      "lods": [
+        "res://qa_assets/opt/sedan1.glb",
+        "res://qa_assets/lod/sedan1_lod1.glb",
+        "res://qa_assets/lod/sedan1_lod2.glb",
+        "res://qa_assets/lod/sedan1_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "sedan2",
+      "title": "Седан 2 (заброш.)",
+      "category": "Гражданский транспорт",
+      "target_size": 4.8,
+      "orig": "res://qa_assets/orig/sedan2.glb",
+      "opt": "res://qa_assets/opt/sedan2.glb",
+      "orig_bytes": 5055480,
+      "opt_bytes": 1677360,
+      "lods": [
+        "res://qa_assets/opt/sedan2.glb",
+        "res://qa_assets/lod/sedan2_lod1.glb",
+        "res://qa_assets/lod/sedan2_lod2.glb",
+        "res://qa_assets/lod/sedan2_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "ghoul_animation",
+      "title": "Гуль (аним.)",
+      "category": "Персонажи / Зомби",
+      "target_size": 2.0,
+      "orig": "res://qa_assets/orig/ghoul_animation.glb",
+      "opt": "res://qa_assets/opt/ghoul_animation.glb",
+      "orig_bytes": 753588,
+      "opt_bytes": 557108,
+      "lods": [
+        "res://qa_assets/opt/ghoul_animation.glb",
+        "res://qa_assets/lod/ghoul_animation_lod1.glb",
+        "res://qa_assets/lod/ghoul_animation_lod2.glb",
+        "res://qa_assets/lod/ghoul_animation_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "zombie",
+      "title": "Зомби (основной)",
+      "category": "Персонажи / Зомби",
+      "target_size": 2.0,
+      "orig": "res://qa_assets/orig/zombie.glb",
+      "opt": "res://qa_assets/opt/zombie.glb",
+      "orig_bytes": 24790904,
+      "opt_bytes": 2573624,
+      "lods": [
+        "res://qa_assets/opt/zombie.glb",
+        "res://qa_assets/lod/zombie_lod1.glb",
+        "res://qa_assets/lod/zombie_lod2.glb",
+        "res://qa_assets/lod/zombie_lod3.glb"
+      ],
+      "uvfixed": "res://qa_assets/uvfixed/zombie.glb",
+      "uvfixed_lods": [
+        "res://qa_assets/uvfixed/zombie.glb",
+        "res://qa_assets/uvfixed/zombie_lod1.glb",
+        "res://qa_assets/uvfixed/zombie_lod2.glb",
+        "res://qa_assets/uvfixed/zombie_lod3.glb"
+      ],
+      "uvfixed_bytes": 2573600
+    },
+    {
+      "id": "polyart_zombies_pack",
+      "title": "Polyart Zombies Pack",
+      "category": "Персонажи / Зомби",
+      "target_size": 6.0,
+      "orig": "res://qa_assets/orig/polyart_zombies_pack.glb",
+      "opt": "res://qa_assets/opt/polyart_zombies_pack.glb",
+      "orig_bytes": 7194056,
+      "opt_bytes": 5969800,
+      "lods": [
+        "res://qa_assets/opt/polyart_zombies_pack.glb",
+        "res://qa_assets/lod/polyart_zombies_pack_lod1.glb",
+        "res://qa_assets/lod/polyart_zombies_pack_lod2.glb",
+        "res://qa_assets/lod/polyart_zombies_pack_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "country_house",
+      "title": "Загородный дом",
+      "category": "Здания",
+      "target_size": 10.0,
+      "orig": "res://qa_assets/orig/country_house.glb",
+      "opt": "res://qa_assets/opt/country_house.glb",
+      "orig_bytes": 6851508,
+      "opt_bytes": 3552716,
+      "lods": [
+        "res://qa_assets/opt/country_house.glb",
+        "res://qa_assets/lod/country_house_lod1.glb",
+        "res://qa_assets/lod/country_house_lod2.glb",
+        "res://qa_assets/lod/country_house_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "house",
+      "title": "Дом (посёлок)",
+      "category": "Здания",
+      "target_size": 10.0,
+      "orig": "res://qa_assets/orig/house.glb",
+      "opt": "res://qa_assets/opt/house.glb",
+      "orig_bytes": 15059576,
+      "opt_bytes": 3351932,
+      "lods": [
+        "res://qa_assets/opt/house.glb",
+        "res://qa_assets/lod/house_lod1.glb",
+        "res://qa_assets/lod/house_lod2.glb",
+        "res://qa_assets/lod/house_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "russian_village_house",
+      "title": "Сельский дом",
+      "category": "Здания",
+      "target_size": 9.0,
+      "orig": "res://qa_assets/orig/russian_village_house.glb",
+      "opt": "res://qa_assets/opt/russian_village_house.glb",
+      "orig_bytes": 271868,
+      "opt_bytes": 49904,
+      "lods": [
+        "res://qa_assets/opt/russian_village_house.glb",
+        "res://qa_assets/lod/russian_village_house_lod1.glb",
+        "res://qa_assets/lod/russian_village_house_lod2.glb",
+        "res://qa_assets/lod/russian_village_house_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "little_shop",
+      "title": "Магазин (SpecGloss→MR)",
+      "category": "Здания",
+      "target_size": 9.5,
+      "orig": "res://qa_assets/orig/little_shop.glb",
+      "opt": "res://qa_assets/opt/little_shop.glb",
+      "orig_bytes": 32009804,
+      "opt_bytes": 7346356,
+      "lods": [
+        "res://qa_assets/opt/little_shop.glb",
+        "res://qa_assets/lod/little_shop_lod1.glb",
+        "res://qa_assets/lod/little_shop_lod2.glb",
+        "res://qa_assets/lod/little_shop_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "shopping_mall",
+      "title": "Торговый центр",
+      "category": "Здания",
+      "target_size": 14.0,
+      "orig": "res://qa_assets/orig/shopping_mall.glb",
+      "opt": "res://qa_assets/opt/shopping_mall.glb",
+      "orig_bytes": 4945324,
+      "opt_bytes": 65232,
+      "lods": [
+        "res://qa_assets/opt/shopping_mall.glb",
+        "res://qa_assets/lod/shopping_mall_lod1.glb",
+        "res://qa_assets/lod/shopping_mall_lod2.glb",
+        "res://qa_assets/lod/shopping_mall_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "the_gray_house",
+      "title": "Серый дом",
+      "category": "Здания",
+      "target_size": 14.0,
+      "orig": "res://qa_assets/orig/the_gray_house.glb",
+      "opt": "res://qa_assets/opt/the_gray_house.glb",
+      "orig_bytes": 16341388,
+      "opt_bytes": 3043940,
+      "lods": [
+        "res://qa_assets/opt/the_gray_house.glb",
+        "res://qa_assets/lod/the_gray_house_lod1.glb",
+        "res://qa_assets/lod/the_gray_house_lod2.glb",
+        "res://qa_assets/lod/the_gray_house_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "military_base_2",
+      "title": "Военная база 2",
+      "category": "Окружение",
+      "target_size": 16.0,
+      "orig": "res://qa_assets/orig/military_base_2.glb",
+      "opt": "res://qa_assets/opt/military_base_2.glb",
+      "orig_bytes": 15514432,
+      "opt_bytes": 3095644,
+      "lods": [
+        "res://qa_assets/opt/military_base_2.glb",
+        "res://qa_assets/lod/military_base_2_lod1.glb",
+        "res://qa_assets/lod/military_base_2_lod2.glb",
+        "res://qa_assets/lod/military_base_2_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "russian_roads_pack",
+      "title": "Набор дорог РФ",
+      "category": "Окружение",
+      "target_size": 14.0,
+      "orig": "res://qa_assets/orig/russian_roads_pack.glb",
+      "opt": "res://qa_assets/opt/russian_roads_pack.glb",
+      "orig_bytes": 27470764,
+      "opt_bytes": 4837476,
+      "lods": [
+        "res://qa_assets/opt/russian_roads_pack.glb",
+        "res://qa_assets/lod/russian_roads_pack_lod1.glb",
+        "res://qa_assets/lod/russian_roads_pack_lod2.glb",
+        "res://qa_assets/lod/russian_roads_pack_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    },
+    {
+      "id": "traffic_light",
+      "title": "Светофор",
+      "category": "Окружение",
+      "target_size": 6.5,
+      "orig": "res://qa_assets/orig/traffic_light.glb",
+      "opt": "res://qa_assets/opt/traffic_light.glb",
+      "orig_bytes": 26038796,
+      "opt_bytes": 2222044,
+      "lods": [
+        "res://qa_assets/opt/traffic_light.glb",
+        "res://qa_assets/lod/traffic_light_lod1.glb",
+        "res://qa_assets/lod/traffic_light_lod2.glb",
+        "res://qa_assets/lod/traffic_light_lod3.glb"
+      ],
+      "uvfixed": "res://qa_assets/uvfixed/traffic_light.glb",
+      "uvfixed_lods": [
+        "res://qa_assets/uvfixed/traffic_light.glb",
+        "res://qa_assets/uvfixed/traffic_light_lod1.glb",
+        "res://qa_assets/uvfixed/traffic_light_lod2.glb",
+        "res://qa_assets/uvfixed/traffic_light_lod3.glb"
+      ],
+      "uvfixed_bytes": 2222016
+    },
+    {
+      "id": "russian_city_fence",
+      "title": "Городской забор",
+      "category": "Окружение",
+      "target_size": 8.0,
+      "orig": "res://qa_assets/orig/russian_city_fence.glb",
+      "opt": "res://qa_assets/opt/russian_city_fence.glb",
+      "orig_bytes": 85460,
+      "opt_bytes": 52320,
+      "lods": [
+        "res://qa_assets/opt/russian_city_fence.glb",
+        "res://qa_assets/lod/russian_city_fence_lod1.glb",
+        "res://qa_assets/lod/russian_city_fence_lod2.glb",
+        "res://qa_assets/lod/russian_city_fence_lod3.glb"
+      ],
+      "uvfixed": "",
+      "uvfixed_lods": [],
+      "uvfixed_bytes": 0
+    }
+  ]
+}
