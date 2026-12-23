@@ -63,6 +63,68 @@ jobs:
           ./gradlew --version
           python3 --version
 
+      - name: Download and verify official Godot 4.8 Stable Linux binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_URL="https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          GODOT_SHA256="df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893"
+          GODOT_DIR="${RUNNER_TEMP}/godot-4.8"
+          GODOT_ZIP="${RUNNER_TEMP}/Godot_v4.8-stable_linux.x86_64.zip"
+          GODOT_BIN="${GODOT_DIR}/Godot_v4.8-stable_linux.x86_64"
+
+          rm -rf "${GODOT_DIR}" "${GODOT_ZIP}"
+          mkdir -p "${GODOT_DIR}"
+          curl -fSL --retry 3 --retry-delay 3 -o "${GODOT_ZIP}" "${GODOT_URL}"
+          echo "${GODOT_SHA256}  ${GODOT_ZIP}" | sha256sum -c -
+          unzip -q "${GODOT_ZIP}" -d "${GODOT_DIR}"
+          rm -f "${GODOT_ZIP}"
+          chmod +x "${GODOT_BIN}"
+          test -x "${GODOT_BIN}"
+          "${GODOT_BIN}" --version
+          echo "GODOT_BIN=${GODOT_BIN}" >> "${GITHUB_ENV}"
+
+      - name: Headless import main game (Godot 4.8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJ_DIR="${GITHUB_WORKSPACE}/app/src/main/assets"
+          "${GODOT_BIN}" --headless --path "${PROJ_DIR}" --import
+          rm -rf "${PROJ_DIR}/.godot/editor"
+          python3 - "${PROJ_DIR}" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          proj = pathlib.Path(sys.argv[1])
+          cache = proj / ".godot" / "global_script_class_cache.cfg"
+          uid_cache = proj / ".godot" / "uid_cache.bin"
+          imported_dir = proj / ".godot" / "imported"
+
+          assert (proj / "project.godot").is_file(), "Missing main project.godot"
+          assert cache.is_file() and cache.stat().st_size > 0, "Missing main .godot/global_script_class_cache.cfg"
+          assert uid_cache.is_file() and uid_cache.stat().st_size > 0, "Missing main .godot/uid_cache.bin"
+          assert imported_dir.is_dir(), "Missing main .godot/imported/"
+          imported_files = [p for p in imported_dir.rglob("*") if p.is_file()]
+          assert imported_files, "Main .godot/imported/ is empty"
+
+          cache_txt = cache.read_text(encoding="utf-8")
+          for cls in ("GameMain", "IsometricCamera", "PlayerVehicle", "ZombieSystem", "UpgradeData", "VehicleData", "MissionData"):
+              assert f'&"{cls}"' in cache_txt, f"Main class cache missing {cls}"
+
+          imp_files = sorted(proj.rglob("*.import"))
+          assert imp_files, "No .import files found in main project"
+          missing = []
+          for imp in imp_files:
+              txt = imp.read_text(encoding="utf-8", errors="replace")
+              for ref in sorted(set(re.findall(r'res://\.godot/imported/[^"\'\s\]]+', txt))):
+                  rel = ref[len("res://"):]
+                  if not (proj / rel).is_file():
+                      missing.append((str(imp.relative_to(proj)), ref))
+          assert not missing, f"Dangling .import references in main project: {missing[:10]}"
+          print(f"MAIN_GODOT_IMPORT_CHECK: PASS (imported_files={len(imported_files)}, import_manifests={len(imp_files)}, dangling=0)")
+          PY
+
       - name: Create temporary debug.keystore
         shell: bash
         run: |
@@ -135,6 +197,51 @@ jobs:
           print("QA_STAGING_CI_ASSERT: PASS (98/98 GLBs, canonical BTR-80A SHA-256 verified)")
           PY
 
+      - name: Headless import QA Lab (Godot 4.8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA_DIR="${GITHUB_WORKSPACE}/qa_android_lab/app/src/main/assets"
+          test -f "${QA_DIR}/qa_assets/.gdignore"
+          "${GODOT_BIN}" --headless --path "${QA_DIR}" --import
+          rm -rf "${QA_DIR}/.godot/editor"
+          python3 - "${QA_DIR}" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          proj = pathlib.Path(sys.argv[1])
+          cache = proj / ".godot" / "global_script_class_cache.cfg"
+          uid_cache = proj / ".godot" / "uid_cache.bin"
+          imported_dir = proj / ".godot" / "imported"
+
+          assert (proj / "project.godot").is_file(), "Missing QA project.godot"
+          assert cache.is_file() and cache.stat().st_size > 0, "Missing QA .godot/global_script_class_cache.cfg"
+          assert uid_cache.is_file() and uid_cache.stat().st_size > 0, "Missing QA .godot/uid_cache.bin"
+          assert imported_dir.is_dir(), "Missing QA .godot/imported/"
+          imported_files = [p for p in imported_dir.rglob("*") if p.is_file()]
+          assert imported_files, "QA .godot/imported/ is empty"
+
+          cache_txt = cache.read_text(encoding="utf-8")
+          for cls in ("QAHud", "QAMetrics", "VisualQALab"):
+              assert f'&"{cls}"' in cache_txt, f"QA class cache missing {cls}"
+
+          imp_files = sorted(proj.rglob("*.import"))
+          assert imp_files, "No .import files found in QA project"
+          missing = []
+          for imp in imp_files:
+              txt = imp.read_text(encoding="utf-8", errors="replace")
+              for ref in sorted(set(re.findall(r'res://\.godot/imported/[^"\'\s\]]+', txt))):
+                  rel = ref[len("res://"):]
+                  if not (proj / rel).is_file():
+                      missing.append((str(imp.relative_to(proj)), ref))
+          assert not missing, f"Dangling .import references in QA project: {missing[:10]}"
+          print(f"QA_GODOT_IMPORT_CHECK: PASS (imported_files={len(imported_files)}, import_manifests={len(imp_files)}, dangling=0)")
+          PY
+          python3 tools/qa_staging/stage_qa_assets.py \
+            --project-root "${GITHUB_WORKSPACE}" \
+            --check
+
       - name: Build QA Lab ARM64 Debug APK
         shell: bash
         run: |
@@ -143,6 +250,154 @@ jobs:
           QA_APK="${GITHUB_WORKSPACE}/qa_android_lab/app/build/outputs/apk/debug/app-debug.apk"
           test -f "${QA_APK}"
           ls -lh "${QA_APK}"
+
+      - name: Verify contents of both built APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAIN_APK="${GITHUB_WORKSPACE}/app/build/outputs/apk/debug/app-debug.apk"
+          QA_APK="${GITHUB_WORKSPACE}/qa_android_lab/app/build/outputs/apk/debug/app-debug.apk"
+          REPORT="${RUNNER_TEMP}/qa-staging-report.json"
+
+          echo "=== MAIN APK (.godot / project.godot / .import) ==="
+          unzip -l "${MAIN_APK}" | grep -E "assets/project\.godot|assets/\.godot/|assets/.*\.import$" | head -n 60 || true
+          echo "=== QA APK (.godot / project.godot / qa_manifest / .import) ==="
+          unzip -l "${QA_APK}" | grep -E "assets/project\.godot|assets/\.godot/|assets/qa_assets/qa_manifest\.json|assets/.*\.import$" | head -n 60 || true
+
+          python3 - "${MAIN_APK}" "${QA_APK}" "${REPORT}" <<'PY'
+          import hashlib
+          import json
+          import re
+          import sys
+          import zipfile
+
+          main_apk, qa_apk, report_path = sys.argv[1:4]
+          import_ref_re = re.compile(r'res://\.godot/imported/[^"\'\s\]]+')
+
+          def check_common(zf: zipfile.ZipFile, label: str, required_classes: tuple[str, ...], required_paths: tuple[str, ...]) -> list[str]:
+              names = set(zf.namelist())
+              assert "assets/project.godot" in names, f"{label}: missing assets/project.godot"
+              assert "assets/.godot/global_script_class_cache.cfg" in names, (
+                  f"{label}: MISSING assets/.godot/global_script_class_cache.cfg in APK "
+                  "(Android packaging excluded .godot/)"
+              )
+              assert "assets/.godot/uid_cache.bin" in names, f"{label}: missing assets/.godot/uid_cache.bin"
+              assert "lib/arm64-v8a/libgodot_android.so" in names, f"{label}: missing arm64-v8a libgodot_android.so"
+
+              forbidden = [n for n in names if n.endswith((".keystore", ".jks", ".base64"))]
+              assert not forbidden, f"{label}: forbidden signing files inside APK: {forbidden}"
+
+              cache_bytes = zf.read("assets/.godot/global_script_class_cache.cfg")
+              assert cache_bytes, f"{label}: empty global_script_class_cache.cfg"
+              cache_txt = cache_bytes.decode("utf-8", errors="replace")
+              for cls in required_classes:
+                  assert f'&"{cls}"' in cache_txt, f"{label}: class cache inside APK missing {cls}"
+
+              imported_entries = sorted(n for n in names if n.startswith("assets/.godot/imported/"))
+              assert imported_entries, f"{label}: missing assets/.godot/imported/ files inside APK"
+
+              import_manifests = sorted(n for n in names if n.startswith("assets/") and n.endswith(".import"))
+              assert import_manifests, f"{label}: no .import manifests found inside APK"
+              dangling = []
+              for imp in import_manifests:
+                  txt = zf.read(imp).decode("utf-8", errors="replace")
+                  for ref in sorted(set(import_ref_re.findall(txt))):
+                      expected_zip_path = "assets/" + ref[len("res://"):]
+                      if expected_zip_path not in names:
+                          dangling.append((imp, expected_zip_path))
+              assert not dangling, f"{label}: dangling .import references inside APK: {dangling[:10]}"
+
+              missing_req = [p for p in required_paths if p not in names]
+              assert not missing_req, f"{label}: missing required assets inside APK: {missing_req}"
+
+              print(
+                  f"{label}_APK_CHECK: PASS "
+                  f"(imported={len(imported_entries)}, manifests={len(import_manifests)}, dangling=0)"
+              )
+              return imported_entries
+
+          # Check Main Game APK
+          with zipfile.ZipFile(main_apk, "r") as zf:
+              main_imported = check_common(
+                  zf,
+                  "MAIN",
+                  ("GameMain", "IsometricCamera", "PlayerVehicle", "ZombieSystem", "UpgradeData", "VehicleData", "MissionData"),
+                  (
+                      "assets/scenes/Main.tscn",
+                      "assets/scripts/core/GameMain.gd",
+                      "assets/scripts/core/EventBus.gd",
+                      "assets/scripts/core/SaveManager.gd",
+                      "assets/scripts/core/ProgressionManager.gd",
+                      "assets/default_bus_layout.tres",
+                      "assets/models/vehicles/btr80a/btr80a.glb",
+                      "assets/fonts/DejaVuSans.ttf",
+                      "assets/fonts/DejaVuSans-Bold.ttf",
+                      "assets/fonts/inter.ttf",
+                      "assets/fonts/jetbrains_mono.ttf",
+                  ),
+              )
+              assert any("btr80a.glb-" in n and n.endswith(".scn") for n in main_imported), (
+                  "MAIN: missing imported btr80a.glb-*.scn inside APK"
+              )
+              assert any("DejaVuSans.ttf-" in n and n.endswith(".fontdata") for n in main_imported), (
+                  "MAIN: missing imported DejaVuSans.ttf-*.fontdata inside APK"
+              )
+
+          # Check QA Lab APK
+          report = json.loads(open(report_path, "r", encoding="utf-8").read())
+          expected_glbs = {
+              "assets/qa_assets/" + e["dst_rel"]: (int(e["bytes"]), e["dst_sha256"])
+              for e in report["files"]
+          }
+          assert len(expected_glbs) == 98, f"Expected 98 entries in QA report, got {len(expected_glbs)}"
+
+          with zipfile.ZipFile(qa_apk, "r") as zf:
+              qa_imported = check_common(
+                  zf,
+                  "QA_LAB",
+                  ("QAHud", "QAMetrics", "VisualQALab"),
+                  (
+                      "assets/scenes/VISUAL_QA_LAB.tscn",
+                      "assets/scripts/VisualQALab.gd",
+                      "assets/scripts/QAHud.gd",
+                      "assets/scripts/QAMetrics.gd",
+                      "assets/qa_assets/qa_manifest.json",
+                      "assets/fonts/DejaVuSans.ttf",
+                      "assets/fonts/DejaVuSans-Bold.ttf",
+                      "assets/fonts/inter.ttf",
+                  ),
+              )
+              assert any("DejaVuSans.ttf-" in n and n.endswith(".fontdata") for n in qa_imported), (
+                  "QA_LAB: missing imported DejaVuSans.ttf-*.fontdata inside APK"
+              )
+              names = set(zf.namelist())
+              assert "assets/scenes/Main.tscn" not in names, "QA_LAB: unexpected main game Main.tscn leak"
+              assert "assets/scripts/core/GameMain.gd" not in names, "QA_LAB: unexpected GameMain.gd leak"
+
+              apk_glbs = sorted(n for n in names if n.startswith("assets/qa_assets/") and n.lower().endswith(".glb"))
+              assert len(apk_glbs) == 98, f"QA_LAB: expected 98 GLBs in APK, got {len(apk_glbs)}"
+              assert set(apk_glbs) == set(expected_glbs), "QA_LAB: GLB path set mismatch vs staging report"
+
+              compressed = []
+              sha_errors = []
+              for glb_path in apk_glbs:
+                  info = zf.getinfo(glb_path)
+                  if info.compress_type != zipfile.ZIP_STORED:
+                      compressed.append(glb_path)
+                  exp_sz, exp_sha = expected_glbs[glb_path]
+                  h = hashlib.sha256()
+                  actual_sz = 0
+                  with zf.open(info, "r") as f:
+                      for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                          actual_sz += len(chunk)
+                          h.update(chunk)
+                  if actual_sz != exp_sz or h.hexdigest() != exp_sha:
+                      sha_errors.append((glb_path, actual_sz, exp_sz, h.hexdigest(), exp_sha))
+
+              assert not compressed, f"QA_LAB: expected all 98 GLBs ZIP_STORED, compressed={compressed[:5]}"
+              assert not sha_errors, f"QA_LAB: SHA-256/size mismatch inside APK: {sha_errors[:5]}"
+              print("QA_LAB_GLB_APK_SHA256_CHECK: PASS (98/98 GLBs ZIP_STORED & SHA-256 exact match)")
+          PY
 
       - name: Package APK artifacts and SHA256SUMS.txt
         shell: bash
