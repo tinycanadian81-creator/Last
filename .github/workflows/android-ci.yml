@@ -1,0 +1,174 @@
+name: Android CI (ARM64 Debug)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-arm64-debug:
+    name: Build Main & QA Lab ARM64 Debug APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+
+      - name: Install required Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36.1" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+          test -d "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/platforms/android-36.1"
+
+      - name: Verify Gradle wrapper (9.3.1) and Python 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --version
+          python3 --version
+
+      - name: Create temporary debug.keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "${GITHUB_WORKSPACE}/debug.keystore"
+          keytool -genkeypair \
+            -keystore "${GITHUB_WORKSPACE}/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -noprompt
+          test -f "${GITHUB_WORKSPACE}/debug.keystore"
+
+      - name: Build main game ARM64 Debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug -PtargetAbi=arm64-v8a --no-daemon --stacktrace
+          MAIN_APK="${GITHUB_WORKSPACE}/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "${MAIN_APK}"
+          ls -lh "${MAIN_APK}"
+
+      - name: Stage QA Lab assets (stageQaAssets)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew -p qa_android_lab :app:stageQaAssets --no-daemon --stacktrace
+
+      - name: Verify staged QA Lab GLB assets and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="${RUNNER_TEMP}/qa-staging-report.json"
+          python3 tools/qa_staging/stage_qa_assets.py \
+            --project-root "${GITHUB_WORKSPACE}" \
+            --check \
+            --json-report "${REPORT}"
+          python3 - "${REPORT}" <<'PY'
+          import json
+          import sys
+
+          report_path = sys.argv[1]
+          data = json.loads(open(report_path, "r", encoding="utf-8").read())
+
+          assert data["status"] == "PASS", f"Staging failed: {data['status']}"
+          assert data["final_glb_count"] == 98, f"Expected 98 GLBs, got {data['final_glb_count']}"
+          for key in (
+              "missing_sources",
+              "missing_destinations",
+              "size_mismatches",
+              "sha_mismatches",
+              "io_errors",
+              "stray_glbs",
+          ):
+              assert not data[key], f"Non-empty {key}: {data[key]}"
+
+          btr = [e for e in data["files"] if e["dst_rel"] == "orig/btr80a.glb"]
+          assert len(btr) == 1, f"Expected 1 orig/btr80a.glb entry, got {len(btr)}"
+          entry = btr[0]
+          expected_src = "app/src/main/assets/models/vehicles/btr80a/btr80a.glb"
+          expected_sha = "473744d831b97ef80c7fdf607ec4536757942fddead78418b28572efdfb43b2e"
+          assert entry["src_rel"] == expected_src, f"Unexpected BTR-80A src_rel: {entry['src_rel']}"
+          assert entry["bytes"] == 14488020, f"Unexpected BTR-80A size: {entry['bytes']}"
+          assert entry["src_sha256"] == expected_sha, f"Unexpected BTR-80A src_sha256: {entry['src_sha256']}"
+          assert entry["dst_sha256"] == expected_sha, f"Unexpected BTR-80A dst_sha256: {entry['dst_sha256']}"
+          print("QA_STAGING_CI_ASSERT: PASS (98/98 GLBs, canonical BTR-80A SHA-256 verified)")
+          PY
+
+      - name: Build QA Lab ARM64 Debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew -p qa_android_lab :app:assembleDebug --no-daemon --stacktrace
+          QA_APK="${GITHUB_WORKSPACE}/qa_android_lab/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "${QA_APK}"
+          ls -lh "${QA_APK}"
+
+      - name: Package APK artifacts and SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          ART_DIR="${RUNNER_TEMP}/ci-artifacts"
+          rm -rf "${ART_DIR}"
+          mkdir -p "${ART_DIR}"
+
+          cp "${GITHUB_WORKSPACE}/app/build/outputs/apk/debug/app-debug.apk" \
+            "${ART_DIR}/LastTank-v1.4-arm64-debug.apk"
+          cp "${GITHUB_WORKSPACE}/qa_android_lab/app/build/outputs/apk/debug/app-debug.apk" \
+            "${ART_DIR}/LastTank-QALab-v1.1-arm64-debug.apk"
+
+          (
+            cd "${ART_DIR}"
+            sha256sum \
+              LastTank-v1.4-arm64-debug.apk \
+              LastTank-QALab-v1.1-arm64-debug.apk \
+              > SHA256SUMS.txt
+          )
+
+          ls -lh "${ART_DIR}"
+          cat "${ART_DIR}/SHA256SUMS.txt"
+
+      - name: Upload ARM64 Debug APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: last-tank-arm64-debug-apks
+          path: ${{ runner.temp }}/ci-artifacts/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Remove temporary debug.keystore
+        if: always()
+        shell: bash
+        run: rm -f "${GITHUB_WORKSPACE}/debug.keystore"
