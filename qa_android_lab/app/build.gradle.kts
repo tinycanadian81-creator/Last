@@ -60,3 +60,21 @@ dependencies {
   implementation("androidx.fragment:fragment-ktx:1.8.6")
   implementation("androidx.core:core-ktx:1.18.0")
 }
+
+// Variant 1A: restore all 98 QA Lab GLB assets before build from canonical Git sources.
+val stageQaAssets = tasks.register<Exec>("stageQaAssets") {
+  group = "verification"
+  description = "Stages and SHA-256 verifies all 98 GLB assets into qa_android_lab/app/src/main/assets/qa_assets."
+  val repoRoot = rootDir.parentFile
+  val stagingScript = File(repoRoot, "tools/qa_staging/stage_qa_assets.py")
+  val skipStaging = providers.gradleProperty("skipQaStaging").orNull == "true"
+  onlyIf { !skipStaging && stagingScript.isFile }
+  workingDir = repoRoot
+  val pythonCmd = if (System.getProperty("os.name").lowercase().contains("win")) "python" else "python3"
+  commandLine(pythonCmd, stagingScript.absolutePath, "--project-root", repoRoot.absolutePath)
+}
+
+tasks.named("preBuild") {
+  dependsOn(stageQaAssets)
+}
+

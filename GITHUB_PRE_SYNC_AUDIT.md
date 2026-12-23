@@ -1,0 +1,561 @@
+# Аудит готовности к первой синхронизации с GitHub — LAST TANK
+
+**Дата проверки:** 2026-12-22  
+**Режим:** только чтение (Git не инициализировался, commit/push/pull не выполнялись, файлы проекта и `.gitignore` не изменялись, APK не собирался).  
+**Целевой репозиторий:** `https://github.com/tinycanadian81-creator/Last` (публичный, проверен напрямую через GitHub REST API, `HTTP 200`, `truncated=false`).
+
+---
+
+## Итоговый вердикт: **NOT READY (для слепой первой синхронизации)**
+
+Сам локальный проект (**`447` файлов / `430.61 MiB`** + этот отчёт = `448` файлов) **чист и готов по составу ресурсов и безопасности**, однако **удалённый репозиторий на GitHub НЕ пустой**: в ветке `main` уже лежат **`648` файлов (`1,435.72 MiB` в распакованном виде / `746,485 KB` ≈ `729 MiB` размер репозитория)**, включая **`206` лишних/игнорируемых файлов** (`35` APK/томов, `98` дублей `qa_assets/*.glb`, `20` дублей `*_LOD0.glb`, `14` локальных дублей `Assets_Original/local_*`, `2` неиспользуемых файла Drive, `36` файлов `.godot/` и архив `backups/pre_recovery_20261220.tar.gz`).
+
+Перед синхронизацией необходимо осознанно выбрать стратегию обновления `main` (безопасное удаление `206` отслеживаемых файлов через `git rm --cached` или чистая переинициализация/очистка истории) и настроить передачу `debug.keystore` через GitHub Secrets для будущих CI-сборок.
+
+---
+
+## 1. Проверка локального проекта, staging и `.gitignore`
+
+### 1.1. Целостность `tools/qa_staging/stage_qa_assets.py` и чистого клона
+- Скрипт `tools/qa_staging/stage_qa_assets.py` использует только стандартную библиотеку Python 3 (внешние пакеты не требуются).
+- Все `98` GLB-ресурсов QA Lab (`18 orig + 18 opt + 54 LOD1–3 + 8 UVFixed`) ссылаются исключительно на файлы, остающиеся в Git (`Assets_Original/local_models/btr80a.glb`, `17` моделей в `Assets_Original/drive/`, `Assets_Optimized/`, `Assets_LOD/` LOD1–3, `Assets_Optimized_UVFixed/` + LOD1–3).
+- По результатам `ASSET_STAGING_VALIDATION.json` и `ASSET_STAGING_IMPLEMENTATION_REPORT.md`:
+  - `live_dry_run` и `live_check`: **PASS** (`98/98`, `409,278,776 B` / `390.32 MiB`, `sha_mismatch=0`, `stray=0`).
+  - Чистый клон в `/tmp/` (до staging `0` GLB, `qa_manifest.json` и `.gdignore` сохранены): **PASS** (`copied=98`, `98/98` SHA-256 совпали с рабочими файлами).
+  - Повторный запуск: **PASS** (идемпотентно, `copied=0, skipped=98`, `mtime` не менялись).
+  - Независимость основной игры: **PASS** (`0` ссылок на `qa_android_lab` / `res://qa_assets`, `0` недостающих `res://`).
+  - Пути `VisualQALab.gd` и PC `AssetQAController.gd`: **PASS** (`0` пропущенных путей после staging).
+
+### 1.2. Проверка `.gitignore`
+- Исключены (и НЕ попадают в локальный список `447` файлов):
+  - `35` файлов APK и разделённых томов (`*.apk`, `*.001–*.031`), `*.aab` (`0` на диске);
+  - `36` кэш-файлов Godot (`.godot/`);
+  - `1,496` файлов сборок (`app/build/`, `qa_android_lab/app/build/`, `qa_android_lab/.gradle/`, `.build-outputs/`, `.gradle/`);
+  - `40` файлов `.aistudio/` и `backups/`;
+  - `2` секретных файла (`debug.keystore`, `debug.keystore.base64`), плюс правила для `.env`, `*.jks`, `*.keystore`, `google-services.json`, `*.pem`, `*.key`;
+  - `98` сгенерированных `qa_assets/**/*.glb`, `20` дублей `*_LOD0.glb`, `14` дублей `Assets_Original/local_*`, `2` неиспользуемых файла `Assets_Original/drive/`;
+  - `522` прочих кэша (`build/reports/configuration-cache/...`, `tools/asset_pipeline/node_modules/...`, `tools/godot/`).
+- Нужные исходники и уникальные игровые ресурсы **не исключены**: сохранены `qa_manifest.json`, `.gdignore`, `PURE_3` (`btr80a.glb`, `ghoul_animation.glb`, `russian_city_fence.glb`), `15` уникальных Drive GLB (в т.ч. 5 с кириллицей), `Assets_Optimized/`, `Assets_LOD/` LOD1–3, `Assets_Optimized_UVFixed/` + LOD1–3, `Assets_Textures/`, `app/src/main/assets/`, оба Gradle wrapper (`gradlew` с правами `755` и `gradle/wrapper/*`).
+- Файлов `>= 50 MiB` среди `447` локальных файлов: **`0`**.
+
+### 1.3. Проверка секретов, ключей и приватных конфигураций (локальный набор `447` файлов)
+- Опасные имена/расширения (`.apk`, `.aab`, `.0xx`, `.jks`, `.keystore`, `.base64`, `.pem`, `.key`, `.der`, `.p12`, `.pfx`, `.env`, `google-services.json`, `.aistudio/`, `backups/`, `node_modules/`, `.godot/`): **`0` попаданий**.
+- Единственный `.env`-файл в наборе: `.env.example` — проверен вручную, содержит только закомментированный плейсхолдер `# GEMINI_API_KEY=MY_GEMINI_API_KEY`.
+- Реальные API-ключи, токены GitHub/OpenAI/AWS/Slack, JWT, приватные ключевые блоки: **`0` попаданий**.
+- Личный e-mail `<redacted>` среди текстовых файлов в наборе: **`0` попаданий**.
+- Найдено `4` ожидаемых совпадения по паролям конфигурации отладочной подписи:
+  - `app/build.gradle.kts:52, 54` — стандартный пароль отладочного Android-ключа (по умолчанию `"android"`), не является приватным production-секретом; `release`-подпись читает переменные окружения `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD`.
+  - `qa_android_lab/app/build.gradle.kts:29, 31` — аналогичный стандартный пароль отладочного Android-ключа для `qaDebug`.
+
+### 1.4. Соответствие Gradle-задачи `stageQaAssets` реальной сборке QA Lab
+- `qa_android_lab/app/build.gradle.kts` (строки 64–79) регистрирует задачу `stageQaAssets` (`Exec`) и привязывает её к `preBuild.dependsOn(stageQaAssets)` — она автоматически выполнится перед любой сборкой QA Lab (`assembleDebug`, `assembleRelease` и т.д.), а при предварительном запуске скрипта в CI завершится мгновенно без повторного копирования (`copied=0, skipped=98`).
+- `rootDir.parentFile` корректно указывает на корень репозитория, пока `qa_android_lab/` остаётся подкаталогом.
+- На Linux/macOS вызывается `python3`, на Windows — `python`; доступен флаг `-PskipQaStaging=true`.
+- Задача реально проверена на Gradle `9.3.1` (`./gradlew -p qa_android_lab :app:stageQaAssets --no-daemon`, `BUILD SUCCESSFUL`, без сборки APK).
+- **Нюанс для CI/CD:** `onlyIf { !skipStaging && stagingScript.isFile }` молча пропустит шаг, если скрипт случайно удалят из репозитория; в будущем GitHub Actions лучше запускать `stage_qa_assets.py --check` явным шагом.
+- **Обязательное условие для сборки в GitHub Actions:** так как `debug.keystore` исключён из Git, оба `build.gradle.kts` требуют наличия `${rootDir}/debug.keystore` / `${rootDir}/../debug.keystore` — в CI ключ нужно декодировать из **GitHub Secrets** (или генерировать временный debug-ключ перед сборкой).
+
+---
+
+## 2. Сравнение с публичным репозиторием GitHub (`tinycanadian81-creator/Last`)
+
+### 2.1. Состояние удалённого репозитория
+- **Видимость:** публичный (`private: false`)
+- **Ветка по умолчанию:** `main` (единственная ветка)
+- **Создан:** `2026-12-22T12:31:54Z` | **Последний push:** `2026-12-22T12:38:31Z`
+- **Коммиты:**
+  - `e7e158e` (`2026-12-22T12:31:59Z`) — `Initial commit`
+  - `8851c4a` (`2026-12-22T12:38:30Z`) — `All`
+- **Объём дерева на GitHub:** **`648` файлов** (`1,505,463,492 B` / **`1,435.72 MiB`** без сжатия; размер git-объектов по API `size`: `746,485 KB` ≈ `729 MiB`).
+
+### 2.2. Точное побайтное сравнение (Git blob SHA-1)
+- **Совпадают на 100% (идентичный SHA-1):** **`440`** файлов.
+- **Общие, но отличаются локально (перезапишутся локальной версией при синхронизации):** **`2`** файла:
+  1. `.gitignore` — локально `1,378 B` (SHA `0487ca4c3a`) vs GitHub `381 B` (SHA `c16be78a8f`).
+  2. `qa_android_lab/app/build.gradle.kts` — локально `2,231 B` (SHA `4ded64c735`) vs GitHub `1,418 B` (SHA `ac6035d9f1`).
+- **Есть ТОЛЬКО локально (будут добавлены):** **`5`** файлов *(+ `GITHUB_PRE_SYNC_AUDIT.md`, если его включать)*:
+  1. `tools/qa_staging/stage_qa_assets.py`
+  2. `ASSET_DUPLICATE_AUDIT.md`
+  3. `ASSET_STAGING_PLAN.md`
+  4. `ASSET_STAGING_IMPLEMENTATION_REPORT.md`
+  5. `ASSET_STAGING_VALIDATION.json`
+- **Есть ТОЛЬКО на GitHub (отсутствуют в локальном `.gitignore`-наборе):** **`206`** файлов (`440 + 2 + 206 = 648`):
+  - `98` сгенерированных GLB в `qa_android_lab/app/src/main/assets/qa_assets/**/*.glb`;
+  - `20` дублей `*_LOD0.glb` (`Assets_LOD/` + `Assets_Optimized_UVFixed/lods/`);
+  - `14` дублей `Assets_Original/local_models/*` (кроме `btr80a.glb`) и `Assets_Original/local_textures/*`;
+  - `2` неиспользуемых файла `Assets_Original/drive/` (`*.zip` и `shopping_mall (1).glb`);
+  - `35` бинарных файлов APK и томов (`apk/last-tank-debug.apk`, `apk/LastTank-v1.4-arm64.apk.001–.003`, `apk/qa_lab_v1.1/LastTank-QA-Lab-v1.1-arm64.apk.001–.031`);
+  - `36` служебных кэш-файлов Godot (`.godot/` в `app/src/main/assets/` и `qa_android_lab/app/src/main/assets/`);
+  - `1` резервная копия `backups/pre_recovery_20261220.tar.gz` (`14,389,302 B`).
+- **Секреты/ключи на GitHub (`keystore`, `.jks`, `.env`, `google-services.json`, `.pem`, `.key`, `.base64`):** **`0`** (отсутствуют).
+- **Проверка содержимого `backups/pre_recovery_20261220.tar.gz` (локально, `tar -tzf`, `193` записи):** ключей, `.env`, паролей и сертификатов внутри архива не обнаружено (внутри старая копия `app/`, `build.gradle.kts`, `gradle/`, `gradlew`, `gradle.properties`, `metadata.json`, `settings.gradle.kts`).
+
+### 2.3. Есть ли риск потери существующих файлов?
+- **Уникальных исходников, игровых моделей, текстур или сцен, существующих только на GitHub, НЕТ** (`0` файлов). Все `206` GitHub-only файлов — это ранее случайно загруженные дубликаты, кэши `.godot/`, APK/тома и резервная копия `backups/pre_recovery_20261220.tar.gz`.
+- **Риск потери/перезаписи истории:** при слепом `git init` + `git push --force` будут перезаписаны коммиты `e7e158e` и `8851c4a` (но без потери уникальных данных проекта); при обычном `git pull`/синхронизации **все `206` старых файлов останутся в отслеживании Git**, так как `.gitignore` не снимает с отслеживания уже закоммиченные файлы!
+- **Риск конфликта по 2 файлам:** `.gitignore` и `qa_android_lab/app/build.gradle.kts` изменены локально относительно коммита `8851c4a` — нужно осознанно принять локальные версии.
+
+---
+
+## 3. Обнаруженные риски (по убыванию важности)
+
+1. **Высокий (Git-структура и размер):** в публичном репозитории `main` уже закоммичены **`206` игнорируемых файлов** (`35` APK/томов, `98` `qa_assets/*.glb`, `36` `.godot/`, `backups/pre_recovery_20261220.tar.gz` и др.), из-за чего репозиторий весит **`~729 MiB`** вместо целевых **`~430 MiB`**, а обновление одного лишь `.gitignore` их не удалит (нужен `git rm --cached` в новом коммите или пересоздание чистой ветки/истории по вашему решению).
+2. **Средний (CI-подпись APK):** `debug.keystore` правильно исключён из Git, поэтому будущие GitHub Actions сборки `app` и `qa_android_lab` упадут без секрета `DEBUG_KEYSTORE_BASE64` (или шага генерации временного debug-ключа).
+3. **Средний (приватность скриншотов):** в каталоге `public/assets/aistudio/` (`27` файлов, `12.34 MiB`) уже находятся на публичном GitHub скриншоты из Instagram/Chrome/RAR/Last Tank — рекомендуется вручную убедиться, что на них нет личных данных.
+4. **Низкий (лишний архив):** `backups/pre_recovery_20261220.tar.gz` (`14.39 MB`) публично доступен на GitHub (секретов внутри нет, но хранить старый архив в публичном репозитории нежелательно).
+5. **Низкий (молчаливый пропуск Gradle `onlyIf`):** задача `stageQaAssets` в `qa_android_lab/app/build.gradle.kts` молча пропускает выполнение, если файл `stage_qa_assets.py` отсутствует; в CI желательно дублировать явной проверкой `python3 tools/qa_staging/stage_qa_assets.py --check`.
+6. **Низкий (веб-прототип в корне):** каталог `src/` (`55` файлов, `0.97 MiB`) и `public/` (`27` файлов, `12.34 MiB`) относятся к веб-версии/скриншотам и не мешают Android-сборке, но занимают часть репозитория.
+
+---
+
+## 4. Полный список локальных файлов, которые должны попасть в Git (`447` файлов, `430.61 MiB`)
+
+*(При включении данного отчёта `GITHUB_PRE_SYNC_AUDIT.md` итоговое число станет **`448`** файлов.)*
+
+- `.env.example`
+- `.gitignore`
+- `ASSET_DUPLICATE_AUDIT.md`
+- `ASSET_INTEGRATION_QA.md`
+- `ASSET_INVENTORY.md`
+- `ASSET_REPLACEMENT_PLAN.md`
+- `ASSET_STAGING_IMPLEMENTATION_REPORT.md`
+- `ASSET_STAGING_PLAN.md`
+- `ASSET_STAGING_VALIDATION.json`
+- `ASSET_VISUAL_COMPARISON.md`
+- `Assets_LOD/btr80a/btr80a_LOD1.glb`
+- `Assets_LOD/btr80a/btr80a_LOD2.glb`
+- `Assets_LOD/btr80a/btr80a_LOD3.glb`
+- `Assets_LOD/country_house/country_house_LOD1.glb`
+- `Assets_LOD/country_house/country_house_LOD2.glb`
+- `Assets_LOD/country_house/country_house_LOD3.glb`
+- `Assets_LOD/gaz_tigr_free/gaz_tigr_free_LOD1.glb`
+- `Assets_LOD/gaz_tigr_free/gaz_tigr_free_LOD2.glb`
+- `Assets_LOD/gaz_tigr_free/gaz_tigr_free_LOD3.glb`
+- `Assets_LOD/ghoul_animation/ghoul_animation_LOD1.glb`
+- `Assets_LOD/ghoul_animation/ghoul_animation_LOD2.glb`
+- `Assets_LOD/ghoul_animation/ghoul_animation_LOD3.glb`
+- `Assets_LOD/house/house_LOD1.glb`
+- `Assets_LOD/house/house_LOD2.glb`
+- `Assets_LOD/house/house_LOD3.glb`
+- `Assets_LOD/little_shop/little_shop_LOD1.glb`
+- `Assets_LOD/little_shop/little_shop_LOD2.glb`
+- `Assets_LOD/little_shop/little_shop_LOD3.glb`
+- `Assets_LOD/military_base_2/military_base_2_LOD1.glb`
+- `Assets_LOD/military_base_2/military_base_2_LOD2.glb`
+- `Assets_LOD/military_base_2/military_base_2_LOD3.glb`
+- `Assets_LOD/polyart_zombies_pack/polyart_zombies_pack_LOD1.glb`
+- `Assets_LOD/polyart_zombies_pack/polyart_zombies_pack_LOD2.glb`
+- `Assets_LOD/polyart_zombies_pack/polyart_zombies_pack_LOD3.glb`
+- `Assets_LOD/russian_city_fence/russian_city_fence_LOD1.glb`
+- `Assets_LOD/russian_city_fence/russian_city_fence_LOD2.glb`
+- `Assets_LOD/russian_city_fence/russian_city_fence_LOD3.glb`
+- `Assets_LOD/russian_roads_pack/russian_roads_pack_LOD1.glb`
+- `Assets_LOD/russian_roads_pack/russian_roads_pack_LOD2.glb`
+- `Assets_LOD/russian_roads_pack/russian_roads_pack_LOD3.glb`
+- `Assets_LOD/russian_village_house/russian_village_house_LOD1.glb`
+- `Assets_LOD/russian_village_house/russian_village_house_LOD2.glb`
+- `Assets_LOD/russian_village_house/russian_village_house_LOD3.glb`
+- `Assets_LOD/sedan1/sedan1_LOD1.glb`
+- `Assets_LOD/sedan1/sedan1_LOD2.glb`
+- `Assets_LOD/sedan1/sedan1_LOD3.glb`
+- `Assets_LOD/sedan2/sedan2_LOD1.glb`
+- `Assets_LOD/sedan2/sedan2_LOD2.glb`
+- `Assets_LOD/sedan2/sedan2_LOD3.glb`
+- `Assets_LOD/shopping_mall/shopping_mall_LOD1.glb`
+- `Assets_LOD/shopping_mall/shopping_mall_LOD2.glb`
+- `Assets_LOD/shopping_mall/shopping_mall_LOD3.glb`
+- `Assets_LOD/the_gray_house/the_gray_house_LOD1.glb`
+- `Assets_LOD/the_gray_house/the_gray_house_LOD2.glb`
+- `Assets_LOD/the_gray_house/the_gray_house_LOD3.glb`
+- `Assets_LOD/traffic_light/traffic_light_LOD1.glb`
+- `Assets_LOD/traffic_light/traffic_light_LOD2.glb`
+- `Assets_LOD/traffic_light/traffic_light_LOD3.glb`
+- `Assets_LOD/vehicle_63bf527a/vehicle_63bf527a_LOD1.glb`
+- `Assets_LOD/vehicle_63bf527a/vehicle_63bf527a_LOD2.glb`
+- `Assets_LOD/vehicle_63bf527a/vehicle_63bf527a_LOD3.glb`
+- `Assets_LOD/zombie/zombie_LOD1.glb`
+- `Assets_LOD/zombie/zombie_LOD2.glb`
+- `Assets_LOD/zombie/zombie_LOD3.glb`
+- `Assets_Optimized/btr80a.glb`
+- `Assets_Optimized/country_house.glb`
+- `Assets_Optimized/gaz_tigr_free.glb`
+- `Assets_Optimized/ghoul_animation.glb`
+- `Assets_Optimized/house.glb`
+- `Assets_Optimized/little_shop.glb`
+- `Assets_Optimized/military_base_2.glb`
+- `Assets_Optimized/polyart_zombies_pack.glb`
+- `Assets_Optimized/russian_city_fence.glb`
+- `Assets_Optimized/russian_roads_pack.glb`
+- `Assets_Optimized/russian_village_house.glb`
+- `Assets_Optimized/sedan1.glb`
+- `Assets_Optimized/sedan2.glb`
+- `Assets_Optimized/shopping_mall.glb`
+- `Assets_Optimized/the_gray_house.glb`
+- `Assets_Optimized/traffic_light.glb`
+- `Assets_Optimized/vehicle_63bf527a.glb`
+- `Assets_Optimized/zombie.glb`
+- `Assets_Optimized_UVFixed/lods/traffic_light/traffic_light_LOD1.glb`
+- `Assets_Optimized_UVFixed/lods/traffic_light/traffic_light_LOD2.glb`
+- `Assets_Optimized_UVFixed/lods/traffic_light/traffic_light_LOD3.glb`
+- `Assets_Optimized_UVFixed/lods/zombie/zombie_LOD1.glb`
+- `Assets_Optimized_UVFixed/lods/zombie/zombie_LOD2.glb`
+- `Assets_Optimized_UVFixed/lods/zombie/zombie_LOD3.glb`
+- `Assets_Optimized_UVFixed/traffic_light.glb`
+- `Assets_Optimized_UVFixed/zombie.glb`
+- `Assets_Original/drive/abandoned_generic_sedan_1_-_game_ready.glb`
+- `Assets_Original/drive/abandoned_generic_sedan_2_-_game_ready.glb`
+- `Assets_Original/drive/ghoul_animation.glb`
+- `Assets_Original/drive/large_modular_pack_of_russian_roads.glb`
+- `Assets_Original/drive/little_shop.glb`
+- `Assets_Original/drive/military_base_2_-_truck_masters_india_simulator.glb`
+- `Assets_Original/drive/polyart_zombies_with_animations_free_pack.glb`
+- `Assets_Original/drive/russian_city_fence.glb`
+- `Assets_Original/drive/shopping_mall.glb`
+- `Assets_Original/drive/the_house_in_which..._the_gray_house.glb`
+- `Assets_Original/drive/traffic_light.glb`
+- `Assets_Original/drive/zombie.glb`
+- `Assets_Original/drive/Дома поселок__country_house.glb`
+- `Assets_Original/drive/Дома поселок__house.glb`
+- `Assets_Original/drive/Дома поселок__russian_village_house.glb`
+- `Assets_Original/drive/Техника__63bf527a2a834d99b0a1f29994be2f9d.glb`
+- `Assets_Original/drive/Техника__gaz_tigr_free.glb`
+- `Assets_Original/local_models/btr80a.glb`
+- `Assets_Textures/curb_real.jpg`
+- `Assets_Textures/fire_sheet_3x3.png`
+- `Assets_Textures/fire_sheet_3x3_1024.png`
+- `Assets_Textures/grass_real.jpg`
+- `Assets_Textures/road_2x2.jpg`
+- `Assets_Textures/road_2x2_normal.png`
+- `Assets_Textures/road_main.jpg`
+- `Assets_Textures/road_main_normal.png`
+- `Assets_Textures/road_yard.jpg`
+- `BUILD_PROGRESS.md`
+- `GODOT_48_STABILITY_REPORT.md`
+- `GODOT_EDITOR_SETUP_REPORT.md`
+- `GODOT_IMPORT_ERRORS.md`
+- `LAST_TANK_ARCHITECTURE_AUDIT.md`
+- `LAST_TANK_DEVELOPMENT_ROADMAP.md`
+- `LAST_TANK_REPORT.txt`
+- `PHASE14_ANDROID_QA_LAB_REPORT.md`
+- `PHASE14_PROJECT_AUDIT.md`
+- `PHASE15A_FINAL_APK_BUILD_REPORT.md`
+- `PHASE15_APK_VERIFICATION.md`
+- `QA_GAMEPLAY_REPORT.md`
+- `Reports/ASSET_OPTIMIZATION_REPORT.md`
+- `Reports/ASSET_OPTIMIZATION_SUMMARY.md`
+- `Reports/ASSET_PIPELINE_DOCUMENTATION.md`
+- `Reports/ASSET_QUALITY_CONTROL.md`
+- `Reports/GODOT_ANDROID_COMPATIBILITY.md`
+- `Reports/asset_metrics.csv`
+- `Reports/asset_metrics.json`
+- `Reports/double_sided_audit.json`
+- `Reports/godot_import_presets/curb_real.jpg.import.template`
+- `Reports/godot_import_presets/external_model.glb.import.template`
+- `Reports/godot_import_presets/fire_sheet_3x3.png.import.template`
+- `Reports/godot_import_presets/grass_real.jpg.import.template`
+- `Reports/godot_import_presets/road_2x2.jpg.import.template`
+- `Reports/godot_import_presets/road_2x2_normal.png.import.template`
+- `Reports/godot_import_presets/road_main.jpg.import.template`
+- `Reports/godot_import_presets/road_main_normal.png.import.template`
+- `Reports/godot_import_presets/road_yard.jpg.import.template`
+- `Reports/qa_validation.json`
+- `ZOMBIE_DRIVER_REFERENCE_ANALYSIS.md`
+- `apk/README.txt`
+- `apk/qa_lab_v1.1/README.txt`
+- `apk/qa_lab_v1.1/SHA256SUMS.txt`
+- `app/.gitignore`
+- `app/build.gradle.kts`
+- `app/proguard-rules.pro`
+- `app/src/androidTest/java/com/example/ExampleInstrumentedTest.kt`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/assets/default_bus_layout.tres`
+- `app/src/main/assets/fonts/DejaVuSans-Bold.ttf`
+- `app/src/main/assets/fonts/DejaVuSans-Bold.ttf.import`
+- `app/src/main/assets/fonts/DejaVuSans.ttf`
+- `app/src/main/assets/fonts/DejaVuSans.ttf.import`
+- `app/src/main/assets/fonts/inter.ttf`
+- `app/src/main/assets/fonts/inter.ttf.import`
+- `app/src/main/assets/fonts/jetbrains_mono.ttf`
+- `app/src/main/assets/fonts/jetbrains_mono.ttf.import`
+- `app/src/main/assets/models/external/ghoul_animation.glb`
+- `app/src/main/assets/models/external/little_shop.glb`
+- `app/src/main/assets/models/external/russian_city_fence.glb`
+- `app/src/main/assets/models/external/sedan1.glb`
+- `app/src/main/assets/models/external/sedan2.glb`
+- `app/src/main/assets/models/external/shopping_mall.glb`
+- `app/src/main/assets/models/vehicles/btr80a/btr80a.glb`
+- `app/src/main/assets/models/vehicles/btr80a/btr80a.glb.import`
+- `app/src/main/assets/project.godot`
+- `app/src/main/assets/scenes/ASSET_QA_SCENE.tscn`
+- `app/src/main/assets/scenes/Main.tscn`
+- `app/src/main/assets/scripts/audio/AudioManager.gd`
+- `app/src/main/assets/scripts/audio/GameAudio.gd`
+- `app/src/main/assets/scripts/audio/GameAudio.gd.uid`
+- `app/src/main/assets/scripts/camera/IsometricCamera.gd`
+- `app/src/main/assets/scripts/camera/IsometricCamera.gd.uid`
+- `app/src/main/assets/scripts/camera/OcclusionFader.gd`
+- `app/src/main/assets/scripts/combat/EffectsPool.gd`
+- `app/src/main/assets/scripts/combat/EffectsPool.gd.uid`
+- `app/src/main/assets/scripts/combat/ProjectileSystem.gd`
+- `app/src/main/assets/scripts/combat/ProjectileSystem.gd.uid`
+- `app/src/main/assets/scripts/core/AssetRegistry.gd`
+- `app/src/main/assets/scripts/core/EventBus.gd`
+- `app/src/main/assets/scripts/core/ExternalAssetLoader.gd`
+- `app/src/main/assets/scripts/core/GameConfig.gd`
+- `app/src/main/assets/scripts/core/GameMain.gd`
+- `app/src/main/assets/scripts/core/GameMain.gd.uid`
+- `app/src/main/assets/scripts/core/GraphicsQualityManager.gd`
+- `app/src/main/assets/scripts/core/MissionController.gd`
+- `app/src/main/assets/scripts/core/MissionController.gd.uid`
+- `app/src/main/assets/scripts/core/ProgressionManager.gd`
+- `app/src/main/assets/scripts/core/SaveManager.gd`
+- `app/src/main/assets/scripts/core/SpatialHashGrid.gd`
+- `app/src/main/assets/scripts/core/UiThemeHelper.gd`
+- `app/src/main/assets/scripts/core/UiThemeHelper.gd.uid`
+- `app/src/main/assets/scripts/data/MissionData.gd`
+- `app/src/main/assets/scripts/data/UpgradeData.gd`
+- `app/src/main/assets/scripts/data/VehicleData.gd`
+- `app/src/main/assets/scripts/import/Btr80PostImport.gd`
+- `app/src/main/assets/scripts/import/Btr80PostImport.gd.uid`
+- `app/src/main/assets/scripts/physics/PhysicalProps.gd`
+- `app/src/main/assets/scripts/physics/PhysicalProps.gd.uid`
+- `app/src/main/assets/scripts/physics/VehicleWreckSystem.gd`
+- `app/src/main/assets/scripts/physics/VehicleWreckSystem.gd.uid`
+- `app/src/main/assets/scripts/physics/VoxelBuildingSystem.gd`
+- `app/src/main/assets/scripts/physics/VoxelBuildingSystem.gd.uid`
+- `app/src/main/assets/scripts/physics/WorldPhysicsManager.gd`
+- `app/src/main/assets/scripts/physics/WorldPhysicsManager.gd.uid`
+- `app/src/main/assets/scripts/qa/AssetQAController.gd`
+- `app/src/main/assets/scripts/textures/ProceduralTextures.gd`
+- `app/src/main/assets/scripts/textures/ProceduralTextures.gd.uid`
+- `app/src/main/assets/scripts/ui/BaseUpgradeUI.gd`
+- `app/src/main/assets/scripts/ui/BriefingModal.gd`
+- `app/src/main/assets/scripts/ui/BriefingModal.gd.uid`
+- `app/src/main/assets/scripts/ui/GameHud.gd`
+- `app/src/main/assets/scripts/ui/GameHud.gd.uid`
+- `app/src/main/assets/scripts/ui/GarageUI.gd`
+- `app/src/main/assets/scripts/ui/LoadingOverlay.gd`
+- `app/src/main/assets/scripts/ui/MainMenuUI.gd`
+- `app/src/main/assets/scripts/ui/MainMenuUI.gd.uid`
+- `app/src/main/assets/scripts/ui/MinimapWidget.gd`
+- `app/src/main/assets/scripts/ui/MissionResultUI.gd`
+- `app/src/main/assets/scripts/ui/MissionSelectUI.gd`
+- `app/src/main/assets/scripts/ui/ObjectiveArrow.gd`
+- `app/src/main/assets/scripts/ui/PauseSettingsModal.gd`
+- `app/src/main/assets/scripts/ui/PauseSettingsModal.gd.uid`
+- `app/src/main/assets/scripts/ui/TouchControlsUI.gd`
+- `app/src/main/assets/scripts/ui/TouchControlsUI.gd.uid`
+- `app/src/main/assets/scripts/units/CivilianRescueGroup.gd`
+- `app/src/main/assets/scripts/units/CivilianRescueGroup.gd.uid`
+- `app/src/main/assets/scripts/units/FactoryRescueGroup.gd`
+- `app/src/main/assets/scripts/units/FactoryRescueGroup.gd.uid`
+- `app/src/main/assets/scripts/units/InfantrySquad.gd`
+- `app/src/main/assets/scripts/units/InfantrySquad.gd.uid`
+- `app/src/main/assets/scripts/units/Mi8Helicopter.gd`
+- `app/src/main/assets/scripts/units/Mi8Helicopter.gd.uid`
+- `app/src/main/assets/scripts/units/TigrSupportUnit.gd`
+- `app/src/main/assets/scripts/units/TigrSupportUnit.gd.uid`
+- `app/src/main/assets/scripts/vehicles/AbramsBuilder.gd`
+- `app/src/main/assets/scripts/vehicles/AbramsBuilder.gd.uid`
+- `app/src/main/assets/scripts/vehicles/Btr80Builder.gd`
+- `app/src/main/assets/scripts/vehicles/Btr80Builder.gd.uid`
+- `app/src/main/assets/scripts/vehicles/KamazBuilder.gd`
+- `app/src/main/assets/scripts/vehicles/KamazBuilder.gd.uid`
+- `app/src/main/assets/scripts/vehicles/PlayerVehicle.gd`
+- `app/src/main/assets/scripts/vehicles/PlayerVehicle.gd.uid`
+- `app/src/main/assets/scripts/vehicles/TigrBuilder.gd`
+- `app/src/main/assets/scripts/vehicles/TigrBuilder.gd.uid`
+- `app/src/main/assets/scripts/vehicles/Ural4320Builder.gd`
+- `app/src/main/assets/scripts/vehicles/Ural4320Builder.gd.uid`
+- `app/src/main/assets/scripts/world/MiassCityBuilder.gd`
+- `app/src/main/assets/scripts/world/MiassCityBuilder.gd.uid`
+- `app/src/main/assets/scripts/world/MilitaryBaseBuilder.gd`
+- `app/src/main/assets/scripts/world/MilitaryBaseBuilder.gd.uid`
+- `app/src/main/assets/scripts/world/VillageBuilder.gd`
+- `app/src/main/assets/scripts/world/VillageBuilder.gd.uid`
+- `app/src/main/assets/scripts/world/WeatherSystem.gd`
+- `app/src/main/assets/scripts/world/WeatherSystem.gd.uid`
+- `app/src/main/assets/scripts/world/WindFoliageSystem.gd`
+- `app/src/main/assets/scripts/world/WindFoliageSystem.gd.uid`
+- `app/src/main/assets/scripts/zombies/ZombieAnimation.gd`
+- `app/src/main/assets/scripts/zombies/ZombieCombat.gd`
+- `app/src/main/assets/scripts/zombies/ZombieCrowdManager.gd`
+- `app/src/main/assets/scripts/zombies/ZombieDamage.gd`
+- `app/src/main/assets/scripts/zombies/ZombieNavigation.gd`
+- `app/src/main/assets/scripts/zombies/ZombiePerception.gd`
+- `app/src/main/assets/scripts/zombies/ZombieStateMachine.gd`
+- `app/src/main/assets/scripts/zombies/ZombieSystem.gd`
+- `app/src/main/assets/scripts/zombies/ZombieSystem.gd.uid`
+- `app/src/main/assets/shaders/fire_billboard.gdshader`
+- `app/src/main/assets/shaders/grass_wind.gdshader`
+- `app/src/main/assets/shaders/smoke_billboard.gdshader`
+- `app/src/main/assets/tests/RunSmokeTests.gd`
+- `app/src/main/assets/tests/RunSmokeTests.gd.uid`
+- `app/src/main/assets/textures/external/curb_real.jpg`
+- `app/src/main/assets/textures/external/fire_sheet_3x3.png`
+- `app/src/main/assets/textures/external/grass_real.jpg`
+- `app/src/main/assets/textures/external/road_2x2.jpg`
+- `app/src/main/assets/textures/external/road_2x2_normal.jpg`
+- `app/src/main/assets/textures/external/road_main.jpg`
+- `app/src/main/assets/textures/external/road_main_normal.jpg`
+- `app/src/main/assets/textures/external/road_yard.jpg`
+- `app/src/main/java/com/example/MainActivity.kt`
+- `app/src/main/res/drawable/app_icon_fg_1797179245230.jpg`
+- `app/src/main/res/drawable/ic_launcher_background.xml`
+- `app/src/main/res/drawable/ic_launcher_foreground.xml`
+- `app/src/main/res/drawable/img_garage_hero_1797179243115.jpg`
+- `app/src/main/res/font/inter.ttf`
+- `app/src/main/res/font/jetbrains_mono.ttf`
+- `app/src/main/res/font/russo_one.ttf`
+- `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
+- `app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml`
+- `app/src/main/res/mipmap-hdpi/ic_launcher.png`
+- `app/src/main/res/mipmap-hdpi/ic_launcher_round.png`
+- `app/src/main/res/mipmap-mdpi/ic_launcher.png`
+- `app/src/main/res/mipmap-mdpi/ic_launcher_round.png`
+- `app/src/main/res/mipmap-xhdpi/ic_launcher.png`
+- `app/src/main/res/mipmap-xhdpi/ic_launcher_round.png`
+- `app/src/main/res/mipmap-xxhdpi/ic_launcher.png`
+- `app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png`
+- `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`
+- `app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png`
+- `app/src/main/res/values/colors.xml`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values/themes.xml`
+- `app/src/main/res/xml/backup_rules.xml`
+- `app/src/main/res/xml/data_extraction_rules.xml`
+- `app/src/test/java/com/example/ExampleRobolectricTest.kt`
+- `app/src/test/java/com/example/ExampleUnitTest.kt`
+- `build.gradle.kts`
+- `gradle.properties`
+- `gradle/libs.versions.toml`
+- `gradle/wrapper/gradle-wrapper.jar`
+- `gradle/wrapper/gradle-wrapper.properties`
+- `gradlew`
+- `index.html`
+- `metadata.json`
+- `package-lock.json`
+- `package.json`
+- `public/assets/aistudio/1797419661998_60bd03f5.jpg`
+- `public/assets/aistudio/1797420434279_87dc360c.jpg`
+- `public/assets/aistudio/1797420754755_80247372.jpg`
+- `public/assets/aistudio/1797420765682_a63fd657.jpg`
+- `public/assets/aistudio/1797426899573_f7ff8d97.jpg`
+- `public/assets/aistudio/1797427108806_42ef4f59.jpg`
+- `public/assets/aistudio/1797505032599_f87b85a6.jpg`
+- `public/assets/aistudio/BTR-80A__3__6d97da69.jpg`
+- `public/assets/aistudio/Screenshot_20261214_022755_Instagram_74731c4e.jpg`
+- `public/assets/aistudio/Screenshot_20261215_130019_Instagram_967fcf3d.jpg`
+- `public/assets/aistudio/Screenshot_20261215_130030_Instagram_3faf8e5d.jpg`
+- `public/assets/aistudio/Screenshot_20261215_145021_RAR_d3029ed1.jpg`
+- `public/assets/aistudio/Screenshot_20261216_130741_Chrome_ce4e3fa5.jpg`
+- `public/assets/aistudio/Screenshot_20261217_134642_Last_Tank_2157c73d.jpg`
+- `public/assets/aistudio/Screenshot_20261217_134727_Last_Tank_ba08b45c.jpg`
+- `public/assets/aistudio/Screenshot_20261218_173019_Last_Tank_bd9cffd6.jpg`
+- `public/assets/aistudio/Screenshot_20261220_032506_Last_Tank_2b7e4c1e.jpg`
+- `public/assets/aistudio/Screenshot_20261220_033238_Last_Tank_ab57eedd.jpg`
+- `public/assets/aistudio/Screenshot_20261220_034006_RAR_02e5ab00.jpg`
+- `public/assets/aistudio/Screenshot_20261220_034021_RAR_01afb184.jpg`
+- `public/assets/aistudio/file_00000000b3e0820abff5f8e070fd2fb6_a45d607b.png`
+- `public/assets/aistudio/grok_1797242718916_1ca42d2f.jpg`
+- `public/assets/aistudio/grok_1797242728330_2ee58e23.jpg`
+- `public/assets/aistudio/grok_1797242730834_57568079.jpg`
+- `public/assets/aistudio/grok_1797242741783_b5b6837e.jpg`
+- `public/assets/aistudio/grok_1797242744928_d42c63b9.jpg`
+- `public/assets/aistudio/road-3_74c3e6bd.jpg`
+- `qa_android_lab/app/build.gradle.kts`
+- `qa_android_lab/app/src/main/AndroidManifest.xml`
+- `qa_android_lab/app/src/main/assets/fonts/DejaVuSans-Bold.ttf`
+- `qa_android_lab/app/src/main/assets/fonts/DejaVuSans-Bold.ttf.import`
+- `qa_android_lab/app/src/main/assets/fonts/DejaVuSans.ttf`
+- `qa_android_lab/app/src/main/assets/fonts/DejaVuSans.ttf.import`
+- `qa_android_lab/app/src/main/assets/fonts/inter.ttf`
+- `qa_android_lab/app/src/main/assets/fonts/inter.ttf.import`
+- `qa_android_lab/app/src/main/assets/project.godot`
+- `qa_android_lab/app/src/main/assets/qa_assets/.gdignore`
+- `qa_android_lab/app/src/main/assets/qa_assets/qa_manifest.json`
+- `qa_android_lab/app/src/main/assets/scenes/VISUAL_QA_LAB.tscn`
+- `qa_android_lab/app/src/main/assets/scripts/QAHud.gd`
+- `qa_android_lab/app/src/main/assets/scripts/QAHud.gd.uid`
+- `qa_android_lab/app/src/main/assets/scripts/QAMetrics.gd`
+- `qa_android_lab/app/src/main/assets/scripts/QAMetrics.gd.uid`
+- `qa_android_lab/app/src/main/assets/scripts/VisualQALab.gd`
+- `qa_android_lab/app/src/main/assets/scripts/VisualQALab.gd.uid`
+- `qa_android_lab/app/src/main/java/com/aistudio/deaddrift/qalab/QALabActivity.kt`
+- `qa_android_lab/app/src/main/res/drawable/ic_qa_foreground.xml`
+- `qa_android_lab/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
+- `qa_android_lab/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml`
+- `qa_android_lab/app/src/main/res/values/colors.xml`
+- `qa_android_lab/app/src/main/res/values/strings.xml`
+- `qa_android_lab/build.gradle.kts`
+- `qa_android_lab/gradle.properties`
+- `qa_android_lab/gradle/libs.versions.toml`
+- `qa_android_lab/gradle/wrapper/gradle-wrapper.jar`
+- `qa_android_lab/gradle/wrapper/gradle-wrapper.properties`
+- `qa_android_lab/gradlew`
+- `qa_android_lab/settings.gradle.kts`
+- `settings.gradle.kts`
+- `src/App.tsx`
+- `src/audio/AudioManager.ts`
+- `src/audio/AudioSynthesizer.ts`
+- `src/camera/IsometricCameraController.ts`
+- `src/combat/DamageSystem.ts`
+- `src/combat/EffectsPool.ts`
+- `src/combat/ProjectileSystem.ts`
+- `src/core/GameEngine.ts`
+- `src/core/InputManager.ts`
+- `src/core/MissionController.ts`
+- `src/core/RendererManager.ts`
+- `src/core/types.ts`
+- `src/index.css`
+- `src/main.tsx`
+- `src/physics/DestructibleTreeSystem.ts`
+- `src/physics/GroundTrailSystem.ts`
+- `src/physics/PhysicalPropSystem.ts`
+- `src/physics/TeardownDebrisSystem.ts`
+- `src/physics/VehicleCollisionUtil.ts`
+- `src/physics/VehicleWreckSystem.ts`
+- `src/physics/VoxelBuildingSystem.ts`
+- `src/physics/WorldPhysicsManager.ts`
+- `src/ui/AudioSliders.tsx`
+- `src/ui/CommanderBriefingModal.tsx`
+- `src/ui/DiagnosticOverlay.tsx`
+- `src/ui/MainMenu.tsx`
+- `src/ui/MilitaryHud.tsx`
+- `src/ui/TouchControls.tsx`
+- `src/units/CivilianRescueGroup.ts`
+- `src/units/FactoryRescueGroup.ts`
+- `src/units/InfantrySquad.ts`
+- `src/units/Mi8Helicopter.ts`
+- `src/units/TigrSupportUnit.ts`
+- `src/vehicles/Btr80Model.ts`
+- `src/vehicles/PlayerTank.ts`
+- `src/vehicles/TankModel.ts`
+- `src/vehicles/TigrModel.ts`
+- `src/vehicles/Ural4320Model.ts`
+- `src/world/CityBlockBuilder.ts`
+- `src/world/MilitaryBaseBuilder.ts`
+- `src/world/ProceduralTextures.ts`
+- `src/world/StaticBatchCollector.ts`
+- `src/world/VillageBuilder.ts`
+- `src/world/WeatherSystem.ts`
+- `src/world/WindAndFoliageSystem.ts`
+- `src/zombies/ZombieAI.ts`
+- `src/zombies/ZombieAnimation.ts`
+- `src/zombies/ZombieCombat.ts`
+- `src/zombies/ZombieEntity.ts`
+- `src/zombies/ZombieManager.ts`
+- `src/zombies/ZombieModel.ts`
+- `src/zombies/ZombieNavigation.ts`
+- `src/zombies/ZombieSpawner.ts`
+- `src/zombies/ZombieTextures.ts`
+- `src/zombies/ZombieTypes.ts`
+- `tools/asset_pipeline/optimize_pipeline.mjs`
+- `tools/asset_pipeline/package-lock.json`
+- `tools/asset_pipeline/package.json`
+- `tools/asset_pipeline/profiles.json`
+- `tools/asset_pipeline/restore_double_sided.mjs`
+- `tools/asset_pipeline/verify_outputs.py`
+- `tools/qa_staging/stage_qa_assets.py`
+- `tsconfig.json`
+- `vite.config.ts`
