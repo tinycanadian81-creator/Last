@@ -34,7 +34,7 @@ MANAGED_SUBDIRS = ("orig", "opt", "lod", "uvfixed")
 # Variant 1A explicit canonical mapping for original source GLBs.
 # Keeps QA Lab 100% decoupled from app/src/main/assets/ and matches PC AssetQAController.gd.
 ORIG_MAP: Dict[str, str] = {
-    "btr80a": "Assets_Original/local_models/btr80a.glb",
+    "btr80a": "app/src/main/assets/models/vehicles/btr80a/btr80a.glb",
     "gaz_tigr_free": "Assets_Original/drive/Техника__gaz_tigr_free.glb",
     "vehicle_63bf527a": "Assets_Original/drive/Техника__63bf527a2a834d99b0a1f29994be2f9d.glb",
     "sedan1": "Assets_Original/drive/abandoned_generic_sedan_1_-_game_ready.glb",
