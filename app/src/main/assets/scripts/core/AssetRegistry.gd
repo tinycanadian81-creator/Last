@@ -5,6 +5,7 @@ class_name AssetRegistry
 # and falling back to single-parse runtime GLB/Image decoding without duplicate parsing.
 static var _tex_cache: Dictionary = {}
 static var _glb_proto_cache: Dictionary = {}
+static var _glb_packed_cache: Dictionary = {}
 static var _glb_meta_cache: Dictionary = {}
 static var _stats: Dictionary = {
 	"tex_imported_hits": 0,
@@ -32,6 +33,7 @@ static func clear_caches() -> void:
 		if n != null and is_instance_valid(n):
 			n.free()
 	_glb_proto_cache.clear()
+	_glb_packed_cache.clear()
 
 static func load_texture(res_path: String) -> Texture2D:
 	if _tex_cache.has(res_path):
@@ -77,11 +79,13 @@ static func get_glb_entry(res_path: String, compute_bounds_cb: Callable) -> Dict
 		return _glb_meta_cache[res_path]
 
 	var root: Node3D = null
+	var cached_packed: PackedScene = null
 	# Prefer pre-imported PackedScene (.scn) if available.
 	if ResourceLoader.exists(res_path, "PackedScene"):
 		var packed := ResourceLoader.load(res_path, "PackedScene")
 		if packed is PackedScene:
-			var inst := (packed as PackedScene).instantiate()
+			cached_packed = packed as PackedScene
+			var inst := cached_packed.instantiate()
 			if inst is Node3D:
 				root = inst as Node3D
 				_stats["glb_imported_hits"] = int(_stats["glb_imported_hits"]) + 1
@@ -116,7 +120,9 @@ static func get_glb_entry(res_path: String, compute_bounds_cb: Callable) -> Dict
 
 	var bounds: AABB = compute_bounds_cb.call(root)
 	_glb_proto_cache[res_path] = root
-	var meta := {"scene": root, "aabb": bounds}
+	if cached_packed != null:
+		_glb_packed_cache[res_path] = cached_packed
+	var meta := {"scene": root, "aabb": bounds, "packed": cached_packed}
 	_glb_meta_cache[res_path] = meta
 	return meta
 

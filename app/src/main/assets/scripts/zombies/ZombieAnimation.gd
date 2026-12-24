@@ -73,29 +73,41 @@ func init_pool(parent: Node3D, initial_limit: int) -> void:
 		g.visible = false
 		parent.add_child(g)
 		var ap := ExternalAssetLoader.find_animation_player(g)
+		var cur_anim := ""
 		if ap != null:
-			for anim_name in ["walk", "run", "idle", "attack"]:
+			ap.active = true
+			ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+			for anim_name in ["walk", "run", "idle", "attack", "shoot"]:
 				if ap.has_animation(anim_name):
 					var anim := ap.get_animation(anim_name)
-					if anim != null and anim_name != "attack":
+					if anim != null and anim_name in ["walk", "run", "idle"]:
 						anim.loop_mode = Animation.LOOP_LINEAR
 			if ap.has_animation("walk"):
+				var w_anim := ap.get_animation("walk")
+				var w_len := w_anim.length if w_anim != null else 0.8
 				ap.play("walk")
-				ap.seek(randf() * 0.8, true)
-		_ghoul_pool.append({"node": g, "ap": ap, "cur_anim": "walk"})
+				ap.seek(randf() * clampf(w_len * 0.9, 0.1, 0.8), true)
+				cur_anim = "walk"
+		_ghoul_pool.append({"node": g, "ap": ap, "cur_anim": cur_anim})
 		_slot_to_zidx.append(-1)
 
 func set_pool_limit(limit: int) -> void:
 	pool_limit = clampi(limit, 8, MAX_POOL_SLOTS)
 
-func clear_boss() -> void:
+func clear_boss(effects: Node = null) -> void:
 	if _boss_mesh != null and is_instance_valid(_boss_mesh):
 		_boss_mesh.queue_free()
 		_boss_mesh = null
+	if effects != null and effects.has_method("clear_blob_shadow"):
+		effects.clear_blob_shadow(BOSS_BLOB_SLOT)
 	for s in _slot_to_zidx.size():
 		_slot_to_zidx[s] = -1
-		var gn: Node3D = _ghoul_pool[s]["node"]
+		var item: Dictionary = _ghoul_pool[s]
+		var gn: Node3D = item["node"]
 		gn.visible = false
+		item["cur_anim"] = ""
+		if effects != null and effects.has_method("clear_blob_shadow"):
+			effects.clear_blob_shadow(BLOB_SLOT_START + s)
 
 func ensure_boss_visual(parent: Node3D, pos: Vector3) -> void:
 	if _boss_mesh != null and is_instance_valid(_boss_mesh):
@@ -106,11 +118,14 @@ func ensure_boss_visual(parent: Node3D, pos: Vector3) -> void:
 		g.position = Vector3(pos.x, 0.0, pos.z)
 		parent.add_child(g)
 		var ap := ExternalAssetLoader.find_animation_player(g)
-		if ap != null and ap.has_animation("run"):
-			var anim := ap.get_animation("run")
-			if anim != null:
-				anim.loop_mode = Animation.LOOP_LINEAR
-			ap.play("run")
+		if ap != null:
+			ap.active = true
+			ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+			if ap.has_animation("run"):
+				var anim := ap.get_animation("run")
+				if anim != null:
+					anim.loop_mode = Animation.LOOP_LINEAR
+				ap.play("run")
 		_boss_mesh = g
 		return
 	var root := MeshInstance3D.new()
@@ -229,9 +244,13 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm
 		if ap != null:
 			if want_anim == "hit":
 				want_anim = "idle"
+			elif want_anim == "attack" and not ap.has_animation("attack") and ap.has_animation("shoot"):
+				want_anim = "shoot"
 			if not ap.has_animation(want_anim):
 				want_anim = "run" if ap.has_animation("run") and String(z["kind"]) == "fast" else ("walk" if ap.has_animation("walk") else "idle")
-			if String(pool_item["cur_anim"]) != want_anim and ap.has_animation(want_anim):
+			var need_restart := (String(pool_item["cur_anim"]) != want_anim) or (not ap.is_playing()) or (String(ap.current_animation) != want_anim)
+			if need_restart and ap.has_animation(want_anim):
+				ap.active = true
 				ap.play(want_anim)
 				pool_item["cur_anim"] = want_anim
 		mm.set_instance_transform(zi, _hide_xf)

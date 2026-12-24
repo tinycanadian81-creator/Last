@@ -37,6 +37,7 @@ var _anim: ZombieAnimation = AnimCls.new()
 var _mmi: MultiMeshInstance3D
 var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -100.0, 0.0))
 var _diag_logged_tier0_first: bool = false
+var _last_effects: Node = null
 
 func _ready() -> void:
 	_crowd.init_pool(MAX_ZOMBIES)
@@ -83,7 +84,7 @@ func clear_all() -> void:
 	_perception.clear()
 	_nav.invalidate()
 	_damage.reset()
-	_anim.clear_boss()
+	_anim.clear_boss(_last_effects)
 	_diag_logged_tier0_first = false
 	_sync_stats()
 	var mm := _mmi.multimesh
@@ -230,6 +231,7 @@ func _sync_stats() -> void:
 func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node, effects: Node, audio: Node) -> void:
 	if player == null:
 		return
+	_last_effects = effects
 	var p_pos: Vector3 = player.position
 	var p_speed: float = absf(float(player.speed))
 	var p_radius: float = float(player.get_hull_radius()) if player.has_method("get_hull_radius") else 2.15
