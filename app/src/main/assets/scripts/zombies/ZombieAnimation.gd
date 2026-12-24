@@ -94,6 +94,31 @@ func init_pool(parent: Node3D, initial_limit: int) -> void:
 func set_pool_limit(limit: int) -> void:
 	pool_limit = clampi(limit, 8, MAX_POOL_SLOTS)
 
+func _release_slot(s: int, zombies: Array[Dictionary], effects: Node = null, clear_flag: bool = true) -> int:
+	if s < 0 or s >= _slot_to_zidx.size():
+		return -1
+	var zi := _slot_to_zidx[s]
+	_slot_to_zidx[s] = -1
+	if clear_flag and zi >= 0 and zi < zombies.size():
+		zombies[zi]["in_tier0"] = false
+	if s < _ghoul_pool.size():
+		var item: Dictionary = _ghoul_pool[s]
+		var gn: Node3D = item["node"]
+		gn.visible = false
+		item["cur_anim"] = ""
+	if effects != null and effects.has_method("clear_blob_shadow"):
+		effects.clear_blob_shadow(BLOB_SLOT_START + s)
+	return zi
+
+func release_excess_slots(zombies: Array[Dictionary], effects: Node = null) -> Array[int]:
+	var released: Array[int] = []
+	var active_slots := mini(pool_limit, _ghoul_pool.size())
+	for s in range(active_slots, _slot_to_zidx.size()):
+		var zi := _release_slot(s, zombies, effects, true)
+		if zi >= 0:
+			released.append(zi)
+	return released
+
 func clear_boss(effects: Node = null) -> void:
 	if _boss_mesh != null and is_instance_valid(_boss_mesh):
 		_boss_mesh.queue_free()
@@ -177,26 +202,31 @@ func update_multimesh_instance(mm: MultiMesh, idx: int, z: Dictionary, t: float)
 func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm: MultiMesh, p_pos: Vector3, effects: Node) -> void:
 	var active_slots := mini(pool_limit, _ghoul_pool.size())
 	if active_slots <= 0:
+		for s in _slot_to_zidx.size():
+			_release_slot(s, zombies, effects, true)
 		return
 
-	# Release slots whose zombie died or moved past EXIT_DIST2 (hysteresis!)
+	# Release slots whose index exceeds active_slots, zombie died/invalid, duplicate, or moved past EXIT_DIST2 (hysteresis!)
 	var claimed: Dictionary = {}
 	for s in _slot_to_zidx.size():
 		if s >= active_slots:
-			_slot_to_zidx[s] = -1
-			(_ghoul_pool[s]["node"] as Node3D).visible = false
-			if effects != null and effects.has_method("clear_blob_shadow"):
-				effects.clear_blob_shadow(BLOB_SLOT_START + s)
+			_release_slot(s, zombies, effects, true)
 			continue
 		var zi := _slot_to_zidx[s]
 		if zi >= 0:
+			if zi >= zombies.size():
+				_release_slot(s, zombies, effects, false)
+				continue
+			if claimed.has(zi):
+				_release_slot(s, zombies, effects, false)
+				continue
 			var z: Dictionary = zombies[zi]
 			var zp: Vector3 = z["pos"]
 			var d2 := (zp.x - p_pos.x) * (zp.x - p_pos.x) + (zp.z - p_pos.z) * (zp.z - p_pos.z)
 			if not bool(z["alive"]) or String(z["kind"]) == "boss" or d2 > EXIT_DIST2:
-				z["in_tier0"] = false
-				_slot_to_zidx[s] = -1
+				_release_slot(s, zombies, effects, true)
 			else:
+				z["in_tier0"] = true
 				claimed[zi] = s
 
 	# Sort candidates by distance and fill free slots (enter threshold ENTER_DIST2)

@@ -38,6 +38,7 @@ var _mmi: MultiMeshInstance3D
 var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -100.0, 0.0))
 var _diag_logged_tier0_first: bool = false
 var _last_effects: Node = null
+var _last_t: float = 0.0
 
 func _ready() -> void:
 	_crowd.init_pool(MAX_ZOMBIES)
@@ -72,6 +73,12 @@ func _on_building_collapsed(_building_id: int, _center: Vector3) -> void:
 
 func set_anim_pool_limit(limit: int) -> void:
 	_anim.set_pool_limit(limit)
+	var released := _anim.release_excess_slots(zombies, _last_effects)
+	if _mmi != null and _mmi.multimesh != null:
+		var mm := _mmi.multimesh
+		for zi in released:
+			if zi >= 0 and zi < zombies.size() and bool(zombies[zi]["alive"]) and String(zombies[zi]["kind"]) != "boss":
+				_anim.update_multimesh_instance(mm, zi, zombies[zi], _last_t)
 
 func invalidate_navigation() -> void:
 	_nav.invalidate()
@@ -86,6 +93,7 @@ func clear_all() -> void:
 	_damage.reset()
 	_anim.clear_boss(_last_effects)
 	_diag_logged_tier0_first = false
+	_last_t = 0.0
 	_sync_stats()
 	var mm := _mmi.multimesh
 	for i in MAX_ZOMBIES:
@@ -232,6 +240,7 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 	if player == null:
 		return
 	_last_effects = effects
+	_last_t = t
 	var p_pos: Vector3 = player.position
 	var p_speed: float = absf(float(player.speed))
 	var p_radius: float = float(player.get_hull_radius()) if player.has_method("get_hull_radius") else 2.15
@@ -331,10 +340,14 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 				next_pos += move_dir * (float(z["speed"]) * float(sm["speed_mult"]) * dt)
 		next_pos.y = 0.0
 
+		var zr := float(z["r"])
 		if world_physics != null and d2_p < 10000.0:
-			var col_r: Dictionary = world_physics.resolve_circle(next_pos, float(z["r"]), 0.0, false)
+			var col_r: Dictionary = world_physics.resolve_circle(next_pos, zr, 0.0, false)
 			next_pos = col_r["pos"]
+		next_pos.x = clampf(next_pos.x, Cfg.MAP_MIN_X + zr, Cfg.MAP_MAX_X - zr)
+		next_pos.z = clampf(next_pos.z, Cfg.MAP_MIN_Z + zr, Cfg.MAP_MAX_Z - zr)
 
+		var pre_ram_pos := next_pos
 		z["pos"] = next_pos
 
 		# Player vehicle ramming / collision scaled by archetype mass
@@ -344,7 +357,54 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			if bool(ram_res["should_detonate"]):
 				_trigger_exploder_blast(ram_res["detonate_pos"], effects, audio)
 			continue
-		next_pos = ram_res["pos"]
+		if bool(ram_res["collided"]):
+			var raw_pushed: Vector3 = ram_res["pos"]
+			raw_pushed.y = 0.0
+			var push_delta := raw_pushed - pre_ram_pos
+			push_delta.y = 0.0
+			var push_dist := push_delta.length()
+			if world_physics != null and push_dist > 0.0001:
+				var max_step := maxf(0.25, zr * 1.25)
+				var steps := clampi(int(ceil(push_dist / max_step)), 1, 4)
+				var step_vec := push_delta * (1.0 / float(steps))
+				var cur_p := pre_ram_pos
+				for _st in steps:
+					var target_p := cur_p + step_vec
+					var post_col: Dictionary = world_physics.resolve_circle(target_p, zr, 0.0, false)
+					cur_p = post_col["pos"]
+					cur_p.y = 0.0
+					if bool(post_col.get("hit", false)):
+						var bn := cur_p - target_p
+						bn.y = 0.0
+						var bl2 := bn.length_squared()
+						if bl2 > 0.0001:
+							bn /= sqrt(bl2)
+							var z_kb: Vector3 = z["kb_vel"]
+							var into_wall := z_kb.dot(bn)
+							if into_wall < 0.0:
+								z["kb_vel"] = z_kb - bn * into_wall
+				next_pos = cur_p
+			else:
+				next_pos = raw_pushed
+			var pre_cx := next_pos.x
+			var pre_cz := next_pos.z
+			next_pos.x = clampf(next_pos.x, Cfg.MAP_MIN_X + zr, Cfg.MAP_MAX_X - zr)
+			next_pos.z = clampf(next_pos.z, Cfg.MAP_MIN_Z + zr, Cfg.MAP_MAX_Z - zr)
+			if next_pos.x != pre_cx or next_pos.z != pre_cz:
+				var z_kb_b: Vector3 = z["kb_vel"]
+				if (next_pos.x < pre_cx and z_kb_b.x > 0.0) or (next_pos.x > pre_cx and z_kb_b.x < 0.0):
+					z_kb_b.x = 0.0
+				if (next_pos.z < pre_cz and z_kb_b.z > 0.0) or (next_pos.z > pre_cz and z_kb_b.z < 0.0):
+					z_kb_b.z = 0.0
+				z["kb_vel"] = z_kb_b
+				if world_physics != null:
+					var clamped_col: Dictionary = world_physics.resolve_circle(next_pos, zr, 0.0, false)
+					var clamped_p: Vector3 = clamped_col["pos"]
+					clamped_p.y = 0.0
+					next_pos.x = clampf(clamped_p.x, Cfg.MAP_MIN_X + zr, Cfg.MAP_MAX_X - zr)
+					next_pos.z = clampf(clamped_p.z, Cfg.MAP_MIN_Z + zr, Cfg.MAP_MAX_Z - zr)
+		else:
+			next_pos = ram_res["pos"]
 		z["pos"] = next_pos
 		_crowd.grid.insert_point(i, next_pos.x, next_pos.z)
 
