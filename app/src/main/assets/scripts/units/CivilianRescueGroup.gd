@@ -57,10 +57,14 @@ func clear_group() -> void:
 func call_ural_evac() -> void:
 	if state != "waiting":
 		return
+	if truck_node == null or not is_instance_valid(truck_node):
+		push_error("[DIAG][M2] CivilianRescueGroup.call_ural_evac: truck_node invalid (state=%s)" % state)
+		return
 	truck_node.position = Vector3(-395.0, 0.0, 0.0)
 	truck_node.visible = true
 	state = "truck_arriving"
 	_timer = 0.0
+	print("[DIAG][M2] CivilianRescueGroup.call_ural_evac started pos=%s" % str(truck_node.position))
 
 func tick(dt: float, t: float, player: Node, world_physics: Node) -> void:
 	if state == "waiting":

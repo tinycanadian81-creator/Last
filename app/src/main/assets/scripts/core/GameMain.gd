@@ -24,6 +24,7 @@ var _cmd_tigr: TigrSupportUnit
 var _civ_group: CivilianRescueGroup
 var _fac_group: FactoryRescueGroup
 var _mission: MissionController
+var _rts_core: RtsCoreBootstrap
 
 var _menu_layer: CanvasLayer
 var _touch_layer: CanvasLayer
@@ -145,6 +146,11 @@ func _ready() -> void:
 
 	_mission = MissionController.new()
 	add_child(_mission)
+
+	# Phase 1 RTS foundation node (keeps existing camera & mission flow untouched).
+	_rts_core = RtsCoreBootstrap.new()
+	_rts_core.name = "RtsCoreBootstrap"
+	add_child(_rts_core)
 
 	var world_data := {}
 	world_data.merge(base_data)
@@ -537,6 +543,7 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 	_audio.update_engine(0.0, 0.0, false, false)
 
 	var m := MissionData.get_mission(target_mid)
+	print("[DIAG][M2] begin_game start mission=%s vehicle=%s prev_zombies=%d" % [target_mid, v_id, int(_zombies.active_count) if _zombies != null else -1])
 	if _loading_overlay != null:
 		_loading_overlay.show_loading("МИССИЯ %d // %s" % [int(m["index"]), String(m["title"]).to_upper()], "Подготовка техники и боекомплекта...", 22.0)
 	await get_tree().process_frame
@@ -550,6 +557,7 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 	_apply_quality_and_headlights()
 	_sync_base_upgrade_visuals()
 	_infantry.spawn_squad(sp)
+	print("[DIAG][M2] begin_game stage=player_ready mission=%s spawn=%s quality=%s" % [target_mid, str(sp), _quality_preset])
 	if _loading_overlay != null:
 		_loading_overlay.set_progress("Расстановка сил и целей операции...", 62.0)
 	await get_tree().process_frame
@@ -557,6 +565,7 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 	_civ_group.setup(world_data.get("evac_pos", Vector3(-272.0, 0.0, -12.5)))
 	_fac_group.setup(world_data.get("factory_pickup", Vector3(58.0, 0.0, -40.0)))
 	_zombies.populate_initial_world(_physics)
+	print("[DIAG][M2] begin_game stage=world_ready mission=%s zombies=%d civ_state=%s fac_state=%s" % [target_mid, int(_zombies.active_count), String(_civ_group.state), String(_fac_group.state)])
 	var prog := get_node_or_null("/root/ProgressionManager")
 	_mission_start_kills = int(_zombies.kill_count)
 	_mission_start_rams = int(prog.get_total_rams()) if (prog != null and prog.has_method("get_total_rams")) else 0
@@ -570,6 +579,7 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 	_touch_ui.visible = true
 	_loading_mission = false
 	_playing = true
+	print("[DIAG][M2] begin_game stage=playing mission=%s zombies=%d rts_stats=%s" % [target_mid, int(_zombies.active_count), str(_rts_core.get_stats()) if _rts_core != null else "null"])
 
 func _show_mission_result(mission_id: String, victory: bool) -> void:
 	_playing = false

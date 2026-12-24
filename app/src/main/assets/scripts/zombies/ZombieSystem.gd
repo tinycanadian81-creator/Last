@@ -36,6 +36,7 @@ var _anim: ZombieAnimation = AnimCls.new()
 
 var _mmi: MultiMeshInstance3D
 var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -100.0, 0.0))
+var _diag_logged_tier0_first: bool = false
 
 func _ready() -> void:
 	_crowd.init_pool(MAX_ZOMBIES)
@@ -83,6 +84,7 @@ func clear_all() -> void:
 	_nav.invalidate()
 	_damage.reset()
 	_anim.clear_boss()
+	_diag_logged_tier0_first = false
 	_sync_stats()
 	var mm := _mmi.multimesh
 	for i in MAX_ZOMBIES:
@@ -135,6 +137,7 @@ func spawn_village_wave(count: int, center: Vector3, physics: Node) -> int:
 			p.z = clampf(center.z + sin(ang) * 9.0, -8.5, 8.5)
 		if spawn_zombie(p, _crowd.pick_spawn_kind(i, true), "village") >= 0:
 			added += 1
+	print("[DIAG][M2] spawn_village_wave req=%d added=%d active=%d max=%d" % [count, added, active_count, MAX_ZOMBIES])
 	return added
 
 func spawn_city_horde(count: int, center: Vector3, physics: Node) -> int:
@@ -352,5 +355,8 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			if not bool(z["in_tier0"]):
 				_anim.update_multimesh_instance(mm, i, z, t)
 
+	if not _diag_logged_tier0_first and nearby.size() > 0:
+		_diag_logged_tier0_first = true
+		print("[DIAG][M2] first_tier0_activation nearby=%d pool_limit=%d active=%d" % [nearby.size(), int(_anim.pool_limit), active_count])
 	_anim.update_tier0_pool(zombies, nearby, mm, p_pos, effects)
 	_sync_stats()

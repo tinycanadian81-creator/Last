@@ -56,8 +56,10 @@ func start_mission(mission_id: String, world_data: Dictionary, zombie_sys: Node 
 		"base_breakout":
 			objective_changed.emit("Выезжайте через КПП №1 и пробейтесь до села Береговое")
 		"village_evac":
+			var added_v := 0
 			if zombie_sys != null:
-				zombie_sys.spawn_village_wave(42, Vector3(-278.0, 0.0, 0.0), world_physics)
+				added_v = int(zombie_sys.spawn_village_wave(42, Vector3(-278.0, 0.0, 0.0), world_physics))
+			print("[DIAG][M2] mission_start village_evac phase=%s wave_added=%d total_zombies=%d" % [phase, added_v, int(zombie_sys.active_count) if zombie_sys != null else -1])
 			objective_changed.emit("Отразите волну зомби у магазина «Продукты» и прикройте Урал-4320")
 		"factory_raid":
 			objective_changed.emit("Зачистите квартал Миасса (цель: 55 зомби) и спасите руководство «УРАЛ»")
@@ -125,12 +127,14 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 			if near_v <= 8 or (gained >= 48 and near_v <= 16) or phase_timer > 75.0:
 				phase = "village_evac"
 				phase_timer = 0.0
+				print("[DIAG][M2] phase_transition village_defense->village_evac near_v=%d gained=%d" % [near_v, gained])
 				if civ_group != null and civ_group.has_method("call_ural_evac"):
 					civ_group.call_ural_evac()
 				objective_changed.emit("Прикрывайте погрузку гражданских в армейский Урал-4320")
 				mission_message.emit("ЭВАКУАЦИЯ НА УРАЛЕ", "Урал-4320 прибыл! Прикройте посадку жителей у сельской площади.")
 		"village_evac":
 			if civ_group != null and String(civ_group.state) == "done":
+				print("[DIAG][M2] village_evac_done active_mission=%s" % active_mission_id)
 				if active_mission_id == "village_evac":
 					objective_changed.emit("Жители Берегового спасены!")
 					mission_message.emit("ЖИТЕЛИ СПАСЕНЫ", "Урал-4320 успешно эвакуировал село!")
