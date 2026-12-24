@@ -21,6 +21,7 @@ var outpost_stages: Array = []
 var _boom_open: bool = false
 var _village_start_kills: int = 0
 var _city_start_kills: int = 0
+var _last_fac_state: String = ""
 var _mission_done: bool = false
 
 func reset(world_data: Dictionary) -> void:
@@ -38,6 +39,7 @@ func start_mission(mission_id: String, world_data: Dictionary, zombie_sys: Node 
 	_boom_open = (phase != "base_briefing")
 	_village_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
 	_city_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
+	_last_fac_state = ""
 	_mission_done = false
 
 	boom_pivot = world_data.get("boom_pivot", null)
@@ -157,12 +159,48 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 			if gained >= 55:
 				phase = "factory_rescue"
 				phase_timer = 0.0
-				if fac_group != null and fac_group.has_method("call_kamaz_convoy"):
+				_last_fac_state = ""
+				print("[DIAG][M3] phase_transition city_sweep->factory_rescue gained=%d" % gained)
+				if fac_group != null and is_instance_valid(fac_group) and fac_group.has_method("call_kamaz_convoy"):
 					fac_group.call_kamaz_convoy()
+				else:
+					push_error("[DIAG][M3] fac_group missing or invalid on factory_rescue start")
 				objective_changed.emit("Сопроводите колонну КамАЗ к проходной завода «УРАЛ» (X:58, Z:-40)")
 				mission_message.emit("СПАСЕНИЕ РУКОВОДСТВА ЗАВОДА", "КамАЗы выехали на заводской двор! Защитите эвакуацию дирекции «УралАЗ».")
 		"factory_rescue":
-			if fac_group != null and String(fac_group.state) == "done":
+			if fac_group == null or not is_instance_valid(fac_group):
+				if _last_fac_state != "missing":
+					_last_fac_state = "missing"
+					push_error("[DIAG][M3] fac_group became invalid during factory_rescue")
+					objective_changed.emit("Ошибка колонны эвакуации: группа недоступна")
+				return
+			var fac_state := String(fac_group.state)
+			if fac_state != _last_fac_state:
+				var prev_fac_state := _last_fac_state
+				_last_fac_state = fac_state
+				var boarded := int(fac_group.get_boarded_count()) if fac_group.has_method("get_boarded_count") else 0
+				var total_v := int(fac_group.get_total_vips()) if fac_group.has_method("get_total_vips") else 4
+				match fac_state:
+					"convoy_arriving":
+						if prev_fac_state == "blocked":
+							objective_changed.emit("Сопроводите колонну КамАЗ к проходной завода «УРАЛ» (X:58, Z:-40)")
+					"boarding":
+						objective_changed.emit("КамАЗ прибыл! Прикройте посадку руководства завода «УРАЛ»")
+					"departing":
+						objective_changed.emit("Руководство на борту (%d/%d)! Прикройте отход КамАЗа к выезду" % [boarded, total_v])
+					"blocked":
+						objective_changed.emit("Путь колонне КамАЗ перекрыт — освободите проезд!")
+					"failed":
+						push_error("[DIAG][M3] factory_rescue failed (boarded=%d/%d)" % [boarded, total_v])
+						objective_changed.emit("Эвакуация руководства сорвана")
+					"done":
+						print("[DIAG][M3] factory_rescue_done active_mission=%s boarded=%d/%d" % [active_mission_id, boarded, total_v])
+			if fac_state == "done":
+				var saved_vips := int(fac_group.get_boarded_count()) if fac_group.has_method("get_boarded_count") else 0
+				if saved_vips <= 0:
+					push_error("[DIAG][M3] Ignored factory_rescue done with 0 boarded VIPs")
+					objective_changed.emit("Эвакуация руководства сорвана")
+					return
 				if active_mission_id == "factory_raid":
 					objective_changed.emit("Руководство завода «УРАЛ» спасено!")
 					mission_message.emit("КОЛОННА ВЫШЛА", "Дирекция завода успешно эвакуирована!")

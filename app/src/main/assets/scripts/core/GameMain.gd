@@ -596,7 +596,10 @@ func _show_mission_result(mission_id: String, victory: bool) -> void:
 	var rams := maxi(0, rams_now - _mission_start_rams)
 	var hp_ratio := clampf(_player.hp / maxf(1.0, _player.max_hp), 0.0, 1.0)
 	var hp_pct := int(round(hp_ratio * 100.0))
-	var saved := (6 if String(_civ_group.state) == "done" else 0) + (4 if String(_fac_group.state) == "done" else 0)
+	var fac_saved := 0
+	if _fac_group != null and is_instance_valid(_fac_group) and String(_fac_group.state) == "done":
+		fac_saved = int(_fac_group.get_boarded_count()) if _fac_group.has_method("get_boarded_count") else 4
+	var saved := (6 if String(_civ_group.state) == "done" else 0) + fac_saved
 
 	var rank := "C"
 	var rc := 0

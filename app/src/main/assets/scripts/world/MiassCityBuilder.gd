@@ -242,6 +242,9 @@ static func build(world_root: Node3D, voxel_sys: Node, physics: Node, foliage: N
 	return {
 		"group": group,
 		"road_meshes": road_meshes,
+		# Active Mission 3 rendezvous on the east plaza street; preserves objective text (X:58, Z:-40) and route.
+		"factory_pickup": Vector3(58.0, 0.0, -40.0),
+		# Physical courtyard in front of the northern «МИАСС» admin building inside the «УРАЛ» plant yard.
 		"factory_directors_pos": Vector3(-24.0, 0.0, -101.0),
 		"skver_outpost_pos": Vector3(-26.0, 0.0, 20.0),
 	}
