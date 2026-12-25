@@ -48,12 +48,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches.erase(st.index)
 			if _touches.size() < 2:
 				_prev_pinch_dist = -1.0
-		if st.pressed and _touches.size() == 1:
-			var now := Time.get_ticks_msec()
-			if now - _last_tap_msec < 320:
-				orbit_yaw = DEFAULT_YAW
-				orbit_pitch = DEFAULT_PITCH
-			_last_tap_msec = now
+				_prev_mid = Vector2.ZERO
+		pass # orbit persists until the player rotates back (Q/E or two fingers)
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		if _touches.has(sd.index):
