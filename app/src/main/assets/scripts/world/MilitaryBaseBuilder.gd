@@ -892,6 +892,14 @@ static func _build_corpse(group: Node3D, pos: Vector3, yaw: float, variant: int)
 	holder.rotation.y = yaw
 	inst.rotation.x = -PI * 0.5
 	inst.scale = Vector3(0.84, 0.84, 0.84)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).get_surface_override_material(0)
+		if m == null and (mi as MeshInstance3D).mesh != null:
+			m = (mi as MeshInstance3D).mesh.surface_get_material(0)
+		if m is StandardMaterial3D:
+			var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+			dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+			(mi as MeshInstance3D).set_surface_override_material(0, dup)
 	holder.add_child(inst)
 	group.add_child(holder)
 	var mat_blood := StandardMaterial3D.new()

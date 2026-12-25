@@ -48,6 +48,7 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.86
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # baked LOD winding is mirrored
 
 	# Mid LOD: 12 baked low-poly pack models (~750 tris) in MultiMeshes,
 	# one per variant, so distant zombies are real models, not silhouettes.
@@ -65,7 +66,7 @@ func _ready() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mat
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # blob+tier0 shadows only: horde shadow pass was a heater
 		mmi.custom_aabb = AABB(Vector3(-650.0, -5.0, -250.0), Vector3(1300.0, 20.0, 500.0))
 		add_child(mmi)
 		_mmis.append(mmi)
@@ -388,7 +389,7 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			elif mmode == "wander":
 				var wand := t * 0.55 + float(z["phase"])
 				move_dir = Vector3(cos(wand), 0.0, sin(wand))
-			if d2_p < 5625.0 and move_dir.length_squared() > 0.001:
+			if d2_p < 2025.0 and move_dir.length_squared() > 0.001:
 				var sep := _nav.compute_separation(z, zombies, _crowd.grid)
 				move_dir = (move_dir + sep * 0.95).normalized()
 			if move_dir.length_squared() > 0.001:
@@ -401,7 +402,7 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		next_pos.y = 0.0
 
 		var zr := float(z["r"])
-		if world_physics != null and d2_p < 10000.0:
+		if world_physics != null and d2_p < 3600.0:
 			var col_r: Dictionary = world_physics.resolve_circle(next_pos, zr, 0.0, false)
 			next_pos = col_r["pos"]
 		next_pos.x = clampf(next_pos.x, Cfg.MAP_MIN_X + zr, Cfg.MAP_MAX_X - zr)
@@ -474,7 +475,7 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		else:
 			if d2_p < AnimCls.EXIT_DIST2:
 				nearby.append({"d2": d2_p, "z": z, "idx": i})
-			if not bool(z["in_tier0"]):
+			if not bool(z["in_tier0"]) and d2_p < 14400.0:
 				_anim.update_multimesh_instance(z, t)
 
 	if not _diag_logged_tier0_first and nearby.size() > 0:

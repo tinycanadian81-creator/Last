@@ -365,8 +365,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	(ural_refs["root"] as Node).free()
-	if zombies._mmis.size() != 12 or zombies._mmis[0].cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
-		printerr("[SMOKE] FAIL: tier-1 zombie MultiMesh does not cast shadows")
+	if zombies._mmis.size() != 12 or zombies._mmis[0].cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		printerr("[SMOKE] FAIL: tier-1 zombie MultiMesh should not cast shadows (perf)")
 		quit(1)
 		return
 	print("[SMOKE] Shadows/tracks/smoke regression OK: track_y=", track_y, " smoke_alive=", smoke_alive)

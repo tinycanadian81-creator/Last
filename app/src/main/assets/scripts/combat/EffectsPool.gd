@@ -131,7 +131,9 @@ func _ready() -> void:
 	_flash_light.light_energy = 0.0
 	_flash_light.omni_range = 18.0
 	_flash_light.shadow_enabled = false
-	_flash_light.visible = false
+	_flash_light.visible = true # pre-warm: first explosion must not compile/enable cold
+	_flash_light.light_energy = 0.01
+	_flash_light.position = Vector3(0.0, -50.0, 0.0)
 	add_child(_flash_light)
 
 	for i in MAX_SMOKE: _smokes.append({"life": 0.0})
@@ -295,7 +297,7 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 		var pulse := sc * (0.86 + 0.24 * sin(t * 10.0 + float(fi) * 1.9))
 		if _use_batched_fire:
 			# Three layered tongues: bright core, main body, outer lick
-			var layers := [[0.62, 0.95, 0.0, 0.0], [1.0, 1.18, 0.45, 0.35], [1.28, 0.92, 0.85, -0.4]]
+			var layers := [[0.62, 0.95, 0.0, 0.0], [1.0, 1.18, 0.45, 0.35], [1.28, 0.92, 0.85, -0.4]] if _particle_scale > 0.9 else [[0.8, 1.05, 0.2, 0.0], [1.25, 0.95, 0.8, -0.3]]
 			for li in layers.size():
 				if f_idx >= MAX_FIRES:
 					break

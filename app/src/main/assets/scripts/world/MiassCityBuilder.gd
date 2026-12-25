@@ -180,19 +180,19 @@ static func build(world_root: Node3D, voxel_sys: Node, physics: Node, foliage: N
 
 static func _build_roads(group: Node3D, mats: Dictionary, road_meshes: Array[MeshInstance3D]) -> void:
 	# Prospekt Avtozavodtsev: the district spine, west-east in game space.
-	var prospekt := _add_box(group, Vector3(-2.0, 0.025, 0.0), Vector3(300.0, 0.07, 13.0), mats["prospekt"], 0.0, false)
+	var prospekt := _add_box(group, Vector3(-2.0, 0.025, 0.0), Vector3(300.0, 0.07, 17.0), mats["prospekt"], 0.0, false)
 	road_meshes.append(prospekt)
 	# Streets parallel to the prospekt (real east offsets):
 	# 8 Iyulya, Kalinina | Romanenko, Orlovskaya/Pobedy side.
 	for east in [-300.0, -210.0, 120.0, 230.0, 330.0]:
 		var c := real_to_game(east, 360.0)
-		var st := _add_box(group, Vector3(c.x, 0.02, c.y), Vector3(272.0, 0.06, 8.0), mats["avenue"], 0.0, false)
+		var st := _add_box(group, Vector3(c.x, 0.02, c.y), Vector3(272.0, 0.06, 11.0), mats["avenue"], 0.0, false)
 		road_meshes.append(st)
 	# Cross streets (real north offsets): Tukhachevskogo, Orlovskaya,
 	# Instrumentalshchikov area, Predzavodskaya square approach.
 	for north in [-70.0, 90.0, 285.0, 470.0, 590.0, 735.0]:
 		var c := real_to_game(0.0, north)
-		var st := _add_box(group, Vector3(c.x, 0.021, c.y), Vector3(196.0, 0.06, 8.5), mats["avenue"], PI * 0.5, false)
+		var st := _add_box(group, Vector3(c.x, 0.021, c.y), Vector3(196.0, 0.06, 11.5), mats["avenue"], PI * 0.5, false)
 		road_meshes.append(st)
 	# Diagonal Instrumentalshchikov street (NE housing blocks).
 	var d0 := real_to_game(20.0, 470.0)
@@ -200,16 +200,16 @@ static func _build_roads(group: Node3D, mats: Dictionary, road_meshes: Array[Mes
 	var dmid := (d0 + d1) * 0.5
 	var dlen := d0.distance_to(d1)
 	var dyaw := atan2(-(d1.y - d0.y), d1.x - d0.x)
-	var diag := _add_box(group, Vector3(dmid.x, 0.019, dmid.y), Vector3(dlen, 0.06, 8.0), mats["avenue"], dyaw, false)
+	var diag := _add_box(group, Vector3(dmid.x, 0.019, dmid.y), Vector3(dlen, 0.06, 11.0), mats["avenue"], dyaw, false)
 	road_meshes.append(diag)
 	# Plant entrance drive south from the prospekt.
-	var drive := _add_box(group, Vector3(-76.0, 0.022, 29.0), Vector3(60.0, 0.06, 7.5), mats["asphalt"], PI * 0.5, false)
+	var drive := _add_box(group, Vector3(-76.0, 0.022, 29.0), Vector3(60.0, 0.06, 10.0), mats["asphalt"], PI * 0.5, false)
 	road_meshes.append(drive)
 	# Crosswalks at the DK, Orlovskaya and Predzavodskaya junctions.
 	for cx in [-70.0, 25.0, 80.0, 96.0]:
-		_add_box(group, Vector3(cx, 0.035, 0.0), Vector3(3.0, 0.08, 12.2), mats["xwalk"], 0.0, false)
+		_add_box(group, Vector3(cx, 0.035, 0.0), Vector3(3.0, 0.08, 16.2), mats["xwalk"], 0.0, false)
 	# Sidewalk ribbons along the prospekt.
-	for sz in [-8.2, 8.2]:
+	for sz in [-10.1, 10.1]:
 		_add_box(group, Vector3(-2.0, 0.018, sz), Vector3(292.0, 0.05, 3.2), mats["sidewalk"], 0.0, false)
 
 static func _build_parks_and_plazas(group: Node3D, mats: Dictionary) -> void:
