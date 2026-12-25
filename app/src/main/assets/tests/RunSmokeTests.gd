@@ -188,6 +188,19 @@ func _initialize() -> void:
 		return
 	print("[SMOKE] Mashgorodok OK: Medeo solid, evac open, 7 zombie looks, car brands=", VehicleWreckSystem.brand_counts.size(), " weather=", weather.mode, " wind=", weather.wind_vector)
 
+	# Plant road must not dead-end into a hall; PO-2 fence + open gates.
+	for open_pt in [Vector2(-112.0, 0.0), Vector2(-100.0, 0.0), Vector2(-76.0, 30.0), Vector2(-94.0, 14.5), Vector2(-110.0, 14.5), Vector2(-100.0, 45.5)]:
+		if phys.is_point_blocked(open_pt.x, open_pt.y, 0.6):
+			printerr("[SMOKE] FAIL: plant road/gate point blocked: ", open_pt)
+			quit(1)
+			return
+	for solid_pt in [Vector2(-128.0, 40.0), Vector2(-110.0, 11.0), Vector2(-94.0, 50.0), Vector2(-114.0, 30.0)]:
+		if not phys.is_point_blocked(solid_pt.x, solid_pt.y, 0.4):
+			printerr("[SMOKE] FAIL: plant fence/hall has no collision: ", solid_pt)
+			quit(1)
+			return
+	print("[SMOKE] Plant yard OK: prospekt clear, PO-2 fence with open gates")
+
 	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
 
 	print("[SMOKE] Registered zombies: ", zombies.active_count)

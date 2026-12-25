@@ -203,7 +203,7 @@ static func _build_roads(group: Node3D, mats: Dictionary, road_meshes: Array[Mes
 	var diag := _add_box(group, Vector3(dmid.x, 0.019, dmid.y), Vector3(dlen, 0.06, 8.0), mats["avenue"], dyaw, false)
 	road_meshes.append(diag)
 	# Plant entrance drive south from the prospekt.
-	var drive := _add_box(group, Vector3(-76.0, 0.022, 16.0), Vector3(34.0, 0.06, 7.5), mats["asphalt"], PI * 0.5, false)
+	var drive := _add_box(group, Vector3(-76.0, 0.022, 29.0), Vector3(60.0, 0.06, 7.5), mats["asphalt"], PI * 0.5, false)
 	road_meshes.append(drive)
 	# Crosswalks at the DK, Orlovskaya and Predzavodskaya junctions.
 	for cx in [-70.0, 25.0, 80.0, 96.0]:
@@ -296,10 +296,10 @@ static func _build_plant_management(group: Node3D, physics: Node, mats: Dictiona
 	# Long lower wing and taller tower annex.
 	_add_box(group, Vector3(bx, 5.5, 19.0), Vector3(6.4, 11.0, 30.0), mats["plant_wall"])
 	_add_box(group, Vector3(bx, 10.0, 43.5), Vector3(7.0, 20.0, 19.0), mats["plant_wall"])
-	_add_box(group, Vector3(-91.5, 4.0, 28.0), Vector3(6.0, 8.0, 20.0), mats["soviet"])
+	_add_box(group, Vector3(-91.5, 4.0, 63.0), Vector3(6.0, 8.0, 18.0), mats["soviet"])
 	physics.register_box(bx, 19.0, 3.3, 15.1, 11.0)
 	physics.register_box(bx, 43.5, 3.6, 9.6, 20.0)
-	physics.register_box(-91.5, 28.0, 3.1, 10.1, 8.0)
+	physics.register_box(-91.5, 63.0, 3.1, 9.1, 8.0)
 	# Grey roof slabs with the teal edge trim seen in current photos.
 	_add_box(group, Vector3(bx, 11.15, 19.0), Vector3(6.8, 0.3, 30.4), mats["granite_dark"])
 	_add_box(group, Vector3(bx, 20.15, 43.5), Vector3(7.4, 0.3, 19.4), mats["granite_dark"])
@@ -346,13 +346,13 @@ static func _build_plant_management(group: Node3D, physics: Node, mats: Dictiona
 
 static func _build_industrial(group: Node3D, physics: Node, effects: Node, mats: Dictionary) -> void:
 	# Production halls behind the management building.
-	for spec in [[-112.0, 8.0, 20.0, 26.0, 9.0], [-114.0, 42.0, 22.0, 30.0, 10.0], [-108.0, -22.0, 18.0, 20.0, 8.0]]:
+	for spec in [[-114.0, 30.0, 20.0, 24.0, 9.0], [-116.0, 62.0, 22.0, 26.0, 10.0], [-108.0, -22.0, 18.0, 20.0, 8.0]]:
 		var hx: float = spec[0]
 		var hz: float = spec[1]
 		_add_box(group, Vector3(hx, float(spec[4]) * 0.5, hz), Vector3(float(spec[2]), float(spec[4]), float(spec[3])), mats["metal"])
 		_add_box(group, Vector3(hx, float(spec[4]) + 0.25, hz), Vector3(float(spec[2]) + 0.5, 0.5, float(spec[3]) + 0.5), mats["granite_dark"])
 		physics.register_box(hx, hz, float(spec[2]) * 0.5 + 0.1, float(spec[3]) * 0.5 + 0.1, float(spec[4]))
-	for spec in [[-122.0, 24.0], [-104.0, 60.0]]:
+	for spec in [[-124.0, 44.0], [-102.0, 66.0]]:
 		var ch_x: float = spec[0]
 		var ch_z: float = spec[1]
 		_add_cyl(group, Vector3(ch_x, 11.0, ch_z), 1.7, 22.0, mats["brick"])
@@ -368,11 +368,45 @@ static func _build_industrial(group: Node3D, physics: Node, effects: Node, mats:
 	var banner := _add_box(group, Vector3(-75.35, 5.6, 16.0), Vector3(0.16, 0.95, 8.6),
 		ProceduralTextures.make_material("sign_ural", Color.WHITE, 0.55), PI, false)
 	banner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Perimeter fence along the yard's east edge, gap at the drive.
-	for fz_v in [-6.0, 2.0, 30.0, 38.0, 46.0, 54.0]:
-		var fz: float = fz_v
-		_add_box(group, Vector3(-80.5, 1.1, fz), Vector3(0.22, 2.2, 7.6), mats["metal"], 0.0, false)
-		physics.register_box(-80.5, fz, 0.25, 3.8, 2.2)
+	# Yard roads: drive from the prospekt loops through the plant territory.
+	_add_box(group, Vector3(-100.0, 0.02, 14.5), Vector3(52.0, 0.06, 6.0), mats["asphalt"], 0.0, false)
+	_add_box(group, Vector3(-100.0, 0.02, 45.5), Vector3(52.0, 0.06, 5.5), mats["asphalt"], 0.0, false)
+	_add_box(group, Vector3(-120.0, 0.02, 30.0), Vector3(34.0, 0.06, 6.0), mats["asphalt"], PI * 0.5, false)
+	# PO-2 ribbed concrete fence like the military base perimeter, with steel
+	# gates where the yard road leaves to the plant drive.
+	var mat_po2 := ProceduralTextures.make_material("po2_fence", Color.WHITE, 0.88, 0.02)
+	var mat_rust := ProceduralTextures.make_material("corrugated_metal", Color(0.62, 0.42, 0.30), 0.7, 0.3)
+	# North (z=11, x -128..-94), west (x=-128), south (z=74), east (x=-94, gate gap z 11..18)
+	_po2_run(group, physics, mat_po2, mats, Vector2(-128.0, 11.0), Vector2(-94.0, 11.0))
+	_po2_run(group, physics, mat_po2, mats, Vector2(-128.0, 11.0), Vector2(-128.0, 74.0))
+	_po2_run(group, physics, mat_po2, mats, Vector2(-128.0, 74.0), Vector2(-94.0, 74.0))
+	_po2_run(group, physics, mat_po2, mats, Vector2(-94.0, 18.0), Vector2(-94.0, 74.0))
+	# Open steel gate leaves + posts at the yard entrance
+	for gz in [11.0, 18.0]:
+		_add_box(group, Vector3(-94.0, 1.7, gz), Vector3(0.55, 3.4, 0.55), mats["concrete"])
+		physics.register_box(-94.0, gz, 0.4, 0.4, 3.4)
+	var leaf_a := _add_box(group, Vector3(-96.4, 1.35, 9.2), Vector3(0.18, 2.7, 4.6), mat_rust, 0.65)
+	var leaf_b := _add_box(group, Vector3(-96.4, 1.35, 19.8), Vector3(0.18, 2.7, 4.6), mat_rust, -0.65)
+	leaf_a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	leaf_b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+static func _po2_run(group: Node3D, physics: Node, mat_po2: Material, mats: Dictionary, a: Vector2, b: Vector2) -> void:
+	var length := a.distance_to(b)
+	var dir := (b - a) / length
+	var yaw := atan2(-dir.y, dir.x)
+	var spans := maxi(1, int(round(length / 4.5)))
+	var span := length / float(spans)
+	for i in spans:
+		var c := a + dir * (float(i) + 0.5) * span
+		_add_box(group, Vector3(c.x, 1.5, c.y), Vector3(span - 0.25, 3.0, 0.32), mat_po2, yaw)
+		var post := a + dir * float(i) * span
+		_add_box(group, Vector3(post.x, 1.62, post.y), Vector3(0.42, 3.25, 0.42), mats["concrete"], yaw)
+	var mid := (a + b) * 0.5
+	_add_box(group, Vector3(mid.x, 3.22, mid.y), Vector3(length, 0.35, 0.28), mats["dark"], yaw, false)
+	if absf(dir.x) > 0.5:
+		physics.register_box(mid.x, mid.y, length * 0.5, 0.5, 3.0)
+	else:
+		physics.register_box(mid.x, mid.y, 0.5, length * 0.5, 3.0)
 
 # ---------------------------------------------------------------- ZiS
 
