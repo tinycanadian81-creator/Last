@@ -5,7 +5,7 @@ class_name ZombieSystem
 #   ZombieCrowdManager, ZombiePerception, ZombieNavigation, ZombieStateMachine,
 #   ZombieCombat, ZombieDamage, ZombieAnimation.
 # Preserves full API compatibility with GameMain, MissionController, ProjectileSystem,
-# InfantrySquad, TigrSupportUnit, Mi8Helicopter, PlayerVehicle, and WorldPhysicsManager.
+# InfantrySquad, TigrSupportUnit, Mi24Helicopter, PlayerVehicle, and WorldPhysicsManager.
 
 const Cfg := preload("res://scripts/core/GameConfig.gd")
 const CrowdCls := preload("res://scripts/zombies/ZombieCrowdManager.gd")

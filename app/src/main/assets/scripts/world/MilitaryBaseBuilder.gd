@@ -52,14 +52,9 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 	var base_model_data: Dictionary = {}
 	if USE_REFERENCE_BASE_MODEL:
 		base_model_data = MilitaryBaseModel.build(group, physics)
-		# Helipad marking for the parked Mi-8 (the model's own helipad slab is
-		# occupied by the static Mi-24), clear of fuel tanks and parked trucks.
-		var helipad_base := _box(Vector3(13.6, 0.10, 13.6), mat_concrete, false)
-		helipad_base.position = MilitaryBaseModel.HELIPAD_POS + Vector3(0.0, 0.22, 0.0)
-		group.add_child(helipad_base)
-		var helipad := _box(Vector3(12.6, 0.06, 12.6), mat_helipad, false)
-		helipad.position = MilitaryBaseModel.HELIPAD_POS + Vector3(0.0, 0.28, 0.0)
-		group.add_child(helipad)
+		# The detailed Mi-24 from the model is the flyable helicopter and parks
+		# on the model's own helipad slab; no second procedural helicopter or
+		# extra pad is built on top of the reference base.
 		var gate_kit := _build_boom_and_commander(group, Vector3(-475.9, 1.15, -4.4), Vector3(-486.0, 0.0, 3.5))
 		boom_pivot = gate_kit["boom_pivot"]
 		cmd_npc = gate_kit["cmd_npc"]
@@ -141,7 +136,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		rt_root.rotation.y = -PI * 0.45
 		group.add_child(rt_root)
 
-		# Concrete Helipad (South-East) matching Mi8Helicopter._parked_pos = (-482.5, 0.0, 21.5)
+		# Concrete helipad for the rollback procedural base
 		var helipad_base := _box(Vector3(14.8, 0.14, 14.8), mat_concrete, false)
 		helipad_base.position = Vector3(-482.5, 0.02, 21.5)
 		group.add_child(helipad_base)

@@ -101,7 +101,7 @@ func _ready() -> void:
 	_obj_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.24))
 	mv.add_child(_obj_lbl)
 	_ammo_lbl = Label.new()
-	_ammo_lbl.text = "30мм 2А72: 60/60"
+	_ammo_lbl.text = "30-мм пушка 2А72: 60/60"
 	_ammo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ammo_lbl.add_theme_font_size_override("font_size", 14)
 	mv.add_child(_ammo_lbl)
@@ -163,7 +163,7 @@ func _ready() -> void:
 	_btn_inf.pressed.connect(func(): disembark_pressed.emit())
 	tac_box.add_child(_btn_inf)
 
-	_btn_air = Button.new(); _btn_air.text = "МИ-8"; _btn_air.custom_minimum_size = Vector2(92, 48)
+	_btn_air = Button.new(); _btn_air.text = "МИ-24"; _btn_air.custom_minimum_size = Vector2(92, 48)
 	_btn_air.pressed.connect(func(): airstrike_pressed.emit())
 	tac_box.add_child(_btn_air)
 	_air_cd_bar = ProgressBar.new()
@@ -295,14 +295,15 @@ func update_hud(player: Node, zombie_sys: Node, infantry: Node, heli: Node, tigr
 		_stats_lbl.text = "СКР %d   ПЕХОТА %d/6   ЗОМБИ %d   УБИТО %d" % [spd_kmh, inf_n, z_n, k_n]
 		var cur_ammo := int(player.ammo)
 		var mx_ammo := int(player.max_ammo)
+		var weapon_name := String(player.spec.get("weapon_name", "30-мм пушка 2А72"))
 		if cur_ammo <= 0:
-			_ammo_lbl.text = "СНАРЯДЫ: 0/%d — ИЩИ ЗЕЛЁНЫЕ ЯЩИКИ!" % mx_ammo
+			_ammo_lbl.text = "%s: 0/%d — ИЩИ ЗЕЛЁНЫЕ ЯЩИКИ!" % [weapon_name, mx_ammo]
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.30, 0.24))
 		elif cur_ammo <= 10:
-			_ammo_lbl.text = "%s: СНАРЯДЫ %d/%d (МАЛО!)" % [String(player.spec.get("name", "БТР-80А")), cur_ammo, mx_ammo]
+			_ammo_lbl.text = "%s: %d/%d (МАЛО!)" % [weapon_name, cur_ammo, mx_ammo]
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.22))
 		else:
-			_ammo_lbl.text = "%s: СНАРЯДЫ %d/%d" % [String(player.spec.get("name", "БТР-80А")), cur_ammo, mx_ammo]
+			_ammo_lbl.text = "%s: %d/%d" % [weapon_name, cur_ammo, mx_ammo]
 			_ammo_lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 0.99))
 		var rep_cd := float(player.repair_cooldown)
 		_btn_repair.text = ("РЕМ %.0fс" % rep_cd) if rep_cd > 0.0 else "РЕМКОМПЛ."
@@ -312,7 +313,7 @@ func update_hud(player: Node, zombie_sys: Node, infantry: Node, heli: Node, tigr
 	if infantry != null:
 		_btn_inf.text = "НА БОРТ" if bool(infantry.disembarked) else "ВЫСАДИТЬ"
 	if heli != null:
-		_btn_air.text = "МИ-8 В БОЮ" if bool(heli.active) else "МИ-8"
+		_btn_air.text = "МИ-24 В БОЮ" if bool(heli.active) else "МИ-24"
 		if _air_cd_bar != null:
 			var air_cd := float(heli.cooldown) if ("cooldown" in heli) else 0.0
 			_air_cd_bar.value = clampf(air_cd, 0.0, 30.0)

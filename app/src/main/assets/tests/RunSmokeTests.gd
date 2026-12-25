@@ -17,6 +17,23 @@ class BlockingPhysics:
 	func resolve_obb(_center: Vector3, _yaw: float, _hw: float, _hl: float, _pp: Vector3 = Vector3.ZERO, _pr: float = 0.0) -> Dictionary:
 		return {"pos": Vector3(-395.0, 0.0, 0.0), "hit": true}
 
+class FakePlayer:
+	extends Node3D
+	var hull_yaw: float = -PI * 0.5
+	var turret_yaw: float = -PI * 0.5
+	var speed: float = 0.0
+
+class FakeTargetZombieSys:
+	extends Node
+	func find_nearest(pos: Vector3, _max_range: float) -> Dictionary:
+		return {"pos": pos + Vector3(6.0, 0.0, 0.0)}
+
+class FakeProjectileSys:
+	extends Node
+	var shots: Array[String] = []
+	func spawn(_origin: Vector3, _dir: Vector3, _speed: float, _dmg: float, _splash: float, kind: String) -> void:
+		shots.append(kind)
+
 func _initialize() -> void:
 	print("[SMOKE] Starting Last Tank Godot 4.8 headless verification...")
 	var theme := UiThemeHelper.get_theme()
@@ -247,6 +264,109 @@ func _initialize() -> void:
 		return
 	print("[SMOKE] Shadows/tracks/smoke regression OK: track_y=", track_y, " smoke_alive=", smoke_alive)
 	fx.free()
+
+	# --- Regression: 2A72 name, detailed Mi-24, living base, real infantry ---
+	var btr_spec := VehicleData.get_spec("btr80a")
+	if String(btr_spec.get("weapon_name", "")).find("2А72") < 0:
+		printerr("[SMOKE] FAIL: BTR-80A weapon is not named 2A72: ", btr_spec.get("weapon_name", ""))
+		quit(1)
+		return
+	var base_life: Node = inst.get_node_or_null("WorldRoot/BaseSoldierLife")
+	var heli: Node = inst.get_node_or_null("WorldRoot/Mi24Helicopter")
+	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
+		if base_life == null or int(base_life.get_actor_count()) < 12:
+			printerr("[SMOKE] FAIL: living base garrison missing/too small: ", base_life)
+			quit(1)
+			return
+		var static_mi24: Node3D = base_model.get_node_or_null("Mi24")
+		var static_soldier: Node3D = base_model.get_node_or_null("Soldier_Walk_Parade")
+		if static_mi24 == null or static_mi24.visible or static_soldier == null or static_soldier.visible:
+			printerr("[SMOKE] FAIL: static Mi-24/soldier not hidden behind animated clones")
+			quit(1)
+			return
+		var before_pos: Array[Vector3] = []
+		for actor in base_life._actors:
+			before_pos.append((actor["visual"] as Node3D).position)
+		for step in 240:
+			base_life.tick(0.1, Vector3(-506.0, 0.0, 1.0))
+		var moved := 0
+		for i in before_pos.size():
+			if (base_life._actors[i]["visual"] as Node3D).position.distance_to(before_pos[i]) > 0.5:
+				moved += 1
+		if moved < 6:
+			printerr("[SMOKE] FAIL: base soldiers barely move, moved=", moved)
+			quit(1)
+			return
+		print("[SMOKE] Living base OK: actors=", base_life.get_actor_count(), " moved=", moved, " tasks=", base_life.get_task_names())
+	if heli == null or heli.model_root == null or heli.model_root.get_child_count() < 3:
+		printerr("[SMOKE] FAIL: detailed Mi-24 model missing")
+		quit(1)
+		return
+	var fake_targets := FakeTargetZombieSys.new()
+	get_root().add_child(fake_targets)
+	var fake_proj := FakeProjectileSys.new()
+	get_root().add_child(fake_proj)
+	if not heli.call_airstrike(Vector3(-480.0, 0.0, 0.0)):
+		printerr("[SMOKE] FAIL: Mi-24 refused airstrike")
+		quit(1)
+		return
+	for step in 140:
+		heli.tick(0.1, fake_targets, fake_proj, null, null)
+	if heli.position.y < 10.0 or not fake_proj.shots.has("mi24_gun"):
+		printerr("[SMOKE] FAIL: Mi-24 did not fly/fire machine gun, pos=", heli.position, " shots=", fake_proj.shots)
+		quit(1)
+		return
+	print("[SMOKE] Mi-24 OK: pos=", heli.position, " gun_shots=", fake_proj.shots.size())
+
+	var squad := InfantrySquad.new()
+	get_root().add_child(squad)
+	squad.spawn_squad(Vector3(-506.0, 0.0, 1.0))
+	var fake_btr := FakePlayer.new()
+	fake_btr.position = Vector3(-506.0, 0.0, 1.0)
+	get_root().add_child(fake_btr)
+	if not squad.toggle_embark(fake_btr.position, fake_btr.hull_yaw):
+		printerr("[SMOKE] FAIL: infantry refused to disembark")
+		quit(1)
+		return
+	for step in 160:
+		squad.tick(0.05, float(step) * 0.05, fake_btr, null, null, phys, null, null)
+	var kneeling := 0
+	for s in squad.soldiers:
+		var visual := s["visual"] as SoldierVisual
+		if visual.current_pose == "kneel" and visual.has_rifle() and visual.rifle_mode == "aim":
+			kneeling += 1
+	if squad.deployment_state != "deployed" or kneeling != InfantrySquad.SQUAD_COUNT:
+		printerr("[SMOKE] FAIL: infantry not deployed kneeling, state=", squad.deployment_state, " kneeling=", kneeling)
+		quit(1)
+		return
+	fake_btr.speed = 6.0
+	var saw_run := false
+	for step in 80:
+		fake_btr.position += Vector3(6.0 * 0.05, 0.0, 0.0)
+		squad.tick(0.05, 8.0 + float(step) * 0.05, fake_btr, null, null, phys, null, null)
+		for s in squad.soldiers:
+			if String(s["pose_mode"]) == "run":
+				saw_run = true
+	if not saw_run:
+		printerr("[SMOKE] FAIL: infantry never ran to keep up with moving BTR")
+		quit(1)
+		return
+	fake_btr.speed = 0.0
+	for step in 160:
+		squad.tick(0.05, 12.0 + float(step) * 0.05, fake_btr, null, null, phys, null, null)
+	kneeling = 0
+	for s in squad.soldiers:
+		if (s["visual"] as SoldierVisual).current_pose == "kneel":
+			kneeling += 1
+	if kneeling != InfantrySquad.SQUAD_COUNT:
+		printerr("[SMOKE] FAIL: infantry did not kneel again after BTR stopped, kneeling=", kneeling)
+		quit(1)
+		return
+	print("[SMOKE] Infantry OK: detailed model, AK aim, run with BTR, kneel when stopped")
+	squad.free()
+	fake_btr.free()
+	fake_targets.free()
+	fake_proj.free()
 
 	print("[SMOKE] ALL CHECKS PASSED SUCCESSFULLY!")
 	quit(0)

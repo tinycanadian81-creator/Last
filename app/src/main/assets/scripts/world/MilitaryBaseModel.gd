@@ -26,7 +26,9 @@ const ROTATION_Y_DEG := 90.0
 const SPAWN_POS := Vector3(-506.0, 0.0, 1.0)
 const GATE_POS := Vector3(-475.9, 0.0, 0.0)
 const REPAIR_PAD_POS := Vector3(-493.9, 0.0, -24.7)
-const HELIPAD_POS := Vector3(-524.5, 0.0, -9.4)
+const HELIPAD_POS := Vector3(-530.45, 0.0, 6.75)
+const PARKED_HELI_POS := HELIPAD_POS
+const PARKED_HELI_YAW := -0.199
 
 # Nodes hidden in-game:
 # - ContactShadows: transparent baked blobs; the game has real directional
@@ -34,15 +36,49 @@ const HELIPAD_POS := Vector3(-524.5, 0.0, -9.4)
 # - Barrier_Arm: replaced by the animated boom pivot (MissionController
 #   rotates it open); the static arm would block the gate forever.
 # - TigrM_Gate / Soldier_Checkpoint_Stop (+AK): they stand in the middle of
-#   the gate driving corridor (world z ~= 0). The checkpoint building, guard
-#   booth, gate tower and checkpoint guard soldier stay.
+#   the gate driving corridor (world z ~= 0).
+# - Mi24 + rotors: cloned by Mi24Helicopter so the detailed model itself is
+#   the flyable support helicopter instead of a second procedural one.
+# - Soldier_* / AK74M_* / carried crate: cloned by SoldierVisual and driven
+#   by BaseSoldierLife / InfantrySquad, so the baked static figures do not
+#   double the animated ones.
 const HIDDEN_NODES: Array[String] = [
 	"ContactShadows",
 	"Barrier_Arm",
 	"TigrM_Gate",
 	"TigrM_Gate_Turret",
+	"Mi24",
+	"Mi24_Rotor",
+	"Mi24_TailRotor",
 	"Soldier_Checkpoint_Stop",
+	"Soldier_Checkpoint_Guard",
+	"Soldier_GuardBooth",
+	"Soldier_Ural_Repair",
+	"Soldier_Ural_Kneel",
+	"Soldier_BMP_Top",
+	"Soldier_BMP_Inspect",
+	"Soldier_Carry_Crate",
+	"Soldier_Walk_Parade",
+	"Soldier_HQ_Guard",
+	"Soldier_Mi24_Mechanic",
+	"Soldier_Fuel_Guard",
+	"Soldier_Hangar_Walk",
+	"Soldier_Barracks_Lean",
 	"AK74M_Checkpoint_Stop",
+	"AK74M_Checkpoint_Guard",
+	"AK74M_GuardBooth",
+	"AK74M_Ural_Repair",
+	"AK74M_Ural_Kneel",
+	"AK74M_BMP_Top",
+	"AK74M_BMP_Inspect",
+	"AK74M_Carry_Crate",
+	"AK74M_Walk_Parade",
+	"AK74M_HQ_Guard",
+	"AK74M_Mi24_Mechanic",
+	"AK74M_Fuel_Guard",
+	"AK74M_Hangar_Walk",
+	"AK74M_Barracks_Lean",
+	"MilitaryCrate_Carried",
 ]
 
 # Simple axis-aligned collision boxes in model-local coordinates:
@@ -77,8 +113,43 @@ const COLLISION_BOXES: Array = [
 	[-32.0, 17.0, 5.9, 2.9], # TigrM_HQ
 	[29.0, -2.0, 8.2, 3.0], # Truck_1 (Ural)
 	[2.0, -24.0, 8.2, 3.0], # Truck_2 (Ural)
-	[-35.0, -25.0, 12.0, 6.5], # Mi24 (shrunk from rotor disc)
+	# No Mi24 box: the detailed helicopter is dynamic and leaves this spot.
 ]
+
+
+static var _template_root: Node3D
+
+static func _get_template_root() -> Node3D:
+	if _template_root != null and is_instance_valid(_template_root):
+		return _template_root
+	var packed := load(MODEL_PATH) as PackedScene
+	if packed == null:
+		push_error("MilitaryBaseModel: failed to load template %s" % MODEL_PATH)
+		return null
+	_template_root = packed.instantiate() as Node3D
+	return _template_root
+
+## Duplicate one baked node (soldier pose, AK, Mi-24 part) from the reference
+## GLB. Meshes/materials stay shared with the base model, so clones are cheap;
+## the caller owns the returned node and must add it to the tree.
+static func duplicate_reference_node(node_name: String) -> Node3D:
+	var template := _get_template_root()
+	if template == null:
+		return null
+	var source := template.get_node_or_null(node_name) as Node3D
+	if source == null:
+		push_error("MilitaryBaseModel: reference node not found: %s" % node_name)
+		return null
+	var copy := source.duplicate() as Node3D
+	copy.visible = true
+	return copy
+
+static func reference_node_transform(node_name: String) -> Transform3D:
+	var template := _get_template_root()
+	if template == null:
+		return Transform3D.IDENTITY
+	var source := template.get_node_or_null(node_name) as Node3D
+	return source.transform if source != null else Transform3D.IDENTITY
 
 static func local_to_world(local_x: float, local_z: float) -> Vector2:
 	return Vector2(CENTER.x + MODEL_SCALE * local_z, CENTER.z - MODEL_SCALE * local_x)

@@ -6,6 +6,7 @@ class_name VehicleData
 
 @export var vehicle_id: String = "btr80a"
 @export var display_name: String = "БТР-80А"
+@export var weapon_name: String = "30-мм пушка 2А72"
 @export var mass_tons: float = 13.6
 @export var ram_power: float = 1.0
 @export var max_hp: float = 135.0
@@ -32,6 +33,7 @@ class_name VehicleData
 func to_spec_dict() -> Dictionary:
 	return {
 		"name": display_name,
+		"weapon_name": weapon_name,
 		"mass": mass_tons,
 		"ram_power": ram_power,
 		"max_hp": max_hp,
@@ -61,6 +63,7 @@ static func create_for(id: String) -> VehicleData:
 	if id == "abrams":
 		v.vehicle_id = "abrams"
 		v.display_name = "M1A2 Abrams"
+		v.weapon_name = "120-мм пушка M256"
 		v.mass_tons = 62.0
 		v.ram_power = 2.15
 		v.max_hp = 185.0
@@ -86,6 +89,7 @@ static func create_for(id: String) -> VehicleData:
 	elif id == "tigr":
 		v.vehicle_id = "tigr"
 		v.display_name = "ГАЗ «Тигр»"
+		v.weapon_name = "12,7-мм пулемёт «Корд»"
 		v.mass_tons = 7.6
 		v.ram_power = 0.78
 		v.max_hp = 105.0
@@ -111,6 +115,7 @@ static func create_for(id: String) -> VehicleData:
 	elif id == "ural":
 		v.vehicle_id = "ural"
 		v.display_name = "Урал-4320 «Броня»"
+		v.weapon_name = "30-мм пушка"
 		v.mass_tons = 22.0
 		v.ram_power = 1.75
 		v.max_hp = 170.0
@@ -136,6 +141,7 @@ static func create_for(id: String) -> VehicleData:
 	else:
 		v.vehicle_id = "btr80a"
 		v.display_name = "БТР-80А"
+		v.weapon_name = "30-мм пушка 2А72"
 		v.mass_tons = 13.6
 		v.ram_power = 1.0
 		v.max_hp = 135.0

@@ -1,0 +1,219 @@
+extends Node3D
+class_name SoldierVisual
+
+## Animated soldier built from the baked poses inside the reference-base GLB.
+##
+## The source model has no skeleton: each pose is a separate static mesh
+## (walk / guard / kneel / carry / inspect / repair / lean) with its own
+## AK-74M node. This visual clones those shared meshes once, switches the
+## visible pose, and adds procedural body motion (bob, sway, forward lean,
+## breathing, work bend, recoil) so the figure reads as walking, running,
+## kneeling or working at the game's camera distance. The rifle can stay
+## slung on the back (base duties), be held at low-ready (moving infantry)
+## or shouldered and aimed (kneeling / guarding infantry).
+
+const POSES := {
+	"walk": ["Soldier_Walk_Parade", "AK74M_Walk_Parade", 0.0],
+	"guard": ["Soldier_HQ_Guard", "AK74M_HQ_Guard", 0.0],
+	"kneel": ["Soldier_Ural_Kneel", "AK74M_Ural_Kneel", 0.18],
+	"carry": ["Soldier_Carry_Crate", "AK74M_Carry_Crate", 0.0],
+	"inspect": ["Soldier_BMP_Inspect", "AK74M_BMP_Inspect", 0.0],
+	"repair": ["Soldier_Ural_Repair", "AK74M_Ural_Repair", 0.0],
+	"lean": ["Soldier_Barracks_Lean", "AK74M_Barracks_Lean", 0.02],
+	"stop": ["Soldier_Checkpoint_Stop", "AK74M_Checkpoint_Stop", 0.0],
+}
+
+var current_pose: String = "walk"
+var rifle_mode: String = "ready" # slung | ready | aim
+
+var _body: Node3D
+var _rifle_holder: Node3D
+var _crate_holder: Node3D
+var _muzzle: Node3D
+var _pose_holders: Dictionary = {}
+var _rifle_nodes: Dictionary = {}
+var _slung_transforms: Dictionary = {}
+var _phase: float = 0.0
+var _idle_time: float = 0.0
+var _recoil: float = 0.0
+var _transition: float = 0.0
+
+func _init() -> void:
+	name = "SoldierVisual"
+	_body = Node3D.new()
+	_body.name = "Body"
+	# Baked soldier meshes face +Z; the game convention is forward = -Z.
+	_body.rotation.y = PI
+	add_child(_body)
+
+	_rifle_holder = Node3D.new()
+	_rifle_holder.name = "RifleHolder"
+	add_child(_rifle_holder)
+	_crate_holder = Node3D.new()
+	_crate_holder.name = "CrateHolder"
+	add_child(_crate_holder)
+	_muzzle = Node3D.new()
+	_muzzle.name = "Muzzle"
+	_muzzle.position = Vector3(0.17, 1.24, -0.94)
+	add_child(_muzzle)
+
+	for pose_name in POSES.keys():
+		var spec: Array = POSES[pose_name]
+		var soldier_name := String(spec[0])
+		var rifle_name := String(spec[1])
+		var y_offset := float(spec[2])
+
+		var holder := Node3D.new()
+		holder.name = "Pose_" + pose_name
+		_body.add_child(holder)
+		_pose_holders[pose_name] = holder
+
+		var soldier := MilitaryBaseModel.duplicate_reference_node(soldier_name)
+		if soldier != null:
+			soldier.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, y_offset, 0.0))
+			_configure_meshes(soldier)
+			holder.add_child(soldier)
+
+		var rifle := MilitaryBaseModel.duplicate_reference_node(rifle_name)
+		if rifle != null:
+			var soldier_xf := MilitaryBaseModel.reference_node_transform(soldier_name)
+			var rifle_xf := MilitaryBaseModel.reference_node_transform(rifle_name)
+			# Convert the baked slung transform into game axes (forward -Z).
+			var slung := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, y_offset, 0.0)) * (soldier_xf.affine_inverse() * rifle_xf)
+			_slung_transforms[pose_name] = slung
+			_configure_meshes(rifle)
+			_rifle_holder.add_child(rifle)
+			_rifle_nodes[pose_name] = rifle
+
+	# The carried crate belongs to the carry pose only.
+	var crate := MilitaryBaseModel.duplicate_reference_node("MilitaryCrate_Carried")
+	if crate != null:
+		var carry_xf := MilitaryBaseModel.reference_node_transform("Soldier_Carry_Crate")
+		var crate_xf := MilitaryBaseModel.reference_node_transform("MilitaryCrate_Carried")
+		crate.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * (carry_xf.affine_inverse() * crate_xf)
+		_configure_meshes(crate)
+		_crate_holder.add_child(crate)
+
+	set_pose("walk", true)
+	_update_rifle_transform()
+
+func _configure_meshes(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.visibility_range_end = 190.0
+		mi.visibility_range_end_margin = 16.0
+	for child in node.get_children():
+		_configure_meshes(child)
+
+func set_pose(pose_name: String, instant: bool = false) -> void:
+	if not POSES.has(pose_name):
+		pose_name = "walk"
+	if pose_name != current_pose and not instant:
+		_transition = 1.0
+	current_pose = pose_name
+	for key in _pose_holders.keys():
+		(_pose_holders[key] as Node3D).visible = String(key) == pose_name
+	for key in _rifle_nodes.keys():
+		(_rifle_nodes[key] as Node3D).visible = String(key) == pose_name
+	_crate_holder.visible = pose_name == "carry"
+	_update_rifle_transform()
+
+func set_rifle_mode(mode: String) -> void:
+	if mode in ["slung", "ready", "aim"]:
+		rifle_mode = mode
+		_update_rifle_transform()
+
+func _update_rifle_transform() -> void:
+	var rifle := _rifle_nodes.get(current_pose, null) as Node3D
+	if rifle == null:
+		return
+	# Hands are busy carrying / repairing / inspecting: rifle stays slung.
+	var effective := rifle_mode
+	if current_pose in ["carry", "repair", "inspect", "lean"]:
+		effective = "slung"
+	if effective == "slung":
+		var slung: Transform3D = _slung_transforms.get(current_pose, Transform3D.IDENTITY)
+		# Baked sling sits a little proud of the backpack on bent poses.
+		slung.origin.x *= 0.72
+		slung.origin.y -= 0.04
+		slung.origin.z -= 0.11
+		rifle.transform = slung
+		_muzzle.position = Vector3(0.0, 1.35, -0.25)
+	elif effective == "aim":
+		var kneeling := current_pose == "kneel"
+		var y := 1.02 if kneeling else 1.30
+		rifle.transform = Transform3D(
+			Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, 0.02),
+			Vector3(0.17, y, -0.36))
+		_muzzle.position = Vector3(0.17, y + 0.03, -0.94)
+	else: # low-ready while moving
+		var y := 1.04 if current_pose == "kneel" else 1.16
+		rifle.transform = Transform3D(
+			Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -0.16),
+			Vector3(0.17, y, -0.34))
+		_muzzle.position = Vector3(0.17, y + 0.08, -0.92)
+
+func play_recoil() -> void:
+	_recoil = 1.0
+
+func get_muzzle_global() -> Vector3:
+	return _muzzle.global_position
+
+func has_rifle() -> bool:
+	return _rifle_nodes.has(current_pose)
+
+## Procedural locomotion / idle motion. mode: walk | run | kneel | guard |
+## work | carry | idle. speed is the actual ground speed in m/s.
+func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -> void:
+	_idle_time += dt
+	_recoil = maxf(0.0, _recoil - dt * 7.0)
+	_transition = maxf(0.0, _transition - dt * 4.5)
+
+	var bob := 0.0
+	var pitch := 0.0
+	var roll := 0.0
+	var yaw_sway := 0.0
+	match mode:
+		"run":
+			_phase += dt * (7.0 + speed * 1.25)
+			var s := sin(_phase + phase_offset)
+			bob = absf(s) * 0.075
+			pitch = 0.17 + sin((_phase + phase_offset) * 2.0) * 0.025
+			roll = s * 0.055
+			yaw_sway = s * 0.05
+		"walk", "carry":
+			_phase += dt * (4.0 + speed * 1.55)
+			var s := sin(_phase + phase_offset)
+			bob = absf(s) * (0.032 if mode == "walk" else 0.024)
+			pitch = (0.045 if mode == "walk" else 0.075) + sin((_phase + phase_offset) * 2.0) * 0.012
+			roll = s * 0.034
+			yaw_sway = s * 0.032
+		"kneel":
+			bob = sin(_idle_time * 1.7 + phase_offset) * 0.006
+			pitch = 0.055 + _recoil * 0.045
+			yaw_sway = sin(_idle_time * 0.55 + phase_offset) * 0.018
+		"work":
+			bob = sin(_idle_time * 2.3 + phase_offset) * 0.012
+			# Repair pose is already bent over; inspect pose is upright.
+			pitch = (0.035 + sin(_idle_time * 2.3 + phase_offset) * 0.03) if current_pose == "repair" else (0.13 + sin(_idle_time * 2.3 + phase_offset) * 0.06)
+			roll = sin(_idle_time * 1.15 + phase_offset) * 0.025
+		"guard":
+			bob = sin(_idle_time * 1.5 + phase_offset) * 0.007
+			pitch = 0.018
+			yaw_sway = sin(_idle_time * 0.42 + phase_offset) * 0.055
+		_:
+			bob = sin(_idle_time * 1.5 + phase_offset) * 0.006
+			yaw_sway = sin(_idle_time * 0.5 + phase_offset) * 0.03
+
+	var squash := 1.0 - sin((1.0 - _transition) * PI) * 0.055 if _transition > 0.0 else 1.0
+	_body.position.y = bob
+	_body.scale = Vector3(1.0, squash, 1.0)
+	_body.rotation = Vector3(pitch, PI + yaw_sway, roll)
+	_rifle_holder.position = Vector3(0.0, bob, _recoil * 0.045)
+	# Body is yawed PI (model +Z -> game -Z), so pitch/roll signs flip for
+	# the rifle/crate holders that live in game axes.
+	_rifle_holder.rotation = Vector3(-pitch * 0.65, yaw_sway * 0.5, -roll * 0.65)
+	_crate_holder.position.y = bob
+	_crate_holder.rotation = Vector3(-pitch * 0.7, 0.0, -roll * 0.7)
+	_muzzle.position.y = (1.05 if current_pose == "kneel" else 1.27) + bob

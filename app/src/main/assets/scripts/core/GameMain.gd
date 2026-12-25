@@ -18,7 +18,8 @@ var _audio: GameAudio
 var _player: PlayerVehicle
 var _zombies: ZombieSystem
 var _infantry: InfantrySquad
-var _heli: Mi8Helicopter
+var _heli: Mi24Helicopter
+var _base_life: BaseSoldierLife
 var _tigr_sup: TigrSupportUnit
 var _cmd_tigr: TigrSupportUnit
 var _civ_group: CivilianRescueGroup
@@ -124,9 +125,14 @@ func _ready() -> void:
 	_infantry = InfantrySquad.new()
 	_world_root.add_child(_infantry)
 
-	_heli = Mi8Helicopter.new()
+	_heli = Mi24Helicopter.new()
 	_world_root.add_child(_heli)
-	_heli.set_parked_pos(base_data.get("helipad_pos", Vector3(-482.5, 0.0, 21.5)))
+	_heli.set_parked_pos(base_data.get("helipad_pos", MilitaryBaseModel.PARKED_HELI_POS))
+
+	_base_life = BaseSoldierLife.new()
+	_world_root.add_child(_base_life)
+	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
+		_base_life.setup()
 
 	_tigr_sup = TigrSupportUnit.new()
 	_tigr_sup.configure("gun_support")
@@ -279,12 +285,12 @@ func _setup_ui(world_data: Dictionary) -> void:
 			_hud.show_banner("Броня частично восстановлена ремкомплектом!")
 	)
 	_hud.disembark_pressed.connect(func():
-		var out := _infantry.toggle_embark(_player.position)
-		_hud.show_banner("Десант высажен в боевой порядок" if out else "Десант посажен в десантное отделение")
+		var out := _infantry.toggle_embark(_player.position, _player.hull_yaw)
+		_hud.show_banner("Десант высаживается в боевой порядок" if out else "Десант возвращается в десантное отделение")
 	)
 	_hud.airstrike_pressed.connect(func():
 		if _heli.call_airstrike(_player.position):
-			_hud.show_banner("Ми-8 вылетел в квадрат атаки!")
+			_hud.show_banner("Ми-24 вылетел в квадрат атаки!")
 	)
 	_hud.tigr_support_pressed.connect(func():
 		_tigr_sup.dispatch_reinforcement(Vector3(-465.0, 0.0, 0.0), _player.position + Vector3(-12.0, 0.0, 6.0))
@@ -700,6 +706,8 @@ func _process(delta: float) -> void:
 	_time += dt
 
 	if not _playing:
+		if _base_life != null:
+			_base_life.tick(dt, _player.position if _player != null else Vector3(99999.0, 0.0, 99999.0))
 		_cam.tick(dt, Vector3(-502.0, 0.0, 2.0) + Vector3(sin(_time * 0.35) * 4.0, 0.0, cos(_time * 0.35) * 2.5))
 		_weather.tick(dt, _cam.position)
 		_foliage.tick(_time)
@@ -728,6 +736,8 @@ func _process(delta: float) -> void:
 	_update_vehicle_blob_shadows()
 	_physics.tick(dt, _effects, _audio, _zombies)
 	_foliage.crush_trees_near(_player.position, _player.get_hull_radius() + 0.5, _effects)
+	if _base_life != null:
+		_base_life.tick(dt, _player.position)
 	_infantry.tick(dt, _time, _player, _zombies, _projectiles, _physics, _effects, _audio)
 	_tigr_sup.tick(dt, _player, _zombies, _projectiles, _physics, _effects, _audio)
 	_cmd_tigr.tick(dt, _player, _zombies, _projectiles, _physics, _effects, _audio)
