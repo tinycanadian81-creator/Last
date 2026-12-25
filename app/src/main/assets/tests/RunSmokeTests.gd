@@ -152,16 +152,18 @@ func _initialize() -> void:
 		printerr("[SMOKE] FAIL: Medeo mall has no collision")
 		quit(1)
 		return
-	# Seven bloody-clothed zombie appearances with walk/attack animation
-	if ZombieVisual.appearance_count() != 7:
-		printerr("[SMOKE] FAIL: expected 7 zombie appearances")
+	# Twelve pack zombie variants, rigged with Take 001 animation
+	if ZombieAnimation.appearance_count() != 12:
+		printerr("[SMOKE] FAIL: expected 12 pack zombie variants")
 		quit(1)
 		return
-	for app_i in 7:
-		var zv := ZombieVisual.new()
-		zv.setup(app_i)
-		zv.animate("walk", 1.3, float(app_i))
-		zv.animate("attack", 2.1, float(app_i))
+	for app_i in 12:
+		var zv := ZombieAnimation.make_pack_zombie(app_i)
+		var zap := ZombieAnimation.pack_animation_player(zv)
+		if zap == null or not zap.has_animation("Take 001"):
+			printerr("[SMOKE] FAIL: pack zombie ", app_i, " has no Take 001 animation")
+			quit(1)
+			return
 		zv.free()
 	# Abandoned cars: Lada + Toyota + Chinese brands present
 	for brand in ["Lada Vesta", "Toyota Camry", "Haval Jolion", "Chery Tiggo 7", "Geely Coolray"]:
@@ -186,7 +188,7 @@ func _initialize() -> void:
 		printerr("[SMOKE] FAIL: wind not alive: ", weather.wind_vector)
 		quit(1)
 		return
-	print("[SMOKE] Mashgorodok OK: Medeo solid, evac open, 7 zombie looks, car brands=", VehicleWreckSystem.brand_counts.size(), " weather=", weather.mode, " wind=", weather.wind_vector)
+	print("[SMOKE] Mashgorodok OK: Medeo solid, evac open, 12 pack zombie variants, car brands=", VehicleWreckSystem.brand_counts.size(), " weather=", weather.mode, " wind=", weather.wind_vector)
 
 	# Plant road must not dead-end into a hall; PO-2 fence + open gates.
 	for open_pt in [Vector2(-112.0, 0.0), Vector2(-100.0, 0.0), Vector2(-76.0, 30.0), Vector2(-94.0, 14.5), Vector2(-110.0, 14.5), Vector2(-100.0, 45.5)]:

@@ -104,8 +104,8 @@ func alloc_and_spawn(pos: Vector3, kind: String, zone: String) -> int:
 			z["detonated"] = false
 			z["kind"] = kind
 			z["zone"] = zone
-			z["appearance"] = randi() % 7
-			var tints := [Color(1.05, 0.92, 0.80), Color(0.95, 1.02, 1.05), Color(0.85, 0.95, 1.10), Color(1.0, 0.95, 0.88), Color(0.88, 1.05, 0.90), Color(1.02, 1.0, 1.05), Color(1.08, 0.85, 0.85)]
+			z["appearance"] = randi() % 12
+			var tints := [Color(0.92, 1.0, 0.95), Color(0.95, 0.92, 1.02), Color(0.88, 0.96, 0.90), Color(0.45, 0.55, 0.85), Color(0.30, 0.35, 0.45), Color(0.75, 0.70, 0.65), Color(1.02, 0.85, 0.90), Color(0.80, 0.72, 0.85), Color(0.65, 0.80, 1.05), Color(1.10, 0.75, 0.45), Color(0.45, 0.60, 0.45), Color(0.28, 0.32, 0.30)] # pack variant colours for far crowd
 			z["col"] = (arch["color"] as Color).lerp(tints[int(z["appearance"])], 0.55)
 			z["phase"] = randf() * TAU
 			z["ai_dir"] = Vector3.ZERO

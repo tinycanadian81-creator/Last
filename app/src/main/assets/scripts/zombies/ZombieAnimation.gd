@@ -7,7 +7,31 @@ class_name ZombieAnimation
 #   Tier 2: Frozen distant instances beyond 160m (handled by caller skipping tick updates)
 
 const CombatCls := preload("res://scripts/zombies/ZombieCombat.gd")
-const VisualCls := preload("res://scripts/zombies/ZombieVisual.gd")
+const PACK_FILES := [
+	"zombie_patient_male", "zombie_patient_female", "zombie_patient_robe",
+	"zombie_police_patrol", "zombie_police_riot", "zombie_civilian_winter",
+	"zombie_civilian_woman", "zombie_civilian_grandma", "zombie_civilian_teen",
+	"zombie_civilian_worker", "zombie_spetsnaz_assault", "zombie_spetsnaz_heavy",
+]
+static var _pack_scenes: Array = []
+static func appearance_count() -> int:
+	return PACK_FILES.size()
+static func _pack_scene(idx: int) -> PackedScene:
+	if _pack_scenes.is_empty():
+		for f in PACK_FILES:
+			_pack_scenes.append(load("res://models/zombies/%s.glb" % f))
+	return _pack_scenes[idx % PACK_FILES.size()]
+static func make_pack_zombie(idx: int) -> Node3D:
+	var holder := Node3D.new()
+	var inner: Node3D = _pack_scene(idx).instantiate()
+	inner.rotation.y = PI # pack models face +Z; game forward is -Z
+	holder.add_child(inner)
+	for mi in inner.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		(mi as MeshInstance3D).visibility_range_end = 130.0
+	return holder
+static func pack_animation_player(holder: Node3D) -> AnimationPlayer:
+	return holder.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 const MAX_POOL_SLOTS := 32
 const ENTER_DIST2 := 1296.0 # 36m
@@ -68,11 +92,10 @@ func init_pool(parent: Node3D, initial_limit: int) -> void:
 	_ghoul_pool.clear()
 	_slot_to_zidx.clear()
 	for i in MAX_POOL_SLOTS:
-		var g := VisualCls.new()
-		g.setup(i % VisualCls.appearance_count())
+		var g := make_pack_zombie(i % PACK_FILES.size())
 		g.visible = false
 		parent.add_child(g)
-		_ghoul_pool.append({"node": g, "ap": null, "cur_anim": "", "appearance": i % VisualCls.appearance_count()})
+		_ghoul_pool.append({"node": g, "ap": pack_animation_player(g), "cur_anim": "", "appearance": i % PACK_FILES.size(), "parent": parent})
 		_slot_to_zidx.append(-1)
 
 func set_pool_limit(limit: int) -> void:
@@ -121,9 +144,11 @@ func clear_boss(effects: Node = null) -> void:
 func ensure_boss_visual(parent: Node3D, pos: Vector3) -> void:
 	if _boss_mesh != null and is_instance_valid(_boss_mesh):
 		_boss_mesh.queue_free()
-	var g := VisualCls.new()
-	g.setup(6) # tracksuit brute, scaled up
-	g.scale = Vector3(2.35, 2.55, 2.35)
+	var g := make_pack_zombie(11) # spetsnaz heavy, scaled up as boss
+	g.scale = Vector3(2.2, 2.4, 2.2)
+	var bap := pack_animation_player(g)
+	if bap != null:
+		bap.play("Take 001")
 	g.position = Vector3(pos.x, 0.0, pos.z)
 	parent.add_child(g)
 	_boss_mesh = g
@@ -140,8 +165,11 @@ func update_boss(z: Dictionary, t: float, effects: Node) -> void:
 		var zp: Vector3 = z["pos"]
 		_boss_mesh.position = Vector3(zp.x, 0.0, zp.z)
 		_boss_mesh.rotation.y = float(z["yaw"])
-		if _boss_mesh is ZombieVisual:
-			(_boss_mesh as ZombieVisual).animate(String(z.get("anim_intent", "run")), t, float(z["phase"]))
+		var bap := pack_animation_player(_boss_mesh)
+		if bap != null:
+			if not bap.is_playing():
+				bap.play("Take 001")
+			bap.speed_scale = 1.7 if String(z.get("anim_intent", "run")) == "attack" else 1.25
 		if effects != null and effects.has_method("update_blob_shadow"):
 			effects.update_blob_shadow(BOSS_BLOB_SLOT, zp, float(z["yaw"]), 3.0, 3.4)
 
@@ -233,12 +261,27 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm
 			gn.scale = sc * (1.0 + 0.12 * (hit_f / 0.14))
 		else:
 			gn.scale = sc
-		var app_idx := int(z.get("appearance", 0)) % VisualCls.appearance_count()
+		var app_idx := int(z.get("appearance", 0)) % PACK_FILES.size()
 		if int(pool_item.get("appearance", -1)) != app_idx:
-			(gn as ZombieVisual).setup(app_idx)
+			var parent_node: Node = pool_item.get("parent", gn.get_parent())
+			var fresh := make_pack_zombie(app_idx)
+			fresh.position = gn.position
+			fresh.rotation.y = gn.rotation.y
+			fresh.scale = gn.scale
+			parent_node.add_child(fresh)
+			gn.queue_free()
+			gn = fresh
+			pool_item["node"] = fresh
+			pool_item["ap"] = pack_animation_player(fresh)
 			pool_item["appearance"] = app_idx
+			pool_item["cur_anim"] = ""
 		var want_anim := String(z.get("anim_intent", "walk"))
-		(gn as ZombieVisual).animate(want_anim, t, float(z["phase"]))
+		var ap: AnimationPlayer = pool_item.get("ap", null)
+		if ap != null and is_instance_valid(ap):
+			if not ap.is_playing() or String(pool_item.get("cur_anim", "")) == "":
+				ap.play("Take 001")
+				ap.seek(fmod(float(z["phase"]) * 1.37, 7.0), true)
+			ap.speed_scale = 2.0 if want_anim == "attack" else (1.55 if want_anim == "run" else (0.55 if want_anim == "idle" else 1.0))
 		pool_item["cur_anim"] = want_anim
 		mm.set_instance_transform(zi, _hide_xf)
 		if effects != null and effects.has_method("update_blob_shadow"):
