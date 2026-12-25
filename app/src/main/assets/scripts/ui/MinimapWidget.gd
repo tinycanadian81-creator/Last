@@ -4,7 +4,7 @@ class_name MinimapWidget
 # Compact tactical radar/minimap drawn procedurally with zero texture overhead.
 # Shows roads, base/village/city districts, allies, boss/horde, low-ammo crates, and objective.
 
-const MAP_MIN_X := -535.0
+const MAP_MIN_X := -545.0
 const MAP_MAX_X := 148.0
 const MAP_MIN_Z := -128.0
 const MAP_MAX_Z := 128.0
@@ -97,8 +97,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.95, 0.66, 0.22, 0.72), false, 2.0)
 
 	# District zones (Base, Village, Miass)
-	var base_a := _to_map(-526.0, -32.0, sz)
-	var base_b := _to_map(-476.0, 32.0, sz)
+	var base_a := _to_map(-542.0, -71.0, sz)
+	var base_b := _to_map(-476.0, 25.0, sz)
 	draw_rect(Rect2(base_a, base_b - base_a), Color(0.18, 0.30, 0.18, 0.45), true)
 
 	var vil_a := _to_map(-348.0, -40.0, sz)

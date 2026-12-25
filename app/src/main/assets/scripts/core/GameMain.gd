@@ -126,6 +126,7 @@ func _ready() -> void:
 
 	_heli = Mi8Helicopter.new()
 	_world_root.add_child(_heli)
+	_heli.set_parked_pos(base_data.get("helipad_pos", Vector3(-482.5, 0.0, 21.5)))
 
 	_tigr_sup = TigrSupportUnit.new()
 	_tigr_sup.configure("gun_support")
@@ -475,6 +476,9 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_mission.mission_completed.connect(func(mid: String):
 		_show_mission_result(mid, true)
 	)
+	_mission.mission_failed.connect(func(mid: String, reason: String):
+		_show_mission_result(mid, false, reason)
+	)
 
 	_world_data_cache = world_data
 	_sync_base_upgrade_visuals()
@@ -581,7 +585,7 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 	_playing = true
 	print("[DIAG][M2] begin_game stage=playing mission=%s zombies=%d rts_stats=%s" % [target_mid, int(_zombies.active_count), str(_rts_core.get_stats()) if _rts_core != null else "null"])
 
-func _show_mission_result(mission_id: String, victory: bool) -> void:
+func _show_mission_result(mission_id: String, victory: bool, failure_reason: String = "") -> void:
 	_playing = false
 	_want_fire = false
 	_hud.visible = false
@@ -599,7 +603,10 @@ func _show_mission_result(mission_id: String, victory: bool) -> void:
 	var fac_saved := 0
 	if _fac_group != null and is_instance_valid(_fac_group) and String(_fac_group.state) == "done":
 		fac_saved = int(_fac_group.get_boarded_count()) if _fac_group.has_method("get_boarded_count") else 4
-	var saved := (6 if String(_civ_group.state) == "done" else 0) + fac_saved
+	var civ_saved := 0
+	if _civ_group != null and is_instance_valid(_civ_group) and String(_civ_group.state) == "done":
+		civ_saved = int(_civ_group.get_boarded_count()) if _civ_group.has_method("get_boarded_count") else 6
+	var saved := civ_saved + fac_saved
 
 	var rank := "C"
 	var rc := 0
@@ -621,7 +628,7 @@ func _show_mission_result(mission_id: String, victory: bool) -> void:
 		_audio.play_purchase(false)
 
 	if _mission_result_ui != null:
-		_mission_result_ui.show_result(victory, "Миссия %d: %s" % [int(m["index"]), String(m["title"])], rank, elapsed, kills, rams, hp_pct, saved, rc, rs, rx, next_id)
+		_mission_result_ui.show_result(victory, "Миссия %d: %s" % [int(m["index"]), String(m["title"])], rank, elapsed, kills, rams, hp_pct, saved, rc, rs, rx, next_id, failure_reason)
 
 func _set_paused(p: bool) -> void:
 	_paused = p

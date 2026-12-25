@@ -27,10 +27,62 @@ func clear_all() -> void:
 	_prop_grid.clear()
 	_crate_grid.clear()
 
-func register_box(cx: float, cz: float, hw: float, hd: float) -> void:
+func register_box(cx: float, cz: float, hw: float, hd: float, height: float = 6.0) -> void:
 	var id := boxes.size()
-	boxes.append({"cx": cx, "cz": cz, "hw": hw, "hd": hd})
+	boxes.append({"cx": cx, "cz": cz, "hw": hw, "hd": hd, "height": height})
 	_box_grid.insert_aabb(id, cx, cz, hw, hd)
+
+# Segment vs static AABBs (base walls, buildings). Returns the nearest hit
+# as {"hit": true, "pos": Vector3, "t": float} or {"hit": false}. A box the
+# segment starts inside is skipped so a muzzle near a wall can still fire
+# outward; height is honoured so shells can arc over a fence.
+func hit_static_segment(p0: Vector3, p1: Vector3, hit_r: float = 0.0) -> Dictionary:
+	var seg := p1 - p0
+	var best_t := 2.0
+	var seg_ids: Array[int] = []
+	_box_grid.query_segment(p0, p1, hit_r + 0.5, seg_ids)
+	for bid in seg_ids:
+		var b: Dictionary = boxes[bid]
+		var min_x := float(b["cx"]) - float(b["hw"]) - hit_r
+		var max_x := float(b["cx"]) + float(b["hw"]) + hit_r
+		var min_z := float(b["cz"]) - float(b["hd"]) - hit_r
+		var max_z := float(b["cz"]) + float(b["hd"]) + hit_r
+		if p0.x >= min_x and p0.x <= max_x and p0.z >= min_z and p0.z <= max_z:
+			continue
+		var t_lo := 0.0
+		var t_hi := 1.0
+		var ok := true
+		# Slab test in XZ.
+		for axis in 2:
+			var o := p0.x if axis == 0 else p0.z
+			var d := seg.x if axis == 0 else seg.z
+			var mn := min_x if axis == 0 else min_z
+			var mx := max_x if axis == 0 else max_z
+			if absf(d) < 0.000001:
+				if o < mn or o > mx:
+					ok = false
+					break
+			else:
+				var ta := (mn - o) / d
+				var tb := (mx - o) / d
+				if ta > tb:
+					var tmp := ta
+					ta = tb
+					tb = tmp
+				t_lo = maxf(t_lo, ta)
+				t_hi = minf(t_hi, tb)
+				if t_lo > t_hi:
+					ok = false
+					break
+		if not ok or t_lo > 1.0 or t_lo >= best_t:
+			continue
+		var hit_y := p0.y + seg.y * t_lo
+		if hit_y > float(b.get("height", 6.0)):
+			continue
+		best_t = t_lo
+	if best_t > 1.0:
+		return {"hit": false}
+	return {"hit": true, "pos": p0 + seg * best_t, "t": best_t}
 
 func register_prop_circle(x: float, z: float, r: float) -> void:
 	var id := props.size()

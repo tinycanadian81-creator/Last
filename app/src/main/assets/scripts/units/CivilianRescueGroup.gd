@@ -3,13 +3,28 @@ class_name CivilianRescueGroup
 
 signal evacuated()
 
-var state: String = "waiting" # waiting | truck_arriving | boarding | departing | done
+# Stuck/timeout guards mirror FactoryRescueGroup: the Ural must never
+# soft-lock village_evac by wedging on a wreck or the player forever.
+const STUCK_PROGRESS_DIST := 0.75
+const STUCK_TIMEOUT_SEC := 2.5
+const REVERSE_DURATION_SEC := 0.85
+const MAX_STUCK_RETRIES := 4
+const MAX_TRANSIT_SEC := 75.0
+
+var state: String = "waiting" # waiting | truck_arriving | boarding | departing | done | failed
+var boarded_count: int = 0
 var truck_refs: Dictionary = {}
 var truck_node: Node3D
 var truck_yaw: float = 0.0
 var civilians: Array[Dictionary] = []
 var evac_point: Vector3 = Vector3(-272.0, 0.0, -12.5)
 var _timer: float = 0.0
+var _transit_timer: float = 0.0
+var _stuck_anchor: Vector3 = Vector3.ZERO
+var _stuck_timer: float = 0.0
+var _stuck_retries: int = 0
+var _reverse_timer: float = 0.0
+var _avoid_side: float = 1.0
 
 func setup(p_evac_point: Vector3) -> void:
 	clear_group()
@@ -53,20 +68,58 @@ func clear_group() -> void:
 		ch.queue_free()
 	civilians.clear()
 	truck_node = null
+	boarded_count = 0
+	_timer = 0.0
+	_transit_timer = 0.0
+	_stuck_timer = 0.0
+	_stuck_retries = 0
+	_reverse_timer = 0.0
+
+func get_boarded_count() -> int:
+	return boarded_count
+
+func get_total_civilians() -> int:
+	return civilians.size()
 
 func call_ural_evac() -> void:
 	if state != "waiting":
 		return
 	if truck_node == null or not is_instance_valid(truck_node):
 		push_error("[DIAG][M2] CivilianRescueGroup.call_ural_evac: truck_node invalid (state=%s)" % state)
+		state = "failed"
 		return
 	truck_node.position = Vector3(-395.0, 0.0, 0.0)
 	truck_node.visible = true
 	state = "truck_arriving"
 	_timer = 0.0
+	_transit_timer = 0.0
+	_stuck_anchor = truck_node.position
+	_stuck_timer = 0.0
+	_stuck_retries = 0
+	_reverse_timer = 0.0
 	print("[DIAG][M2] CivilianRescueGroup.call_ural_evac started pos=%s" % str(truck_node.position))
 
 func tick(dt: float, t: float, player: Node, world_physics: Node) -> void:
+	if state == "done" or state == "failed":
+		return
+	if state == "truck_arriving" or state == "departing":
+		if truck_node == null or not is_instance_valid(truck_node):
+			push_error("[DIAG][M2] CivilianRescueGroup.tick: truck_node lost in state=%s" % state)
+			state = "failed"
+			return
+		_transit_timer += dt
+		if _transit_timer > MAX_TRANSIT_SEC:
+			push_error("[DIAG][M2] Ural transit timeout state=%s pos=%s" % [state, str(truck_node.position)])
+			# If people are already aboard and the truck is most of the way
+			# out, count the evacuation; otherwise fail the mission cleanly
+			# instead of waiting forever.
+			if state == "departing" and boarded_count > 0:
+				truck_node.visible = false
+				state = "done"
+				evacuated.emit()
+			else:
+				state = "failed"
+			return
 	if state == "waiting":
 		for c in civilians:
 			var n: Node3D = c["node"]
@@ -96,16 +149,26 @@ func tick(dt: float, t: float, player: Node, world_physics: Node) -> void:
 			var dist := d.length()
 			if dist < 1.8:
 				c["boarded"] = true
+				boarded_count += 1
 				n.visible = false
 			else:
 				n.position += (d / dist) * minf(dist, 4.2 * dt)
 				n.position.y = absf(sin(t * 9.0 + float(c["phase"]))) * 0.06
 				n.rotation.y = atan2(-d.x, -d.z)
 		if all_in or _timer > 7.5:
+			if boarded_count <= 0:
+				push_error("[DIAG][M2] Boarding finished with 0/%d civilians aboard" % civilians.size())
+				state = "failed"
+				return
 			var tg: Node3D = truck_refs.get("tailgate", null)
 			if tg != null:
 				tg.rotation_degrees.x = 0.0
 			state = "departing"
+			_transit_timer = 0.0
+			_stuck_anchor = truck_node.position
+			_stuck_timer = 0.0
+			_stuck_retries = 0
+			_reverse_timer = 0.0
 	elif state == "departing":
 		var wp := Vector3(-435.0, 0.0, 0.0) if absf(truck_node.position.z) < 2.2 else Vector3(truck_node.position.x - 12.0, 0.0, 0.0)
 		if _move_truck_toward(wp, dt, 14.5, player, world_physics):
@@ -120,6 +183,40 @@ func _move_truck_toward(goal: Vector3, dt: float, spd: float, player: Node, worl
 	var dist := d.length()
 	if dist < 2.2:
 		return true
+	# Anti-stuck: bounded reverse-and-steer recovery, then fail cleanly.
+	if truck_node.position.distance_to(_stuck_anchor) > STUCK_PROGRESS_DIST:
+		_stuck_anchor = truck_node.position
+		_stuck_timer = 0.0
+		_stuck_retries = 0
+	else:
+		_stuck_timer += dt
+	if _stuck_timer >= STUCK_TIMEOUT_SEC and _reverse_timer <= 0.0:
+		_stuck_retries += 1
+		_avoid_side = -_avoid_side
+		_stuck_timer = 0.0
+		_stuck_anchor = truck_node.position
+		push_warning("[DIAG][M2] Ural stuck retry=%d/%d state=%s pos=%s" % [_stuck_retries, MAX_STUCK_RETRIES, state, str(truck_node.position)])
+		if _stuck_retries > MAX_STUCK_RETRIES:
+			if state == "departing" and boarded_count > 0:
+				truck_node.visible = false
+				state = "done"
+				evacuated.emit()
+			else:
+				state = "failed"
+			return true
+		_reverse_timer = REVERSE_DURATION_SEC
+	if _reverse_timer > 0.0:
+		_reverse_timer = maxf(0.0, _reverse_timer - dt)
+		truck_yaw = wrapf(truck_yaw + _avoid_side * 1.9 * dt, -PI, PI)
+		var rev_fwd := Vector3(-sin(truck_yaw), 0.0, -cos(truck_yaw))
+		var rev_p := truck_node.position + rev_fwd * (-(spd * 0.45 * dt))
+		if world_physics != null and world_physics.has_method("resolve_obb"):
+			var pp2: Vector3 = player.position if player != null else Vector3(9999, 0, 9999)
+			var pr2 := float(player.get_hull_radius()) if (player != null and player.has_method("get_hull_radius")) else 0.0
+			rev_p = (world_physics.resolve_obb(rev_p, truck_yaw, 1.35, 3.4, pp2, pr2) as Dictionary)["pos"]
+		truck_node.position = rev_p
+		truck_node.rotation.y = truck_yaw
+		return false
 	var want_yaw := atan2(-d.x, -d.z)
 	var diff := wrapf(want_yaw - truck_yaw, -PI, PI)
 	truck_yaw = wrapf(truck_yaw + clampf(diff, -2.2 * dt, 2.2 * dt), -PI, PI)

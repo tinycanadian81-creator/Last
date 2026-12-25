@@ -165,6 +165,13 @@ func _build_model() -> void:
 		tb.rotation.x = ang
 		_tail_rotor.add_child(tb)
 
+func set_parked_pos(pos: Vector3) -> void:
+	# Start location moved with the reference base model; the old helipad
+	# spot is inside the new checkpoint building.
+	_parked_pos = pos
+	if _phase == "parked" and not active:
+		position = pos
+
 func call_airstrike(target: Vector3) -> bool:
 	if active:
 		return false

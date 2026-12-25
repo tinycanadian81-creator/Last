@@ -65,11 +65,19 @@ func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: No
 
 		var hit := false
 		var hit_pos := next_pos
+		var static_hit: Dictionary = {}
+		if world_physics != null and world_physics.has_method("hit_static_segment"):
+			static_hit = world_physics.hit_static_segment(prev_pos, next_pos, 0.35 if String(p["kind"]).begins_with("shell") else 0.12)
 		if next_pos.y <= 0.15:
 			hit = true
 			hit_pos.y = 0.2
 		elif voxel_sys != null and voxel_sys.hit_test_point(next_pos):
 			hit = true
+		elif bool(static_hit.get("hit", false)):
+			# Static walls/buildings (incl. the reference base perimeter):
+			# projectiles no longer fly through them to hit zombies behind.
+			hit = true
+			hit_pos = static_hit["pos"]
 		elif world_physics != null and world_physics.has_method("hit_destructible_segment") and world_physics.hit_destructible_segment(prev_pos, next_pos, 0.85 if String(p["kind"]).begins_with("shell") else 0.55, float(p["dmg"]), effects, audio, zombie_sys):
 			hit = true
 		elif zombie_sys != null:
