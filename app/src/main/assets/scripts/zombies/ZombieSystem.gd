@@ -59,7 +59,11 @@ func _ready() -> void:
 	_mmi = MultiMeshInstance3D.new()
 	_mmi.multimesh = mm
 	_mmi.material_override = mat
-	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Tier-1 silhouettes are ~44 tris; one MultiMesh draw into the shadow
+	# map gives the horde real directional shadows instead of floating
+	# figures with only a blob under the tier-0 models.
+	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_mmi.custom_aabb = AABB(Vector3(-650.0, -5.0, -250.0), Vector3(1300.0, 20.0, 500.0))
 	add_child(_mmi)
 
 	_anim.init_pool(self, ANIM_POOL_SIZE)

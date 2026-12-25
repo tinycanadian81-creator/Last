@@ -38,7 +38,7 @@ static func get_config(preset: String) -> Dictionary:
 			return {
 				"id": "high",
 				"shadows": true,
-				"shadow_dist": 175.0,
+				"shadow_dist": 120.0,
 				"wet_roads": true,
 				"render_scale": 1.0,
 				"fog_mult": 1.05,
@@ -51,7 +51,7 @@ static func get_config(preset: String) -> Dictionary:
 			return {
 				"id": "medium",
 				"shadows": true,
-				"shadow_dist": 135.0,
+				"shadow_dist": 95.0,
 				"wet_roads": true,
 				"render_scale": 1.0,
 				"fog_mult": 1.0,
@@ -68,6 +68,7 @@ static func apply(preset: String, viewport: Viewport, sun: DirectionalLight3D, w
 	if sun != null:
 		sun.shadow_enabled = bool(cfg["shadows"])
 		sun.directional_shadow_max_distance = float(cfg["shadow_dist"])
+		sun.shadow_blur = 2.0 if preset == "high" else 1.6
 	if weather != null and weather.has_method("set_wet_roads_enabled"):
 		weather.set_wet_roads_enabled(bool(cfg["wet_roads"]))
 	if foliage != null and foliage.has_method("set_wind_strength"):

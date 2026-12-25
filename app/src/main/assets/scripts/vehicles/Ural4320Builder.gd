@@ -106,11 +106,17 @@ static func build() -> Dictionary:
 			spin.add_child(tmi)
 			wheels.append(spin)
 
+	var exhaust := Node3D.new()
+	exhaust.name = "Exhaust"
+	exhaust.position = Vector3(-0.95, 0.62, 2.9)
+	body_pivot.add_child(exhaust)
+
 	return {
 		"root": root,
 		"body_pivot": body_pivot,
 		"tailgate": tailgate,
 		"wheels": wheels,
+		"exhaust": exhaust,
 	}
 
 static func _box(sz: Vector3, mat: Material) -> MeshInstance3D:

@@ -82,6 +82,10 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_stencil_plate("★ 04", Color(0.27, 0.32, 0.23), Color(0.86, 0.22, 0.18))
 		"blood_splatter":
 			tex = _make_blood_splatter()
+		"blob_shadow":
+			tex = _make_blob_shadow()
+		"track_mark":
+			tex = _make_track_mark()
 		_:
 			tex = _make_noise_solid(Color(0.5, 0.5, 0.5), 64)
 	if tex != null:
@@ -601,6 +605,51 @@ static func _make_blood_splatter() -> ImageTexture:
 			data[idx + 3] = int(alpha * 255.0)
 			idx += 4
 	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGBA8, data))
+
+static func _make_blob_shadow() -> ImageTexture:
+	# Soft radial falloff so contact shadows read as an ellipse, not a
+	# hard-edged square plane (the previous untextured blob quad).
+	var s := 128
+	var data := PackedByteArray()
+	data.resize(s * s * 4)
+	var idx := 0
+	for y in s:
+		var dy := (float(y) / float(s - 1) - 0.5) * 2.0
+		for x in s:
+			var dx := (float(x) / float(s - 1) - 0.5) * 2.0
+			var d := sqrt(dx * dx + dy * dy)
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			a = a * a * (3.0 - 2.0 * a)
+			data[idx] = 8
+			data[idx + 1] = 10
+			data[idx + 2] = 14
+			data[idx + 3] = int(a * 255.0)
+			idx += 4
+	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGBA8, data))
+
+static func _make_track_mark() -> ImageTexture:
+	# One tyre-print segment: tread lugs with feathered edges on every side,
+	# so overlapping segments blend instead of showing hard box edges.
+	var w := 64
+	var h := 96
+	var data := PackedByteArray()
+	data.resize(w * h * 4)
+	var idx := 0
+	for y in h:
+		var v := float(y) / float(h - 1)
+		var edge_y := clampf(minf(v, 1.0 - v) * 5.0, 0.0, 1.0)
+		for x in w:
+			var u := float(x) / float(w - 1)
+			var edge_x := clampf(minf(u, 1.0 - u) * 4.0, 0.0, 1.0)
+			var lug := 1.0 if ((x + y) % 14 < 7) else 0.45
+			var centre := 0.55 if (u > 0.42 and u < 0.58) else 1.0
+			var a := edge_x * edge_y * lug * centre
+			data[idx] = 18
+			data[idx + 1] = 17
+			data[idx + 2] = 15
+			data[idx + 3] = int(clampf(a, 0.0, 1.0) * 255.0)
+			idx += 4
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
 
 static func _make_clock_dial() -> ImageTexture:
 	var s := 96

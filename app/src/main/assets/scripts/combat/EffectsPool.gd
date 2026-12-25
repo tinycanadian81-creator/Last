@@ -68,11 +68,19 @@ func _ready() -> void:
 	deb_bm.size = Vector3(0.42, 0.42, 0.42)
 	_debris_mmi = _create_pool(deb_bm, MAX_DEBRIS, false, true)
 
-	var track_qm := BoxMesh.new()
-	track_qm.size = Vector3(0.45, 0.02, 0.55)
+	# Flat textured prints, not thin boxes: the old 2 cm alpha boxes sat at
+	# y=0.04, intersecting road/apron slabs (tops ~0.03-0.05) and each other,
+	# which read as flicker. A plane 9 cm up with depth-write off and a
+	# render priority draws stably above ground decals at this camera angle.
+	var track_qm := PlaneMesh.new()
+	track_qm.size = Vector2(0.46, 0.58)
 	var track_mat := StandardMaterial3D.new()
-	track_mat.albedo_color = Color(0.08, 0.08, 0.08, 0.42)
+	track_mat.albedo_texture = ProceduralTextures.get_texture("track_mark")
+	track_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.62)
 	track_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	track_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	track_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	track_mat.render_priority = 1
 	_track_mmi = _create_pool(track_qm, MAX_TRACKS, false, false, track_mat)
 
 	var blood_qm := PlaneMesh.new()
@@ -88,10 +96,12 @@ func _ready() -> void:
 	var blob_qm := PlaneMesh.new()
 	blob_qm.size = Vector2(1.0, 1.0)
 	var blob_mat := StandardMaterial3D.new()
-	blob_mat.albedo_color = Color(0.02, 0.02, 0.03, 0.40)
+	blob_mat.albedo_texture = ProceduralTextures.get_texture("blob_shadow")
+	blob_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.38)
 	blob_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	blob_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	blob_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blob_mat.render_priority = 2
 	_blob_mmi = _create_pool(blob_qm, MAX_BLOBS, false, false, blob_mat)
 
 	# Batched MultiMesh animated fire billboards (replaces 56 separate Sprite3D draw calls).
@@ -156,6 +166,10 @@ func _create_pool(mesh: Mesh, count: int, emissive: bool, vertex_col: bool, cust
 
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	# Instances live all over the map while the pool node sits at the
+	# origin; without an explicit AABB the whole pool can be frustum-culled
+	# when the camera is far from (0,0,0) — e.g. at the base, x=-506.
+	mmi.custom_aabb = AABB(Vector3(-650.0, -5.0, -250.0), Vector3(1300.0, 60.0, 500.0))
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
@@ -182,7 +196,7 @@ func trigger_flash(pos: Vector3, energy: float = 3.2, radius: float = 18.0, col:
 func update_blob_shadow(slot: int, pos: Vector3, yaw: float, width: float, length: float) -> void:
 	if _blob_mmi == null or slot < 0 or slot >= MAX_BLOBS:
 		return
-	var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(width, 1.0, length)), Vector3(pos.x, 0.055, pos.z))
+	var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(width, 1.0, length)), Vector3(pos.x, 0.085, pos.z))
 	_blob_mmi.multimesh.set_instance_transform(slot, xf)
 
 func clear_blob_shadow(slot: int) -> void:
@@ -198,10 +212,10 @@ func add_ambient_fire(pos: Vector3, fire_scale: float = 1.0) -> void:
 func add_smokestack(pos: Vector3) -> void:
 	_smokestacks.append({"pos": pos, "emit": randf() * 0.25})
 
-func spawn_smoke(pos: Vector3, vel: Vector3, col: Color = Color(0.32, 0.33, 0.35), sz: float = 0.65, ttl: float = 0.95) -> void:
+func spawn_smoke(pos: Vector3, vel: Vector3, col: Color = Color(0.32, 0.33, 0.35), sz: float = 0.65, ttl: float = 0.95, alpha_scale: float = 1.0) -> void:
 	var idx := _smoke_cursor
 	_smoke_cursor = (_smoke_cursor + 1) % MAX_SMOKE
-	_smokes[idx] = {"pos": pos, "vel": vel, "col": col, "size": sz * _particle_scale, "life": ttl, "max_life": ttl}
+	_smokes[idx] = {"pos": pos, "vel": vel, "col": col, "size": sz * _particle_scale, "life": ttl, "max_life": ttl, "alpha": clampf(alpha_scale, 0.1, 2.0)}
 
 func spawn_muzzle_flash(pos: Vector3, dir: Vector3, sz: float = 1.0) -> void:
 	var cnt := maxi(2, int(round(5.0 * _particle_scale)))
@@ -242,7 +256,7 @@ func spawn_debris(pos: Vector3, col: Color, count: int = 5) -> void:
 		_debris[idx] = {"pos": pos, "vel": vel, "col": col, "size": randf_range(0.22, 0.46), "life": 1.25}
 
 func spawn_tire_track(pos: Vector3, yaw: float) -> void:
-	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, 0.04, pos.z))
+	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, 0.09, pos.z))
 	_track_mmi.multimesh.set_instance_transform(_tracks_ring, xf)
 	_tracks_ring = (_tracks_ring + 1) % MAX_TRACKS
 
@@ -334,9 +348,9 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 		var p: Vector3 = s["pos"] + (s["vel"] as Vector3) * dt
 		s["pos"] = p
 		var age_t := 1.0 - (life / float(s["max_life"]))
-		var sc := float(s["size"]) * (0.65 + age_t * 1.55)
+		var sc := float(s["size"]) * (0.90 + age_t * 1.10)
 		var base_col: Color = s["col"]
-		var alpha := clampf((1.0 - age_t) * 0.42, 0.0, 0.42)
+		var alpha := clampf((1.0 - age_t) * 0.42 * float(s.get("alpha", 1.0)), 0.0, 0.72)
 		smm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), p))
 		smm.set_instance_color(i, Color(base_col.r, base_col.g, base_col.b, alpha))
 

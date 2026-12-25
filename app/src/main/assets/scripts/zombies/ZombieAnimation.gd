@@ -179,7 +179,7 @@ func update_boss(z: Dictionary, t: float, effects: Node) -> void:
 		_boss_mesh.position = Vector3(zp.x, 0.0, zp.z)
 		_boss_mesh.rotation.y = float(z["yaw"])
 		if effects != null and effects.has_method("update_blob_shadow"):
-			effects.update_blob_shadow(BOSS_BLOB_SLOT, zp, float(z["yaw"]), 3.6, 3.6)
+			effects.update_blob_shadow(BOSS_BLOB_SLOT, zp, float(z["yaw"]), 3.0, 3.4)
 
 func update_multimesh_instance(mm: MultiMesh, idx: int, z: Dictionary, t: float) -> void:
 	var kind := String(z["kind"])
@@ -285,5 +285,5 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm
 				pool_item["cur_anim"] = want_anim
 		mm.set_instance_transform(zi, _hide_xf)
 		if effects != null and effects.has_method("update_blob_shadow"):
-			var bsz := float(z["r"]) * 2.25
+			var bsz := float(z["r"]) * 2.0
 			effects.update_blob_shadow(BLOB_SLOT_START + s, zpos, float(z["yaw"]), bsz, bsz)

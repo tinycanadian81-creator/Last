@@ -219,9 +219,17 @@ func _setup_lighting_and_env() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.rotation_degrees = Vector3(-46.0, 36.0, 0.0)
 	_sun.shadow_enabled = true
-	_sun.shadow_bias = 0.03
-	_sun.shadow_normal_bias = 1.2
-	_sun.directional_shadow_max_distance = 135.0
+	# Shadow texel budget: mobile map is 2048 (project.godot) over a 95 m
+	# medium-preset range instead of 1024 over 135 m — roughly 2.8x denser
+	# texels where the camera actually looks (zoom 20-54 m), which removes
+	# the blocky zombie/vehicle shadow edges without a bigger map.
+	_sun.shadow_bias = 0.06
+	_sun.shadow_normal_bias = 0.6
+	_sun.shadow_blur = 1.6
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun.directional_shadow_split_1 = 0.14
+	_sun.directional_shadow_blend_splits = true
+	_sun.directional_shadow_max_distance = 95.0
 	_sun.light_energy = 1.05
 	_sun.light_color = Color(1.0, 0.94, 0.84)
 	add_child(_sun)
@@ -800,12 +808,12 @@ func _update_vehicle_blob_shadows() -> void:
 		return
 	var tw := float(_player.spec.get("track_width", 1.25))
 	var plen := 8.2 if _player.vehicle_id == "abrams" else 7.6
-	_effects.update_blob_shadow(0, _player.position, _player.hull_yaw, tw * 2.55, plen)
+	_effects.update_blob_shadow(0, _player.position, _player.hull_yaw, tw * 2.30, plen * 0.92)
 	if _tigr_sup != null and _tigr_sup.visible and _tigr_sup.state != "hidden":
-		_effects.update_blob_shadow(1, _tigr_sup.position, _tigr_sup.yaw, 2.7, 5.6)
+		_effects.update_blob_shadow(1, _tigr_sup.position, _tigr_sup.yaw, 2.4, 5.0)
 	else:
 		_effects.clear_blob_shadow(1)
 	if _cmd_tigr != null and _cmd_tigr.visible and _cmd_tigr.state != "hidden":
-		_effects.update_blob_shadow(2, _cmd_tigr.position, _cmd_tigr.yaw, 2.7, 5.6)
+		_effects.update_blob_shadow(2, _cmd_tigr.position, _cmd_tigr.yaw, 2.4, 5.0)
 	else:
 		_effects.clear_blob_shadow(2)

@@ -379,21 +379,35 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 
 	_update_turret_transform()
 
+	# Engine exhaust smoke, driven by engine load. The old puffs (0.38 m,
+	# 0.48 s life, alpha capped at 0.42 in the pool) were effectively
+	# invisible from the 34 m gameplay camera. Load combines throttle,
+	# acceleration and speed, so idle wisps stay faint while pulling away
+	# or ramming throws a darker, denser plume. Rate is capped by the
+	# timer: at most ~2 puffs per 0.055 s, ~35 alive in the shared pool.
 	exhaust_timer -= dt
 	if exhaust_timer <= 0.0:
-		var moving := absf(speed) > 1.2 or absf(throttle) > 0.1
-		exhaust_timer = 0.12 if moving else 0.28
+		var load := clampf(absf(throttle) * 0.62 + clampf(absf(long_acc) / 6.0, 0.0, 0.5) + clampf(absf(speed) / float(spec.get("max_fwd", 14.0)), 0.0, 1.0) * 0.28, 0.0, 1.0)
+		exhaust_timer = lerpf(0.20, 0.055, load)
 		if effects != null and effects.has_method("spawn_smoke"):
 			var ex_list: Array = model_refs.get("exhausts", [])
 			if ex_list.is_empty() and model_refs.has("exhaust") and model_refs["exhaust"] != null:
 				ex_list = [model_refs["exhaust"]]
+			var puff_size := lerpf(0.75, 1.75, load)
+			var puff_ttl := lerpf(0.65, 1.15, load)
+			var puff_col := Color(0.42, 0.43, 0.45).lerp(Color(0.12, 0.12, 0.13), load)
+			if ex_list.is_empty():
+				# Fallback model without exhaust markers: rear hull point.
+				var rear := position - fwd * 3.4 + Vector3(0.0, 1.1, 0.0)
+				effects.spawn_smoke(rear, -fwd * (2.0 + load * 3.0) + Vector3(0.0, 1.5 + load, 0.0), puff_col, puff_size, puff_ttl, lerpf(0.9, 2.0, load))
 			for ex in ex_list:
 				var ex_pos := (ex as Node3D).global_position
-				var back_vel := -fwd * (2.2 + absf(speed) * 0.25) + Vector3(0.0, 1.6, 0.0)
-				effects.spawn_smoke(ex_pos - fwd * 0.25, back_vel, Color(0.28, 0.29, 0.31) if moving else Color(0.36, 0.38, 0.40), 0.38 if moving else 0.24, 0.48)
+				var jitter := Vector3(randf_range(-0.06, 0.06), randf_range(0.0, 0.08), randf_range(-0.06, 0.06))
+				var back_vel := -fwd * (2.0 + load * 3.2 + absf(speed) * 0.18) + Vector3(0.0, 1.5 + load * 1.1, 0.0)
+				effects.spawn_smoke(ex_pos - fwd * 0.2 + jitter, back_vel, puff_col, puff_size, puff_ttl, lerpf(0.9, 2.0, load))
 
 	trail_accum += absf(speed) * dt
-	if trail_accum >= 0.42 and effects != null and effects.has_method("spawn_tire_track"):
+	if trail_accum >= 0.48 and effects != null and effects.has_method("spawn_tire_track"):
 		trail_accum = 0.0
 		var r_dir := Vector3(cos(hull_yaw), 0.0, -sin(hull_yaw))
 		var tw: float = float(spec.get("track_width", 1.25))
