@@ -53,11 +53,11 @@ func evaluate(z: Dictionary, p_pos: Vector3, p_speed: float, soldier_list: Array
 		sight_r += 10.0
 	var sight_r2 := sight_r * sight_r
 
-	var tgt_pos := p_pos
+	var sees_target := (d2_p <= sight_r2)
+	var tgt_pos := p_pos if sees_target else Vector3.ZERO
 	var tgt_d2 := d2_p
 	var tgt_is_soldier := false
 	var tgt_soldier_idx := -1
-	var sees_target := (d2_p <= sight_r2)
 
 	for s in soldier_list:
 		var sp: Vector3 = s["pos"]

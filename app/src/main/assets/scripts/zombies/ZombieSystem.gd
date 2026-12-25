@@ -257,8 +257,13 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		notify_noise(p_pos, 32.0 + p_speed * 2.1, 0.85, "engine")
 
 	var soldier_list: Array = []
+	var alive_soldier_mask: int = 0
 	if infantry != null and infantry.has_method("get_alive_positions"):
 		soldier_list = infantry.get_alive_positions()
+		for s_entry in soldier_list:
+			var s_id := int(s_entry["idx"])
+			if s_id >= 0 and s_id < 63:
+				alive_soldier_mask |= (1 << s_id)
 
 	var mm := _mmi.multimesh
 	var nearby: Array[Dictionary] = []
@@ -276,6 +281,10 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		# Tier 2 far LOD: freeze distant non-horde zombies beyond 160m
 		var is_horde := String(z["zone"]) == "horde" or String(z["kind"]) == "boss"
 		if d2_p > 25600.0 and not is_horde:
+			if bool(z["sees_target"]) or bool(z["tgt_is_soldier"]):
+				z["sees_target"] = false
+				z["tgt_is_soldier"] = false
+				z["tgt_soldier_idx"] = -1
 			continue
 
 		if float(z["hit_flash"]) > 0.0:
@@ -286,17 +295,31 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		var arch := CombatCls.get_archetype(String(z["kind"]))
 
 		# Time-sliced perception for mid-range crowds
+		var had_soldier_tgt := bool(z["tgt_is_soldier"])
+		var prev_soldier_idx := int(z["tgt_soldier_idx"])
 		var perc: Dictionary
 		if _crowd.should_eval_perception(i, d2_p, slice):
 			perc = _perception.evaluate(z, p_pos, p_speed, soldier_list)
-			z["tgt_pos"] = perc["tgt_pos"]
-			z["tgt_is_soldier"] = perc["tgt_is_soldier"]
-			z["tgt_soldier_idx"] = perc["tgt_soldier_idx"]
+			var eval_sees := bool(perc["sees_target"])
+			z["sees_target"] = eval_sees
+			if eval_sees:
+				z["tgt_pos"] = perc["tgt_pos"]
+				z["tgt_is_soldier"] = perc["tgt_is_soldier"]
+				z["tgt_soldier_idx"] = perc["tgt_soldier_idx"]
+			else:
+				z["tgt_is_soldier"] = false
+				z["tgt_soldier_idx"] = -1
 		else:
+			if had_soldier_tgt:
+				var s_alive := (prev_soldier_idx >= 0 and prev_soldier_idx < 63 and (alive_soldier_mask & (1 << prev_soldier_idx)) != 0)
+				if not s_alive:
+					z["tgt_is_soldier"] = false
+					z["tgt_soldier_idx"] = -1
+					z["sees_target"] = false
 			var tp: Vector3 = z["tgt_pos"]
 			var td2 := (tp.x - pos.x) * (tp.x - pos.x) + (tp.z - pos.z) * (tp.z - pos.z)
 			perc = {
-				"sees_target": td2 < 3600.0 or is_horde,
+				"sees_target": bool(z.get("sees_target", false)),
 				"tgt_pos": tp,
 				"tgt_d2": td2,
 				"tgt_is_soldier": bool(z["tgt_is_soldier"]),
@@ -305,6 +328,10 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 				"noise_pos": Vector3.ZERO,
 				"is_horde": is_horde,
 			}
+		if had_soldier_tgt and int(z["state"]) == StateCls.STATE_ATTACK:
+			var tgt_soldier_dead := (prev_soldier_idx < 0 or (prev_soldier_idx < 63 and (alive_soldier_mask & (1 << prev_soldier_idx)) == 0))
+			if tgt_soldier_dead:
+				StateCls.transition(z, StateCls.STATE_WANDER, 1.0)
 
 		var reach := float(z["r"]) + p_radius
 		var atk_r := reach + 0.72

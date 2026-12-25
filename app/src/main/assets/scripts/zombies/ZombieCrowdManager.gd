@@ -50,6 +50,7 @@ func init_pool(max_zombies: int) -> void:
 			"tgt_soldier_idx": -1,
 			"anim_intent": "idle",
 			"in_tier0": false,
+			"sees_target": false,
 		})
 
 func clear_all() -> void:
@@ -60,6 +61,7 @@ func clear_all() -> void:
 	for z in zombies:
 		z["alive"] = false
 		z["in_tier0"] = false
+		z["sees_target"] = false
 		z["detonated"] = false
 		z["state"] = StateCls.STATE_IDLE
 
@@ -94,7 +96,7 @@ func alloc_and_spawn(pos: Vector3, kind: String, zone: String) -> int:
 			z["dmg"] = float(arch["dmg"])
 			z["r"] = float(arch["radius"])
 			z["atk_cd"] = randf() * 0.35
-			z["state"] = StateCls.STATE_WANDER if zone != "horde" and kind != "boss" else StateCls.STATE_CHASE
+			z["state"] = StateCls.STATE_WANDER
 			z["state_timer"] = randf_range(0.8, 2.6)
 			z["windup_done"] = false
 			z["hit_flash"] = 0.0
@@ -109,6 +111,7 @@ func alloc_and_spawn(pos: Vector3, kind: String, zone: String) -> int:
 			z["tgt_soldier_idx"] = -1
 			z["anim_intent"] = "idle"
 			z["in_tier0"] = false
+			z["sees_target"] = false
 			grid.insert_point(idx, pos.x, pos.z)
 			active_count += 1
 			return idx
@@ -122,6 +125,7 @@ func mark_dead(idx: int) -> void:
 		z["alive"] = false
 		z["state"] = StateCls.STATE_DEAD
 		z["in_tier0"] = false
+		z["sees_target"] = false
 		active_count = maxi(0, active_count - 1)
 		grid.remove(idx)
 

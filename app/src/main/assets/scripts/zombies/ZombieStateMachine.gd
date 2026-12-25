@@ -99,12 +99,21 @@ static func step(z: Dictionary, dt: float, perc: Dictionary, in_attack_range: bo
 				if hears:
 					transition(z, STATE_INVESTIGATE, 4.5)
 					z["tgt_pos"] = perc["noise_pos"]
+					move_mode = "investigate"
+					speed_mult = 0.72
+					use_flow = false
+					anim = "walk"
 				else:
 					transition(z, STATE_WANDER, randf_range(1.5, 3.2))
-			move_mode = "chase"
-			speed_mult = 1.0
-			use_flow = not bool(perc["tgt_is_soldier"])
-			anim = "run" if String(z["kind"]) in ["fast", "boss", "exploder"] else "walk"
+					move_mode = "wander"
+					speed_mult = 0.36
+					use_flow = false
+					anim = "walk"
+			else:
+				move_mode = "chase"
+				speed_mult = 1.0
+				use_flow = not bool(perc["tgt_is_soldier"])
+				anim = "run" if String(z["kind"]) in ["fast", "boss", "exploder"] else "walk"
 
 	z["anim_intent"] = anim
 	return {
