@@ -114,6 +114,8 @@ static func step(z: Dictionary, dt: float, perc: Dictionary, in_attack_range: bo
 				speed_mult = 1.0
 				use_flow = not bool(perc["tgt_is_soldier"])
 				anim = "run" if String(z["kind"]) in ["fast", "boss", "exploder"] else "walk"
+				if float(perc.get("tgt_d2", 9999.0)) < 130.0:
+					anim = "reach" # arms out, grabbing at the vehicle
 
 	z["anim_intent"] = anim
 	return {

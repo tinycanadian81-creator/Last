@@ -306,9 +306,43 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], p_
 			if not ap.is_playing() or String(pool_item.get("cur_anim", "")) == "":
 				ap.play("Take 001")
 				ap.seek(fmod(float(z["phase"]) * 1.37, 7.0), true)
-			ap.speed_scale = 2.0 if want_anim == "attack" else (1.55 if want_anim == "run" else (0.55 if want_anim == "idle" else 1.0))
+			ap.speed_scale = 2.1 if want_anim == "attack" else (1.7 if want_anim == "reach" else (1.55 if want_anim == "run" else (0.55 if want_anim == "idle" else 1.05)))
+			_apply_arm_reach(pool_item, gn, want_anim, t, float(z["phase"]))
 		pool_item["cur_anim"] = want_anim
 		hide_lod_instance(z)
 		if effects != null and effects.has_method("update_blob_shadow"):
 			var bsz := float(z["r"]) * 2.0
 			effects.update_blob_shadow(BLOB_SLOT_START + s, zpos, float(z["yaw"]), bsz, bsz)
+
+func _apply_arm_reach(pool_item: Dictionary, gn: Node3D, want_anim: String, t: float, phase: float) -> void:
+	# Procedural arm override on top of Take 001: arms stretch toward the
+	# vehicle while reaching, and chop down alternately while attacking.
+	if want_anim != "reach" and want_anim != "attack":
+		return
+	var skel: Skeleton3D = pool_item.get("skel", null)
+	if skel == null or not is_instance_valid(skel):
+		skel = gn.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D if gn.find_children("*", "Skeleton3D", true, false).size() > 0 else null
+		pool_item["skel"] = skel
+		var arms: Array[int] = []
+		if skel != null:
+			for bi in skel.get_bone_count():
+				var bn := skel.get_bone_name(bi)
+				if "UpperArm" in bn or "Forearm" in bn:
+					arms.append(bi)
+		pool_item["arm_bones"] = arms
+	if skel == null:
+		return
+	var ap: AnimationPlayer = pool_item.get("ap", null)
+	if ap != null:
+		ap.advance(0.0)
+	var arms2: Array = pool_item.get("arm_bones", [])
+	for ai in arms2.size():
+		var bi: int = arms2[ai]
+		var is_left := ai % 2 == 0
+		var chop := 0.0
+		if want_anim == "attack":
+			chop = sin(t * 9.0 + phase * 7.0 + (0.0 if is_left else PI)) * 0.85
+		var reach := -1.85 + chop
+		var cur := skel.get_bone_pose_rotation(bi)
+		var extra := Quaternion(Vector3.RIGHT, reach)
+		skel.set_bone_pose_rotation(bi, cur * extra)

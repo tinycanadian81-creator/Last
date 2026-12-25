@@ -14,6 +14,14 @@ var _shake: float = 0.0
 
 var _touches: Dictionary = {} # finger_index -> Vector2
 var _prev_pinch_dist: float = -1.0
+var _prev_mid: Vector2 = Vector2.ZERO
+# Free orbit around the vehicle: two-finger drag rotates (pinch still
+# zooms), Q/E rotate on keyboard, double-tap resets to the default view.
+var orbit_yaw: float = -0.464 # matches the original fixed offset
+var orbit_pitch: float = 0.815 # elevation angle, radians
+const DEFAULT_YAW := -0.464
+const DEFAULT_PITCH := 0.815
+var _last_tap_msec: int = 0
 
 func _ready() -> void:
 	fov = 44.0
@@ -40,6 +48,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches.erase(st.index)
 			if _touches.size() < 2:
 				_prev_pinch_dist = -1.0
+		if st.pressed and _touches.size() == 1:
+			var now := Time.get_ticks_msec()
+			if now - _last_tap_msec < 320:
+				orbit_yaw = DEFAULT_YAW
+				orbit_pitch = DEFAULT_PITCH
+			_last_tap_msec = now
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		if _touches.has(sd.index):
@@ -54,6 +68,24 @@ func _unhandled_input(event: InputEvent) -> void:
 						zoom_dist = new_z
 						pinch_zoom_changed.emit(zoom_dist)
 				_prev_pinch_dist = dist
+				var mid: Vector2 = (pts[0] as Vector2 + pts[1] as Vector2) * 0.5
+				if _prev_mid != Vector2.ZERO:
+					var dm := mid - _prev_mid
+					orbit_yaw -= dm.x * 0.006
+					orbit_pitch = clampf(orbit_pitch + dm.y * 0.004, 0.35, 1.25)
+				_prev_mid = mid
+			else:
+				_prev_mid = Vector2.ZERO
+
+func _process(dt: float) -> void:
+	if Input.is_key_pressed(KEY_Q):
+		orbit_yaw += dt * 1.6
+	if Input.is_key_pressed(KEY_E):
+		orbit_yaw -= dt * 1.6
+	if Input.is_key_pressed(KEY_R):
+		orbit_pitch = clampf(orbit_pitch + dt * 0.8, 0.35, 1.25)
+	if Input.is_key_pressed(KEY_F):
+		orbit_pitch = clampf(orbit_pitch - dt * 0.8, 0.35, 1.25)
 
 func tick(dt: float, focus_pos: Vector3, velocity_vec: Vector3 = Vector3.ZERO, aim_dir: Vector3 = Vector3.ZERO, speed_mag: float = 0.0) -> void:
 	# Smooth velocity + turret look-ahead so road ahead stays readable at full speed
@@ -75,7 +107,8 @@ func tick(dt: float, focus_pos: Vector3, velocity_vec: Vector3 = Vector3.ZERO, a
 	_apply_transform(dt)
 
 func _apply_transform(_dt: float) -> void:
-	var offset := Vector3(-0.34, 0.72, 0.68).normalized() * _cur_zoom
+	var horiz := cos(orbit_pitch)
+	var offset := Vector3(sin(orbit_yaw) * horiz, sin(orbit_pitch), cos(orbit_yaw) * horiz) * _cur_zoom
 	var jitter := Vector3.ZERO
 	if _shake > 0.01:
 		jitter = Vector3(randf_range(-1.0, 1.0), randf_range(-0.6, 0.6), randf_range(-1.0, 1.0)) * (_shake * 0.45)

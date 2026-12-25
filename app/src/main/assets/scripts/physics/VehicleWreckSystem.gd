@@ -43,6 +43,8 @@ static func spawn_all(parent: Node3D, physics: Node, effects: Node) -> Array[Nod
 	# [x, z, yaw, burning, bloody]
 	var hw_pts := [
 		[-442, -3.2, 0.4, true, false], [-418, 3.4, -0.5, false, true], [-392, -3.0, 2.7, true, false],
+		[-452, 4.6, 0.15, false, true], [-404, -5.2, 3.0, true, false], [-368, 5.0, -0.3, false, true],
+		[-416, -18.0, 1.45, false, true], [-403, -21.0, 1.62, true, false], [-410, -27.5, 0.2, false, true],
 		[-372, 3.2, 0.2, false, true], [-194, 3.2, 0.7, true, false], [-182, -3.5, -2.5, false, true],
 		[-169, 3.1, 1.1, true, false], [-156, -2.8, 0.3, false, false], [-146, 3.5, -0.8, false, true],
 	]

@@ -192,22 +192,77 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		physics.register_box(-464.5, jz, 1.75, 0.48)
 	_build_sandbag_revetment(group, physics, Vector3(-463.8, 0.0, 14.5), mat_sandbag)
 
-	# Highway East from KPP
-	var hw1 := _box(Vector3(110.0, 0.06, 12.0), mat_asphalt, false)
-	hw1.position = Vector3(-414.5, 0.02, 0.0)
+	# Highway east from KPP to Mashgorodok outskirts: 2 lanes each way
+	# (15.5 m), longer filled stretch with guardrails, a gas station set
+	# back from the road with its own driveway, village houses, wrecks
+	# and zombie corpses.
+	var hw1 := _box(Vector3(122.0, 0.06, 15.5), mat_asphalt, false)
+	hw1.position = Vector3(-414.0, 0.02, 0.0)
 	group.add_child(hw1)
-
-	var hw2 := _box(Vector3(60.0, 0.06, 12.0), ExternalAssetLoader.make_road_material("road_2x2", "asphalt_prospekt", Vector2(8.0, 1.0), 0.78), false)
+	var hw2 := _box(Vector3(62.0, 0.06, 15.5), ExternalAssetLoader.make_road_material("road_2x2", "asphalt_prospekt", Vector2(8.0, 1.0), 0.78), false)
 	hw2.position = Vector3(-177.0, 0.02, 0.0)
 	group.add_child(hw2)
-
-	for x_seg in [-452.0, -430.0, -408.0, -386.0, -190.0, -168.0]:
-		for gz in [-6.8, 6.8]:
-			var rail := _box(Vector3(18.0, 0.65, 0.25), mat_metal)
-			rail.position = Vector3(x_seg, 0.45, gz)
-			group.add_child(rail)
-			physics.register_box(x_seg, gz, 9.0, 0.25)
-
+	# Lane markings: double centre line + dashed lane dividers
+	var mat_line := StandardMaterial3D.new()
+	mat_line.albedo_color = Color(0.88, 0.86, 0.78)
+	mat_line.roughness = 0.8
+	for seg in [[-414.0, 122.0], [-177.0, 62.0]]:
+		for cz in [-0.35, 0.35]:
+			var cl := _box(Vector3(seg[1], 0.02, 0.16), mat_line, false)
+			cl.position = Vector3(seg[0], 0.06, cz)
+			group.add_child(cl)
+		for dz in [-3.9, 3.9]:
+			var dx: float = seg[0] - seg[1] * 0.5 + 3.0
+			while dx < seg[0] + seg[1] * 0.5 - 2.0:
+				var dash := _box(Vector3(2.6, 0.02, 0.16), mat_line, false)
+				dash.position = Vector3(dx, 0.06, dz)
+				group.add_child(dash)
+				dx += 6.0
+	# Guardrails from the supplied model, both sides; gap at gas driveway
+	_build_guardrails(group, physics, -472.0, -356.0, -8.6, -424.0, -396.0)
+	_build_guardrails(group, physics, -472.0, -356.0, 8.6, 0.0, 0.0)
+	_build_guardrails(group, physics, -206.0, -148.0, -8.6, 0.0, 0.0)
+	_build_guardrails(group, physics, -206.0, -148.0, 8.6, 0.0, 0.0)
+	# Gas station set back south of the highway + driveway apron
+	var drive := _box(Vector3(30.0, 0.055, 26.0), mat_asphalt_plain, false)
+	drive.position = Vector3(-410.0, 0.025, -20.0)
+	group.add_child(drive)
+	var gas_scene: PackedScene = load("res://models/props/gas_station.glb")
+	var gas: Node3D = gas_scene.instantiate()
+	gas.position = Vector3(-410.0, 0.0, -38.0)
+	gas.scale = Vector3(0.55, 0.55, 0.55)
+	gas.rotation.y = PI
+	group.add_child(gas)
+	for mi in gas.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		(mi as MeshInstance3D).visibility_range_end = 300.0
+	physics.register_box(-410.0, -44.0, 11.0, 5.0, 7.0)
+	physics.register_box(-410.0, -30.0, 8.0, 2.5, 5.0)
+	var gas_sign := _box(Vector3(0.35, 7.5, 0.35), mat_metal)
+	gas_sign.position = Vector3(-424.0, 3.75, -11.0)
+	group.add_child(gas_sign)
+	var gas_sign_top := _box(Vector3(3.4, 1.7, 0.3), mat_red_tower)
+	gas_sign_top.position = Vector3(-424.0, 7.6, -11.0)
+	group.add_child(gas_sign_top)
+	# Village houses along the highway outskirts
+	var house_spots := [
+		[-452.0, 20.0, 0.1], [-438.0, 23.0, -0.08], [-424.0, 19.0, 0.15],
+		[-396.0, 21.0, -0.12], [-380.0, 24.0, 0.05], [-366.0, 19.5, -0.1],
+		[-446.0, -21.0, 3.05], [-376.0, -22.0, 3.2], [-362.0, -20.0, 3.0],
+	]
+	for hi in house_spots.size():
+		var hp: Array = house_spots[hi]
+		_build_village_house(group, physics, Vector3(hp[0], 0.0, hp[1]), hp[2], hi)
+	# Zombie corpses on the road, driveway and by the houses
+	var corpse_spots := [
+		[-444.0, -2.0, 0.7], [-431.0, 3.5, 2.4], [-418.0, -14.0, 1.2],
+		[-405.0, -24.0, 2.9], [-398.0, 1.5, 0.3], [-388.0, -4.5, 1.8],
+		[-372.0, 4.0, 2.2], [-436.0, 14.0, 0.9], [-412.0, -33.0, 1.5],
+		[-186.0, -3.0, 2.0], [-164.0, 3.0, 0.5],
+	]
+	for ci in corpse_spots.size():
+		var cp: Array = corpse_spots[ci]
+		_build_corpse(group, Vector3(cp[0], 0.0, cp[1]), cp[2], ci % 12)
 	for dz in [-9.0, 9.0]:
 		var teeth := _box(Vector3(2.2, 1.1, 2.2), mat_concrete)
 		teeth.position = Vector3(-162.0, 0.55, dz)
@@ -767,3 +822,88 @@ static func _box(sz: Vector3, mat: Material, shadow: bool = true) -> MeshInstanc
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+static func _build_guardrails(group: Node3D, physics: Node, x0: float, x1: float, z: float, gap0: float, gap1: float) -> void:
+	var scene: PackedScene = load("res://models/props/guardrail.glb")
+	var proto: Node3D = scene.instantiate()
+	var proto_mi := proto.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var transforms: Array[Transform3D] = []
+	var x := x0
+	while x < x1:
+		if gap1 <= gap0 or x < gap0 or x > gap1:
+			var yaw := 0.0 if z < 0.0 else PI
+			transforms.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.03, z)))
+		x += 4.34
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = proto_mi.mesh
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mmi.custom_aabb = AABB(Vector3(-560.0, -2.0, -30.0), Vector3(460.0, 8.0, 60.0))
+	group.add_child(mmi)
+	proto.free()
+	# Collision as two long boxes split by the driveway gap
+	if gap1 > gap0:
+		physics.register_box((x0 + gap0) * 0.5, z, (gap0 - x0) * 0.5, 0.3, 1.0)
+		physics.register_box((gap1 + x1) * 0.5, z, (x1 - gap1) * 0.5, 0.3, 1.0)
+	else:
+		physics.register_box((x0 + x1) * 0.5, z, (x1 - x0) * 0.5, 0.3, 1.0)
+
+static func _build_village_house(group: Node3D, physics: Node, pos: Vector3, yaw: float, seed_i: int) -> void:
+	var house := Node3D.new()
+	house.position = pos
+	house.rotation.y = yaw
+	group.add_child(house)
+	var wall_cols := [Color(0.72, 0.62, 0.48), Color(0.62, 0.58, 0.52), Color(0.55, 0.62, 0.55), Color(0.70, 0.55, 0.42)]
+	var mat_wall := ProceduralTextures.make_material("wood_log", wall_cols[seed_i % wall_cols.size()], 0.9)
+	var mat_roof := ProceduralTextures.make_material("roof_rust" if seed_i % 2 == 0 else "roof_slate", Color.WHITE, 0.85)
+	var body := _box(Vector3(7.5, 3.4, 6.0), mat_wall)
+	body.position = Vector3(0.0, 1.7, 0.0)
+	house.add_child(body)
+	for side in [-1.0, 1.0]:
+		var slope := _box(Vector3(8.3, 0.18, 3.9), mat_roof)
+		slope.position = Vector3(0.0, 4.35, side * 1.55)
+		slope.rotation.x = side * 0.62
+		house.add_child(slope)
+	var mat_win2 := StandardMaterial3D.new()
+	mat_win2.albedo_color = Color(0.08, 0.10, 0.13)
+	mat_win2.roughness = 0.3
+	for wx in [-2.4, 0.0, 2.4]:
+		var win := _box(Vector3(1.1, 1.3, 0.12), mat_win2, false)
+		win.position = Vector3(wx, 1.9, -3.04)
+		house.add_child(win)
+	var door := _box(Vector3(1.0, 2.1, 0.12), mat_wall, false)
+	door.position = Vector3(1.2, 1.05, 3.04)
+	house.add_child(door)
+	var chimney := _box(Vector3(0.6, 1.6, 0.6), ProceduralTextures.make_material("brick_red", Color.WHITE, 0.9))
+	chimney.position = Vector3(-2.2, 5.2, 0.0)
+	house.add_child(chimney)
+	physics.register_box(pos.x, pos.z, 4.0, 3.3, 5.0)
+
+static func _build_corpse(group: Node3D, pos: Vector3, yaw: float, variant: int) -> void:
+	var scene: PackedScene = load("res://models/zombies/lod_%d.glb" % variant)
+	var inst: Node3D = scene.instantiate()
+	var holder := Node3D.new()
+	holder.position = pos + Vector3(0.0, 0.22, 0.0)
+	holder.rotation.y = yaw
+	inst.rotation.x = -PI * 0.5
+	inst.scale = Vector3(0.84, 0.84, 0.84)
+	holder.add_child(inst)
+	group.add_child(holder)
+	var mat_blood := StandardMaterial3D.new()
+	mat_blood.albedo_texture = ProceduralTextures.get_texture("blood_splatter")
+	mat_blood.albedo_color = Color(0.66, 0.08, 0.08, 0.9)
+	mat_blood.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_blood.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var pool := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.4, 1.6)
+	pool.mesh = pm
+	pool.material_override = mat_blood
+	pool.position = pos + Vector3(0.0, 0.07, 0.0)
+	pool.rotation.y = yaw
+	group.add_child(pool)

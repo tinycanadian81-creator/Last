@@ -378,7 +378,13 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			var move_dir := Vector3.ZERO
 			var mmode := String(sm["move_mode"])
 			if mmode == "chase" or mmode == "investigate":
-				move_dir = _nav.sample_flow_dir(pos, z["tgt_pos"], bool(sm["use_flow"]))
+				var goal_pos: Vector3 = z["tgt_pos"]
+				if mmode == "chase" and not bool(z["tgt_is_soldier"]) and d2_p < 196.0:
+					# Spread around the hull instead of queueing at one point:
+					# each zombie owns a slot angle around the vehicle.
+					var slot_a := float(z["phase"]) * 2.399963
+					goal_pos = p_pos + Vector3(cos(slot_a), 0.0, sin(slot_a)) * (p_radius + 0.55)
+				move_dir = _nav.sample_flow_dir(pos, goal_pos, bool(sm["use_flow"]) and d2_p >= 196.0)
 			elif mmode == "wander":
 				var wand := t * 0.55 + float(z["phase"])
 				move_dir = Vector3(cos(wand), 0.0, sin(wand))
@@ -388,7 +394,10 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			if move_dir.length_squared() > 0.001:
 				var tgt_yaw := atan2(-move_dir.x, -move_dir.z)
 				z["yaw"] = lerp_angle(float(z["yaw"]), tgt_yaw, clampf(dt * 9.0, 0.0, 1.0))
-				next_pos += move_dir * (float(z["speed"]) * float(sm["speed_mult"]) * dt)
+				var lunge := 1.0
+				if mmode == "chase" and d2_p > 6.0 and d2_p < 20.0:
+					lunge = 1.45 # final lunge onto the vehicle
+				next_pos += move_dir * (float(z["speed"]) * float(sm["speed_mult"]) * lunge * dt)
 		next_pos.y = 0.0
 
 		var zr := float(z["r"])
