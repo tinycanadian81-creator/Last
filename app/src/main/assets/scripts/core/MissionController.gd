@@ -71,12 +71,12 @@ func start_mission(mission_id: String, world_data: Dictionary, zombie_sys: Node 
 			print("[DIAG][M2] mission_start village_evac phase=%s wave_added=%d total_zombies=%d" % [phase, added_v, int(zombie_sys.active_count) if zombie_sys != null else -1])
 			objective_changed.emit("Отразите волну зомби у магазина «Продукты» и прикройте Урал-4320")
 		"factory_raid":
-			objective_changed.emit("Зачистите квартал Миасса (цель: 55 зомби) и спасите руководство «УРАЛ»")
+			objective_changed.emit("Зачистите Автозаводский квартал Миасса (цель: 55 зомби) и спасите руководство «УРАЛ»")
 		"outpost_hold":
-			objective_changed.emit("Постройте укрепрайон на проспекте (X:-26, Z:20): этап 0/4")
+			objective_changed.emit("Постройте укрепрайон на площади Дворца автомобилестроителей: этап 0/4")
 		"boss_assault":
 			_ensure_boss_spawned(zombie_sys)
-			objective_changed.emit("Уничтожьте Мутанта-Титан на площади Миасса!")
+			objective_changed.emit("Уничтожьте Мутанта-Титан на площади Дворца автомобилестроителей!")
 
 	var bus := get_node_or_null("/root/EventBus")
 	if bus != null:
@@ -93,7 +93,7 @@ func _ensure_boss_spawned(zombie_sys: Node) -> bool:
 	if zombie_sys.has_method("has_alive_boss") and bool(zombie_sys.has_alive_boss()):
 		_boss_spawn_pending = false
 		return true
-	var idx := int(zombie_sys.spawn_boss(Vector3(38.0, 0.0, 4.0)))
+	var idx := int(zombie_sys.spawn_boss(Vector3(106.0, 0.0, 0.0)))
 	if idx >= 0:
 		_boss_spawn_pending = false
 		_boss_spawn_elapsed = 0.0
@@ -191,8 +191,8 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				phase = "city_sweep"
 				phase_timer = 0.0
 				_city_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
-				objective_changed.emit("Прорвитесь к проходной «УРАЛ» и зачистите квартал (цель: 55 зомби)")
-				mission_message.emit("ГОРОД МИАСС", "Огромная орда в городе! Зачистите центральный квартал, чтобы вызвать эвакуацию руководства завода.")
+				objective_changed.emit("Прорвитесь по проспекту Автозаводцев к Предзаводской площади и зачистите квартал (цель: 55 зомби)")
+				mission_message.emit("ГОРОД МИАСС", "Автозаводский район: заводоуправление «УРАЛ», памятник ЗиС-5В и Дворец автомобилестроителей впереди. Зачистите квартал!")
 		"city_sweep":
 			var gained := (int(zombie_sys.kill_count) - _city_start_kills) if zombie_sys != null else 0
 			objective_changed.emit("Зачистка кварталов Миасса: %d / 55" % mini(55, gained))
@@ -205,7 +205,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 					fac_group.call_kamaz_convoy()
 				else:
 					push_error("[DIAG][M3] fac_group missing or invalid on factory_rescue start")
-				objective_changed.emit("Сопроводите колонну КамАЗ к проходной завода «УРАЛ» (X:58, Z:-40)")
+				objective_changed.emit("Сопроводите колонну КамАЗ к Предзаводской площади у памятника ЗиС-5В")
 				mission_message.emit("СПАСЕНИЕ РУКОВОДСТВА ЗАВОДА", "КамАЗы выехали на заводской двор! Защитите эвакуацию дирекции «УралАЗ».")
 		"factory_rescue":
 			if fac_group == null or not is_instance_valid(fac_group):
@@ -221,7 +221,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				match fac_state:
 					"convoy_arriving":
 						if prev_fac_state == "blocked":
-							objective_changed.emit("Сопроводите колонну КамАЗ к проходной завода «УРАЛ» (X:58, Z:-40)")
+							objective_changed.emit("Сопроводите колонну КамАЗ к Предзаводской площади у памятника ЗиС-5В")
 					"boarding":
 						objective_changed.emit("КамАЗ прибыл! Прикройте посадку руководства завода «УРАЛ»")
 					"departing":
@@ -251,10 +251,10 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				phase_timer = 0.0
 				outpost_stage = 0
 				outpost_progress = 0.0
-				objective_changed.emit("Постройте укрепрайон на площади (X:-26, Z:20): этап 0/4")
-				mission_message.emit("ПОСТРОЙКА УКРЕПРАЙОНА", "Руководство спасено! Займите площадку (X:-26, Z:20) для возведения блокпоста (4 этапа).")
+				objective_changed.emit("Постройте укрепрайон на площади Дворца автомобилестроителей: этап 0/4")
+				mission_message.emit("ПОСТРОЙКА УКРЕПРАЙОНА", "Руководство спасено! Двигайтесь на восток по проспекту Автозаводцев к Дворцу автомобилестроителей и займите его площадь (4 этапа).")
 		"outpost_build":
-			var site := Vector3(-26.0, 0.0, 20.0)
+			var site := Vector3(88.0, 0.0, 3.0)
 			var dist := Vector2(p_pos.x - site.x, p_pos.z - site.z).length()
 			if dist <= 18.0:
 				outpost_progress += dt
@@ -270,7 +270,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 						objective_changed.emit("Отразите гигантскую орду Миасса со всех улиц!")
 						mission_message.emit("МАССИРОВАННАЯ ОРДА!", "180 заражённых рвутся к укрепрайону со всех направлений! Держите оборону!")
 						return
-			objective_changed.emit("Укрепрайон (X:-26, Z:20): этап %d/4 %s" % [outpost_stage, "(строим...)" if dist <= 18.0 else "(подъедьте)"])
+			objective_changed.emit("Укрепрайон у ДК автомобилестроителей: этап %d/4 %s" % [outpost_stage, "(строим...)" if dist <= 18.0 else "(подъедьте)"])
 		"city_horde":
 			var rem := int(zombie_sys.count_zone("horde")) if zombie_sys != null else 0
 			objective_changed.emit("Отразите орду Миасса! Осталось: %d" % rem)
@@ -284,8 +284,8 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				phase_timer = 0.0
 				_ensure_boss_spawned(zombie_sys)
 				if cmd_tigr != null and cmd_tigr.has_method("dispatch_commander"):
-					cmd_tigr.dispatch_commander(Vector3(-120.0, 0.0, 0.0), Vector3(-22.0, 0.0, 12.0))
-				objective_changed.emit("Уничтожьте Мутанта-Титан на площади и встретьте командирский Тигр!")
+					cmd_tigr.dispatch_commander(Vector3(40.0, 0.0, 0.0), Vector3(82.0, 0.0, 7.0))
+				objective_changed.emit("Уничтожьте Мутанта-Титан на площади Дворца автомобилестроителей!")
 				mission_message.emit("БОСС МИАССА!", "Появился гигантский альфа-заражённый! Командирский «Тигр» с длинными антеннами выдвинулся на точку!")
 		"boss_fight":
 			if _boss_spawn_pending and not (zombie_sys != null and bool(zombie_sys.boss_killed)):
@@ -298,7 +298,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 					_fail_active_mission("Мутант-Титан не появился на площади: операция сорвана")
 					return
 			if cmd_tigr != null and phase_timer < 1.0 and String(cmd_tigr.state) == "hidden" and cmd_tigr.has_method("dispatch_commander"):
-				cmd_tigr.dispatch_commander(Vector3(-42.0, 0.0, 6.0), Vector3(-16.0, 0.0, 10.0))
+				cmd_tigr.dispatch_commander(Vector3(58.0, 0.0, 6.0), Vector3(82.0, 0.0, 7.0))
 			if zombie_sys != null and bool(zombie_sys.boss_killed):
 				objective_changed.emit("Миасс освобождён! Победа!")
 				mission_message.emit("ПОБЕДА!", "Город зачищен, укрепрайон построен, командирский ГАЗ-2330 «Тигр» на точке!")

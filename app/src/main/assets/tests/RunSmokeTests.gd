@@ -98,13 +98,49 @@ func _initialize() -> void:
 			return
 	print("[SMOKE] Military base OK: model=", base_model != null, " physics_boxes=", phys.boxes.size())
 
+	# Real Miass Avtozavod district: DK, ZiS-5V monument, plant management,
+	# oriented OSM housing; avenue corridor and mission points stay open.
+	var district: Node = inst.get_node_or_null("WorldRoot/MiassAvtozavodDistrict")
+	if district == null or district.get_node_or_null("ZiS5VMonument") == null:
+		printerr("[SMOKE] FAIL: Miass district / ZiS-5V monument missing!")
+		quit(1)
+		return
+	if voxels.buildings.size() < 55:
+		printerr("[SMOKE] FAIL: expected 55+ oriented housing blocks, got ", voxels.buildings.size())
+		quit(1)
+		return
+	var yawed := 0
+	for b in voxels.buildings:
+		if absf(float(b.get("yaw", 0.0))) > 0.05:
+			yawed += 1
+	if yawed < 20:
+		printerr("[SMOKE] FAIL: housing lost real street orientations, yawed=", yawed)
+		quit(1)
+		return
+	for open_pt in [Vector2(-98.0, 0.0), Vector2(-72.0, 0.0), Vector2(-40.0, 0.0), Vector2(20.0, 0.0), Vector2(60.0, 0.0), Vector2(88.0, 3.0)]:
+		if phys.is_point_blocked(open_pt.x, open_pt.y, 0.6):
+			printerr("[SMOKE] FAIL: prospekt/mission point blocked: ", open_pt)
+			quit(1)
+			return
+	for solid_pt in [Vector2(88.0, -13.0), Vector2(-59.0, -9.0), Vector2(-85.0, 28.0)]:
+		if not phys.is_point_blocked(solid_pt.x, solid_pt.y, 0.4):
+			printerr("[SMOKE] FAIL: landmark has no collision: ", solid_pt)
+			quit(1)
+			return
+	var dk_hit: Dictionary = phys.hit_static_segment(Vector3(88.0, 3.0, 6.0), Vector3(88.0, 3.0, -16.0), 0.12)
+	if not bool(dk_hit.get("hit", false)):
+		printerr("[SMOKE] FAIL: projectile passed through the DK facade")
+		quit(1)
+		return
+	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
+
 	print("[SMOKE] Registered zombies: ", zombies.active_count)
 	if zombies.active_count < 850:
 		printerr("[SMOKE] FAIL: Expected 850+ zombies, got ", zombies.active_count)
 		quit(1)
 		return
 
-	var horde_added := zombies.spawn_city_horde(180, Vector3.ZERO, phys)
+	var horde_added := zombies.spawn_city_horde(180, Vector3(88.0, 0.0, 3.0), phys)
 	print("[SMOKE] City horde spawned: ", horde_added, " | total active: ", zombies.active_count)
 	if horde_added != 180:
 		printerr("[SMOKE] FAIL: Expected 180 horde zombies, got ", horde_added)

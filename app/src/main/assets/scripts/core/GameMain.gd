@@ -91,6 +91,7 @@ func _ready() -> void:
 	var base_data := MilitaryBaseBuilder.build(_world_root, _physics, _effects, _foliage)
 	var village_data := VillageBuilder.build(_world_root, _physics, _foliage, _effects)
 	var city_data := MiassCityBuilder.build(_world_root, _voxels, _physics, _foliage, _effects)
+	_voxels.finalize_mesh()
 	VehicleWreckSystem.spawn_all(_world_root, _physics, _effects)
 	PhysicalProps.populate(_world_root, _physics)
 
@@ -534,7 +535,7 @@ func _start_preview_mode(world_data: Dictionary) -> void:
 	_sync_base_upgrade_visuals()
 	_infantry.spawn_squad(Vector3(-506.0, 0.0, 1.0))
 	_civ_group.setup(world_data.get("evac_pos", Vector3(-272.0, 0.0, -12.5)))
-	_fac_group.setup(world_data.get("factory_pickup", Vector3(58.0, 0.0, -40.0)))
+	_fac_group.setup(world_data.get("factory_pickup", Vector3(-72.0, 0.0, 0.0)))
 	_zombies.populate_initial_world(_physics)
 	_cam.snap_to(Vector3(-502.0, 0.0, 2.0))
 
@@ -581,7 +582,7 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 	await get_tree().process_frame
 
 	_civ_group.setup(world_data.get("evac_pos", Vector3(-272.0, 0.0, -12.5)))
-	_fac_group.setup(world_data.get("factory_pickup", Vector3(58.0, 0.0, -40.0)))
+	_fac_group.setup(world_data.get("factory_pickup", Vector3(-72.0, 0.0, 0.0)))
 	_zombies.populate_initial_world(_physics)
 	print("[DIAG][M2] begin_game stage=world_ready mission=%s zombies=%d civ_state=%s fac_state=%s" % [target_mid, int(_zombies.active_count), String(_civ_group.state), String(_fac_group.state)])
 	var prog := get_node_or_null("/root/ProgressionManager")
@@ -800,16 +801,16 @@ func _get_current_objective_pos() -> Dictionary:
 		"travel_to_village", "village_defense", "village_evac":
 			return {"pos": _world_data_cache.get("evac_pos", Vector3(-272.0, 0.0, -12.5)), "show": true}
 		"travel_to_city", "city_sweep":
-			return {"pos": Vector3(-60.0, 0.0, 0.0), "show": true}
+			return {"pos": Vector3(-72.0, 0.0, 0.0), "show": true}
 		"factory_rescue":
-			return {"pos": _world_data_cache.get("factory_pickup", Vector3(58.0, 0.0, -40.0)), "show": true}
+			return {"pos": _world_data_cache.get("factory_pickup", Vector3(-72.0, 0.0, 0.0)), "show": true}
 		"outpost_build", "city_horde":
-			return {"pos": Vector3(-26.0, 0.0, 20.0), "show": true}
+			return {"pos": _world_data_cache.get("skver_outpost_pos", Vector3(88.0, 0.0, 3.0)), "show": true}
 		"boss_fight":
 			for z in _zombies.zombies:
 				if bool(z["alive"]) and String(z["kind"]) == "boss":
 					return {"pos": z["pos"], "show": true}
-			return {"pos": Vector3(38.0, 0.0, 4.0), "show": true}
+			return {"pos": Vector3(106.0, 0.0, 0.0), "show": true}
 		_:
 			return {"pos": Vector3.ZERO, "show": false}
 

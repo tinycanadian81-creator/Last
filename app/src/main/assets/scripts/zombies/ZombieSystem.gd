@@ -128,13 +128,14 @@ func populate_initial_world(physics: Node) -> void:
 			z = randf_range(-9.0, 9.0)
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(i, true), "village")
 
-	# Miass City massive garrison (~780 zombies across all blocks & streets)
+	# Miass Avtozavod district garrison (~780 zombies across the real
+	# prospekt Avtozavodtsev blocks, DK square and Predzavodskaya square)
 	var spawned := 0
 	var attempts := 0
-	while spawned < 780 and attempts < 2400:
+	while spawned < 780 and attempts < 3400:
 		attempts += 1
-		var x := randf_range(-132.0, 134.0)
-		var z := randf_range(-112.0, 112.0)
+		var x := randf_range(-138.0, 140.0)
+		var z := randf_range(-105.0, 95.0)
 		if physics != null and physics.is_point_blocked(x, z, 0.7):
 			continue
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(spawned, true), "city")
@@ -155,15 +156,16 @@ func spawn_village_wave(count: int, center: Vector3, physics: Node) -> int:
 
 func spawn_city_horde(count: int, center: Vector3, physics: Node) -> int:
 	var added := 0
+	# Horde converges on the DK plaza outpost from the district streets.
 	var anchors := [
-		Vector3(-96, 0, -76), Vector3(0, 0, -86), Vector3(92, 0, -76),
-		Vector3(-106, 0, 0), Vector3(114, 0, 0),
-		Vector3(-88, 0, 78), Vector3(12, 0, 86), Vector3(96, 0, 76),
+		Vector3(40, 0, -60), Vector3(88, 0, -72), Vector3(130, 0, -42),
+		Vector3(28, 0, 0), Vector3(134, 0, 0),
+		Vector3(40, 0, 58), Vector3(88, 0, 66), Vector3(128, 0, 48),
 	]
 	for i in count:
 		var a: Vector3 = anchors[i % anchors.size()]
 		var off := Vector3(randf_range(-10.0, 10.0), 0.0, randf_range(-10.0, 10.0))
-		var p := Vector3(clampf(a.x + off.x, -135.0, 135.0), 0.0, clampf(a.z + off.z, -118.0, 118.0))
+		var p := Vector3(clampf(a.x + off.x, -140.0, 142.0), 0.0, clampf(a.z + off.z, -108.0, 98.0))
 		if p.distance_to(center) < 18.0:
 			p = a
 		if physics != null and physics.is_point_blocked(p.x, p.z, 0.6):

@@ -105,17 +105,21 @@ func _draw() -> void:
 	var vil_b := _to_map(-212.0, 40.0, sz)
 	draw_rect(Rect2(vil_a, vil_b - vil_a), Color(0.32, 0.28, 0.18, 0.38), true)
 
-	var city_a := _to_map(-140.0, -112.0, sz)
-	var city_b := _to_map(138.0, 112.0, sz)
+	var city_a := _to_map(-145.0, -105.0, sz)
+	var city_b := _to_map(142.0, 98.0, sz)
 	draw_rect(Rect2(city_a, city_b - city_a), Color(0.24, 0.26, 0.30, 0.48), true)
 
 	# Main highway + Miass cross streets
 	var hw_col := Color(0.54, 0.56, 0.58, 0.85)
 	draw_line(_to_map(-522.0, 0.0, sz), _to_map(140.0, 0.0, sz), hw_col, 3.0)
-	for cx in [-60.0, 0.0, 60.0]:
-		draw_line(_to_map(cx, -108.0, sz), _to_map(cx, 108.0, sz), Color(0.45, 0.47, 0.50, 0.70), 1.6)
-	for cz in [-60.0, 60.0]:
-		draw_line(_to_map(-134.0, cz, sz), _to_map(134.0, cz, sz), Color(0.45, 0.47, 0.50, 0.70), 1.6)
+	for cx in [-74.0, -42.0, -15.0, 25.0, 68.0, 103.0]:
+		draw_line(_to_map(cx, -100.0, sz), _to_map(cx, 95.0, sz), Color(0.45, 0.47, 0.50, 0.70), 1.6)
+	for cz in [-81.0, -59.0, -34.0, 38.0, 58.0]:
+		draw_line(_to_map(-140.0, cz, sz), _to_map(140.0, cz, sz), Color(0.45, 0.47, 0.50, 0.70), 1.6)
+	# Landmarks: plant management, ZiS-5V monument, DK of Automobile Builders
+	draw_circle(_to_map(-85.0, 28.0, sz), 2.6, Color(0.35, 0.75, 0.85, 0.95))
+	draw_circle(_to_map(-59.0, -9.0, sz), 2.6, Color(0.45, 0.90, 0.45, 0.95))
+	draw_circle(_to_map(88.0, -13.0, sz), 3.0, Color(0.98, 0.80, 0.35, 0.98))
 
 	# Horde cluster dots
 	for hp in _horde_markers:

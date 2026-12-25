@@ -17,7 +17,7 @@ var _mm_dark: MultiMeshInstance3D = null
 var _mm_lit: MultiMeshInstance3D = null
 var _mm_fire: MultiMeshInstance3D = null
 
-func register_building(cx: float, cz: float, w: float, h: float, d: float, base_col: Color) -> int:
+func register_building(cx: float, cz: float, w: float, h: float, d: float, base_col: Color, yaw: float = 0.0) -> int:
 	var b_id := buildings.size()
 	var nx := maxi(2, int(round(w / VOXEL_SIZE)))
 	var ny := maxi(2, int(round(h / VOXEL_SIZE)))
@@ -28,6 +28,8 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 
 	var cell_indices: Array[int] = []
 	var grid := {}
+	var cy := cos(yaw)
+	var syaw := sin(yaw)
 
 	for gy in ny:
 		for gx in nx:
@@ -35,13 +37,15 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 				var is_shell := (gx == 0 or gx == nx - 1 or gz == 0 or gz == nz - 1 or gy == ny - 1 or gy == 0)
 				if not is_shell:
 					continue
-				var wx := cx - w * 0.5 + (float(gx) + 0.5) * sx
+				var lx := -w * 0.5 + (float(gx) + 0.5) * sx
 				var wy := (float(gy) + 0.5) * sy
-				var wz := cz - d * 0.5 + (float(gz) + 0.5) * sz
+				var lz := -d * 0.5 + (float(gz) + 0.5) * sz
+				var wx := cx + cy * lx + syaw * lz
+				var wz := cz - syaw * lx + cy * lz
 				var v_idx := voxels.size()
 				var tint := base_col
 				if gy == ny - 1:
-					tint = Color(0.32, 0.34, 0.36)
+					tint = Color(0.48, 0.50, 0.54)
 				elif gy == 0:
 					tint = base_col.darkened(0.18)
 				voxels.append({
@@ -49,6 +53,7 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 					"pos": Vector3(wx, wy, wz),
 					"scale": Vector3(sx * 0.99, sy * 0.99, sz * 0.99),
 					"color": tint,
+					"yaw": yaw,
 					"alive": true,
 				})
 				cell_indices.append(v_idx)
@@ -56,11 +61,13 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 
 	buildings.append({
 		"id": b_id,
-		"cx": cx, "cz": cz, "hw": w * 0.5, "hd": d * 0.5, "h": h,
+		"cx": cx, "cz": cz, "hw": w * 0.5, "hd": d * 0.5, "h": h, "yaw": yaw,
 		"cells": cell_indices, "initial_count": cell_indices.size(),
 		"alive_count": cell_indices.size(), "collapsed": false, "grid": grid
 	})
-	_building_grid.insert_aabb(b_id, cx, cz, w * 0.5, d * 0.5)
+	var aabb_hw := absf(cy) * w * 0.5 + absf(syaw) * d * 0.5
+	var aabb_hd := absf(syaw) * w * 0.5 + absf(cy) * d * 0.5
+	_building_grid.insert_aabb(b_id, cx, cz, aabb_hw, aabb_hd)
 	return b_id
 
 func finalize_mesh() -> void:
@@ -84,7 +91,7 @@ func finalize_mesh() -> void:
 	mm.instance_count = voxels.size()
 	for i in voxels.size():
 		var v: Dictionary = voxels[i]
-		var xf := Transform3D(Basis().scaled(v["scale"]), v["pos"])
+		var xf := Transform3D(Basis(Vector3.UP, float(v.get("yaw", 0.0))).scaled(v["scale"]), v["pos"])
 		mm.set_instance_transform(i, xf)
 		mm.set_instance_color(i, v["color"])
 
@@ -92,6 +99,7 @@ func finalize_mesh() -> void:
 	_mmi.multimesh = mm
 	_mmi.material_override = mat
 	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_mmi.custom_aabb = AABB(Vector3(-170.0, -2.0, -130.0), Vector3(340.0, 40.0, 260.0))
 	add_child(_mmi)
 
 func bind_overlay_meshes(mm_bal: MultiMeshInstance3D, mm_dark: MultiMeshInstance3D, mm_lit: MultiMeshInstance3D, mm_fire: MultiMeshInstance3D, overlay_map: Dictionary) -> void:
@@ -101,13 +109,25 @@ func bind_overlay_meshes(mm_bal: MultiMeshInstance3D, mm_dark: MultiMeshInstance
 	_mm_fire = mm_fire
 	_overlays = overlay_map
 
+static func _to_local(b: Dictionary, x: float, z: float) -> Vector2:
+	var yaw := float(b.get("yaw", 0.0))
+	var dx := x - float(b["cx"])
+	var dz := z - float(b["cz"])
+	return Vector2(cos(yaw) * dx - sin(yaw) * dz, sin(yaw) * dx + cos(yaw) * dz)
+
+static func _to_world(b: Dictionary, lx: float, lz: float) -> Vector2:
+	var yaw := float(b.get("yaw", 0.0))
+	return Vector2(float(b["cx"]) + cos(yaw) * lx + sin(yaw) * lz,
+		float(b["cz"]) - sin(yaw) * lx + cos(yaw) * lz)
+
 func is_point_inside_building(x: float, z: float, margin: float) -> bool:
 	_building_grid.query_radius(x, z, margin, _tmp_bids)
 	for bid in _tmp_bids:
 		var b: Dictionary = buildings[bid]
 		if b["collapsed"]:
 			continue
-		if absf(x - float(b["cx"])) < float(b["hw"]) + margin and absf(z - float(b["cz"])) < float(b["hd"]) + margin:
+		var lp := _to_local(b, x, z)
+		if absf(lp.x) < float(b["hw"]) + margin and absf(lp.y) < float(b["hd"]) + margin:
 			return true
 	return false
 
@@ -119,10 +139,12 @@ func resolve_circle_against_buildings(pos: Vector3, radius: float) -> Dictionary
 		var b: Dictionary = buildings[bid]
 		if b["collapsed"]:
 			continue
-		var res := WorldPhysicsManager._push_circle_out_of_box(p.x, p.z, radius, b["cx"], b["cz"], b["hw"], b["hd"])
+		var lp := _to_local(b, p.x, p.z)
+		var res := WorldPhysicsManager._push_circle_out_of_box(lp.x, lp.y, radius, 0.0, 0.0, b["hw"], b["hd"])
 		if res["hit"]:
-			p.x = res["x"]
-			p.z = res["z"]
+			var wp := _to_world(b, float(res["x"]), float(res["z"]))
+			p.x = wp.x
+			p.z = wp.y
 			hit = true
 	return {"pos": p, "hit": hit}
 
@@ -132,7 +154,8 @@ func hit_test_point(pt: Vector3) -> bool:
 		var b: Dictionary = buildings[bid]
 		if b["collapsed"]:
 			continue
-		if pt.y <= float(b["h"]) + 0.5 and absf(pt.x - float(b["cx"])) < float(b["hw"]) + 0.4 and absf(pt.z - float(b["cz"])) < float(b["hd"]) + 0.4:
+		var lp := _to_local(b, pt.x, pt.z)
+		if pt.y <= float(b["h"]) + 0.5 and absf(lp.x) < float(b["hw"]) + 0.4 and absf(lp.y) < float(b["hd"]) + 0.4:
 			return true
 	return false
 
@@ -155,7 +178,8 @@ func get_occluding_buildings(cam_pos: Vector3, target_pos: Vector3) -> Array[int
 			continue
 		var cp := p0 + seg * t
 		var pad := 1.8
-		if absf(cp.x - bc.x) < float(b["hw"]) + pad and absf(cp.y - bc.y) < float(b["hd"]) + pad:
+		var lp := _to_local(b, cp.x, cp.y)
+		if absf(lp.x) < float(b["hw"]) + pad and absf(lp.y) < float(b["hd"]) + pad:
 			out.append(bid)
 	return out
 
@@ -174,7 +198,7 @@ func set_building_cutaway(bid: int, active: bool) -> void:
 		if active:
 			mm.set_instance_transform(int(v_idx), hide_xf)
 		else:
-			mm.set_instance_transform(int(v_idx), Transform3D(Basis().scaled(v["scale"]), v["pos"]))
+			mm.set_instance_transform(int(v_idx), Transform3D(Basis(Vector3.UP, float(v.get("yaw", 0.0))).scaled(v["scale"]), v["pos"]))
 
 func carve_crater(center: Vector3, radius: float, effects: Node) -> void:
 	var search_r := radius + 1.8

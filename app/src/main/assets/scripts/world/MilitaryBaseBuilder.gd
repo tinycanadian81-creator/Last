@@ -215,7 +215,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		physics.register_box(-162.0, dz, 1.2, 1.2)
 
 	var outpost_root := Node3D.new()
-	outpost_root.position = Vector3(-26.0, 0.0, 20.0)
+	outpost_root.position = Vector3(88.0, 0.0, 3.0) # DK plaza, east end of prospekt Avtozavodtsev
 	group.add_child(outpost_root)
 	var outpost_stages := _build_outpost_stages(outpost_root, mat_wood, mat_metal, mat_concrete, mat_dark)
 
