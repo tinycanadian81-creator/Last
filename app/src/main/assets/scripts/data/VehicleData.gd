@@ -62,9 +62,9 @@ static func create_for(id: String) -> VehicleData:
 	var v := VehicleData.new()
 	if id == "abrams":
 		v.vehicle_id = "abrams"
-		v.display_name = "M1A2 Abrams"
-		v.weapon_name = "120-мм пушка M256"
-		v.mass_tons = 62.0
+		v.display_name = "Т-72 «Урал»"
+		v.weapon_name = "125-мм пушка 2А46"
+		v.mass_tons = 41.0
 		v.ram_power = 2.15
 		v.max_hp = 185.0
 		v.armor = 0.56

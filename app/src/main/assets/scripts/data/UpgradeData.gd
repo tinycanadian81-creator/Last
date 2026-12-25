@@ -15,7 +15,7 @@ const VEHICLES := {
 		"default_unlocked": true,
 	},
 	"abrams": {
-		"name": "M1A2 Abrams",
+		"name": "Т-72 «Урал»",
 		"role": "Тяжёлый ОБТ • 120мм M256",
 		"desc": "Тяжёлая броня, мощный таран и фугасный залп большого радиуса (5.4м).",
 		"cost_credits": 0,

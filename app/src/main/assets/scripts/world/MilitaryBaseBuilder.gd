@@ -537,7 +537,7 @@ static func _build_hangar_complex(group: Node3D, physics: Node, pos: Vector3, ma
 	# Bay 3: steel repair ramp + tracked tank hull sticking out cleanly
 	for rx in [-1.15, 1.15]:
 		var ramp := _box(Vector3(0.75, 0.45, 4.8), mat_dark); ramp.position = Vector3(pos.x + bay_w + rx, 0.25, pos.z + 5.8); ramp.rotation_degrees.x = 7.0; group.add_child(ramp)
-	var abrams := AbramsBuilder.build()
+	var abrams := T72Builder.build()
 	var a_root: Node3D = abrams["root"]
 	a_root.position = Vector3(pos.x + bay_w, 0.38, pos.z + 4.4)
 	a_root.rotation.y = PI

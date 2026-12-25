@@ -61,7 +61,7 @@ func configure(p_vehicle_id: String, start_pos: Vector3, start_yaw: float = -PI 
 		spec = VehicleData.get_spec(vehicle_id)
 
 	if vehicle_id == "abrams":
-		model_refs = AbramsBuilder.build()
+		model_refs = T72Builder.build()
 	elif vehicle_id == "tigr":
 		model_refs = TigrBuilder.build("gun_support")
 	elif vehicle_id == "ural":
@@ -354,7 +354,10 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 
 	var wheel_roll_delta := -(speed * dt) / 0.56
 	for w in model_refs.get("wheels", []):
-		(w as Node3D).rotation.x += wheel_roll_delta
+		if vehicle_id == "abrams": # T-72 model space: axle is local Y
+			(w as Node3D).rotation.y += wheel_roll_delta
+		else:
+			(w as Node3D).rotation.x += wheel_roll_delta
 	for sp in model_refs.get("steer_pivots", []):
 		(sp as Node3D).rotation.y = steer_angle
 
@@ -375,7 +378,10 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 		recoil_offset = maxf(0.0, recoil_offset - dt * 1.45)
 	var br: Node3D = model_refs.get("barrel_recoil", null)
 	if br != null:
-		br.position.z = recoil_offset
+		if vehicle_id == "abrams":
+			br.position.x = -recoil_offset
+		else:
+			br.position.z = recoil_offset
 
 	_update_turret_transform()
 
@@ -474,10 +480,16 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 func _update_turret_transform() -> void:
 	var t_node: Node3D = model_refs.get("turret", null)
 	if t_node != null:
-		t_node.rotation.y = wrapf(turret_yaw - hull_yaw, -PI, PI)
+		if vehicle_id == "abrams": # T-72 model space: Z is up
+			t_node.rotation.z = -wrapf(turret_yaw - hull_yaw, -PI, PI)
+		else:
+			t_node.rotation.y = wrapf(turret_yaw - hull_yaw, -PI, PI)
 	var gp: Node3D = model_refs.get("gun_pivot", null)
 	if gp != null:
-		gp.rotation.x = barrel_pitch
+		if vehicle_id == "abrams":
+			gp.rotation.y = barrel_pitch
+		else:
+			gp.rotation.x = barrel_pitch
 
 func _update_aim_reticle() -> void:
 	if _reticle_root == null or not is_instance_valid(_reticle_root):

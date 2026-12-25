@@ -104,7 +104,7 @@ func _try_load_external(key: String) -> AudioStream:
 func _load_or_synthesize_streams() -> void:
 	# Primary SFX (drop-in res://audio/<key>.ogg overrides procedural fallback)
 	_streams["cannon_30"] = _or_gen("cannon_30", func(): return _gen_cannon(0.24, 138.0, 44.0, 0.80, 0.56))
-	_streams["cannon_120"] = _or_gen("cannon_120", func(): return _gen_cannon(0.42, 96.0, 28.0, 0.94, 0.68))
+	_streams["cannon_120"] = _or_gen("cannon_125", func(): return _gen_cannon(0.42, 96.0, 28.0, 0.94, 0.68))
 	_streams["mg"] = _or_gen("mg", func(): return _gen_shot(0.068, 290.0, 96.0, 0.36, 0.64))
 	_streams["ak"] = _or_gen("ak", func(): return _gen_shot(0.060, 340.0, 125.0, 0.28, 0.58))
 	_streams["explosion"] = _or_gen("explosion", func(): return _gen_explosion(0.56, 0.86))
@@ -125,6 +125,10 @@ func _load_or_synthesize_streams() -> void:
 		if zs != null:
 			_streams[zk] = zs
 	var eng_stream := _try_load_external("engine_loop")
+	_engine_t72 = _try_load_external("engine_t72")
+	if _engine_t72 is AudioStreamOggVorbis:
+		(_engine_t72 as AudioStreamOggVorbis).loop = true
+	_engine_btr = eng_stream
 	if eng_stream is AudioStreamOggVorbis:
 		(eng_stream as AudioStreamOggVorbis).loop = true
 	if eng_stream == null:
@@ -195,7 +199,15 @@ func set_weather_ambient(mode: String) -> void:
 func _on_weather_changed(mode: String) -> void:
 	set_weather_ambient(mode)
 
+var _engine_t72: AudioStream = null
+var _engine_btr: AudioStream = null
+
 func update_engine(speed_ratio: float, throttle: float, is_heavy: bool, active: bool) -> void:
+	var want: AudioStream = _engine_t72 if (is_heavy and _engine_t72 != null) else _engine_btr
+	if want != null and _engine_player.stream != want:
+		_engine_player.stream = want
+		if active and not muted:
+			_engine_player.play()
 	if _engine_player == null or _engine_player.stream == null:
 		return
 	if muted or not active:
