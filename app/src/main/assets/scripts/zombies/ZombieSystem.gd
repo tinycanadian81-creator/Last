@@ -114,13 +114,13 @@ func spawn_zombie(pos: Vector3, kind: String = "slow", zone: String = "city") ->
 func populate_initial_world(physics: Node) -> void:
 	clear_all()
 	# Highway pickets
-	for i in 22:
+	for i in 34:
 		var x := -445.0 + float(i) * 4.2 + randf_range(-1.5, 1.5)
 		var z := randf_range(-12.0, 12.0)
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(i, i > 4), "highway")
 
-	# Village Beregovoy initial zombies (~65)
-	for i in 65:
+	# Mashgorodok initial zombies, denser around Medeo/prospekt
+	for i in 130:
 		var x := randf_range(-345.0, -215.0)
 		var z := randf_range(-34.0, 34.0)
 		if physics != null and physics.is_point_blocked(x, z, 0.7):
@@ -128,11 +128,11 @@ func populate_initial_world(physics: Node) -> void:
 			z = randf_range(-9.0, 9.0)
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(i, true), "village")
 
-	# Miass Avtozavod district garrison (~780 zombies across the real
+	# Miass Avtozavod district garrison (~1020 zombies across the real
 	# prospekt Avtozavodtsev blocks, DK square and Predzavodskaya square)
 	var spawned := 0
 	var attempts := 0
-	while spawned < 780 and attempts < 3400:
+	while spawned < 1020 and attempts < 4600:
 		attempts += 1
 		var x := randf_range(-138.0, 140.0)
 		var z := randf_range(-105.0, 95.0)

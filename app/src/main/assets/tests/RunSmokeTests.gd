@@ -204,15 +204,15 @@ func _initialize() -> void:
 	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
 
 	print("[SMOKE] Registered zombies: ", zombies.active_count)
-	if zombies.active_count < 850:
-		printerr("[SMOKE] FAIL: Expected 850+ zombies, got ", zombies.active_count)
+	if zombies.active_count < 1150:
+		printerr("[SMOKE] FAIL: Expected 1150+ zombies, got ", zombies.active_count)
 		quit(1)
 		return
 
-	var horde_added := zombies.spawn_city_horde(180, Vector3(88.0, 0.0, 3.0), phys)
+	var horde_added := zombies.spawn_city_horde(280, Vector3(88.0, 0.0, 3.0), phys)
 	print("[SMOKE] City horde spawned: ", horde_added, " | total active: ", zombies.active_count)
-	if horde_added != 180:
-		printerr("[SMOKE] FAIL: Expected 180 horde zombies, got ", horde_added)
+	if horde_added != 280:
+		printerr("[SMOKE] FAIL: Expected 280 horde zombies, got ", horde_added)
 		quit(1)
 		return
 

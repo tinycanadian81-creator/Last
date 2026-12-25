@@ -9,12 +9,12 @@ var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vec
 
 func _ready() -> void:
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.14, 0.14, 1.35)
+	bm.size = Vector3(0.11, 0.11, 2.9) # long RESTAND-style tracer streak
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.emission_enabled = true
 	mat.emission = Color(1.0, 0.78, 0.25)
-	mat.emission_energy_multiplier = 2.6
+	mat.emission_energy_multiplier = 3.4
 
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -34,7 +34,7 @@ func _ready() -> void:
 func spawn(origin: Vector3, dir: Vector3, speed: float, dmg: float, splash_r: float, kind: String) -> void:
 	for i in MAX_PROJ:
 		if not _projs[i]["alive"]:
-			var col := Color(1.0, 0.85, 0.30) if kind.begins_with("shell") else Color(1.0, 0.62, 0.18)
+			var col := Color(1.0, 0.92, 0.55) if kind.begins_with("shell") else Color(1.0, 0.78, 0.35)
 			_projs[i] = {
 				"alive": true, "pos": origin, "vel": dir.normalized() * speed,
 				"dir": dir.normalized(), "dmg": dmg, "splash_r": splash_r,

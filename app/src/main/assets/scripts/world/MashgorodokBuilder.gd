@@ -29,7 +29,7 @@ static func build(world_root: Node3D, physics: Node, foliage: Node, effects: Nod
 		panel_mats.append(ProceduralTextures.make_material("panel_soviet", c, 0.88, 0.02))
 	var mat_roof := ProceduralTextures.make_material("roof_slate", Color(0.72, 0.74, 0.78), 0.9)
 	var mat_medeo_blue := StandardMaterial3D.new()
-	mat_medeo_blue.albedo_color = Color(0.10, 0.34, 0.62)
+	mat_medeo_blue.albedo_color = Color(0.17, 0.33, 0.49)
 	mat_medeo_blue.metallic = 0.55
 	mat_medeo_blue.roughness = 0.22
 	var mat_medeo_wall := ProceduralTextures.make_material("panel_soviet", Color(0.84, 0.76, 0.64), 0.8, 0.05)

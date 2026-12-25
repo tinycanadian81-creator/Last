@@ -275,8 +275,10 @@ func resolve_circle(pos: Vector3, radius: float, speed_mag: float = 0.0, push_wr
 					_wreck_grid.update_circle(int(w["id"]), float(w["x"]), float(w["z"]), float(w["r"]))
 					p.x += nx * (overlap * maxf(0.06, (1.0 - push_k * 0.72) / sqrt(mass_ratio)))
 					p.z += nz * (overlap * maxf(0.06, (1.0 - push_k * 0.72) / sqrt(mass_ratio)))
+					w["crushed"] = clampf(float(w["crushed"]) + speed_mag * 0.045, 0.0, 0.55)
 					var wn: Node3D = w.get("node", null)
 					if wn != null and is_instance_valid(wn):
+						wn.scale.y = 1.0 - float(w["crushed"])
 						wn.position.x = float(w["x"])
 						wn.position.z = float(w["z"])
 					_damage_wreck(w, (20.0 + speed_mag * 5.8) * ram_pow, effects, audio, zombie_sys)

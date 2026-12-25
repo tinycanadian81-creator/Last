@@ -17,8 +17,8 @@ var _blend_t: float = 1.0
 var _time: float = 0.0
 
 const PRESETS := {
-	"clear": {"bg": Color(0.24, 0.34, 0.46), "amb": Color(0.68, 0.74, 0.80), "amb_e": 0.42,
-		"fog": Color(0.46, 0.52, 0.58), "fog_d": 0.0014, "sun": Color(1.0, 0.94, 0.84), "sun_e": 1.05, "wind": 2.6},
+	"clear": {"bg": Color(0.30, 0.36, 0.42), "amb": Color(0.64, 0.67, 0.70), "amb_e": 0.42,
+		"fog": Color(0.46, 0.48, 0.50), "fog_d": 0.0014, "sun": Color(1.0, 0.94, 0.84), "sun_e": 1.05, "wind": 2.6},
 	"cloudy": {"bg": Color(0.20, 0.24, 0.30), "amb": Color(0.58, 0.62, 0.68), "amb_e": 0.42,
 		"fog": Color(0.34, 0.38, 0.44), "fog_d": 0.0022, "sun": Color(0.88, 0.90, 0.94), "sun_e": 0.88, "wind": 4.2},
 	"rain": {"bg": Color(0.12, 0.15, 0.19), "amb": Color(0.48, 0.54, 0.62), "amb_e": 0.44,

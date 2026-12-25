@@ -18,7 +18,7 @@ const BUILDING_CELL_SIZE: float = 24.0
 const ZOMBIE_CELL_SIZE: float = 8.0
 
 # Simulation limits
-const MAX_ZOMBIES: int = 1150
+const MAX_ZOMBIES: int = 1600 # RESTAND-density crowds
 const DEFAULT_ANIM_POOL_SIZE: int = 16
 const AMMO_CRATE_AMOUNT: int = 20
 const AMMO_RESERVE_BONUS: int = 30

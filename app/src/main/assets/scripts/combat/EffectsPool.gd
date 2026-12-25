@@ -221,6 +221,10 @@ func spawn_smoke(pos: Vector3, vel: Vector3, col: Color = Color(0.32, 0.33, 0.35
 	_smoke_cursor = (_smoke_cursor + 1) % MAX_SMOKE
 	_smokes[idx] = {"pos": pos, "vel": vel, "col": col, "size": sz * _particle_scale, "life": ttl, "max_life": ttl, "alpha": clampf(alpha_scale, 0.1, 2.0)}
 
+func spawn_dust(pos: Vector3, vel: Vector3, sz: float = 1.0) -> void:
+	spawn_smoke(pos, vel + Vector3(wind_vector.x * 0.35, 0.7, wind_vector.z * 0.35),
+		Color(0.55, 0.50, 0.42), 1.15 * sz, 1.25, 0.75)
+
 func spawn_muzzle_flash(pos: Vector3, dir: Vector3, sz: float = 1.0) -> void:
 	var cnt := maxi(2, int(round(5.0 * _particle_scale)))
 	for k in cnt:

@@ -56,6 +56,7 @@ var _haptics_enabled: bool = true
 var _hud_opacity: float = 0.94
 var _occlusion: OcclusionFader = OcclusionFader.new()
 var _tactical_ui_timer: float = 0.0
+var _dust_timer: float = 0.0
 var _repair_pad_timer: float = 0.0
 var _repair_pad_banner_cd: float = 0.0
 
@@ -221,7 +222,7 @@ func _apply_quality_and_headlights() -> void:
 
 func _setup_lighting_and_env() -> void:
 	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-46.0, 36.0, 0.0)
+	_sun.rotation_degrees = Vector3(-34.0, 38.0, 0.0) # low sun: long RESTAND-style shadows
 	_sun.shadow_enabled = true
 	# Shadow texel budget: mobile map is 2048 (project.godot) over a 95 m
 	# medium-preset range instead of 1024 over 135 m — roughly 2.8x denser
@@ -241,14 +242,14 @@ func _setup_lighting_and_env() -> void:
 	_fill = DirectionalLight3D.new()
 	_fill.rotation_degrees = Vector3(-35.0, -135.0, 0.0)
 	_fill.shadow_enabled = false
-	_fill.light_energy = 0.25
+	_fill.light_energy = 0.16
 	_fill.light_color = Color(0.68, 0.78, 0.92)
 	add_child(_fill)
 
 	var sky := Sky.new()
 	var proc := ProceduralSkyMaterial.new()
-	proc.sky_top_color = Color(0.24, 0.34, 0.46)
-	proc.sky_horizon_color = Color(0.52, 0.58, 0.64)
+	proc.sky_top_color = Color(0.30, 0.36, 0.42)
+	proc.sky_horizon_color = Color(0.55, 0.56, 0.56)
 	proc.ground_bottom_color = Color(0.16, 0.19, 0.16)
 	sky.sky_material = proc
 
@@ -261,7 +262,12 @@ func _setup_lighting_and_env() -> void:
 	e.fog_light_color = Color(0.46, 0.52, 0.58)
 	e.fog_density = 0.0014
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.88
+	e.tonemap_exposure = 0.92
+	# RESTAND grade: desaturated, contrasty, slightly dark
+	e.adjustment_enabled = true
+	e.adjustment_brightness = 0.97
+	e.adjustment_contrast = 1.18
+	e.adjustment_saturation = 0.50
 
 	_env = WorldEnvironment.new()
 	_env.environment = e
@@ -302,6 +308,19 @@ func _setup_ui(world_data: Dictionary) -> void:
 		if sm != null:
 			sm.set_setting("zoom_dist", _cam.zoom_dist)
 	)
+
+	var grade_layer := CanvasLayer.new()
+	grade_layer.layer = 5
+	add_child(grade_layer)
+	var grade_rect := ColorRect.new()
+	grade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	grade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grade_shader := load("res://shaders/grade_overlay.gdshader") as Shader
+	if grade_shader != null:
+		var gm := ShaderMaterial.new()
+		gm.shader = grade_shader
+		grade_rect.material = gm
+	grade_layer.add_child(grade_rect)
 
 	_menu_layer = CanvasLayer.new()
 	_menu_layer.layer = 10
@@ -725,6 +744,16 @@ func _process(delta: float) -> void:
 	_tick_repair_pad(dt)
 	_update_vehicle_blob_shadows()
 	_physics.tick(dt, _effects, _audio, _zombies)
+	# RESTAND dust kicked up by the wheels/tracks at speed
+	_dust_timer -= dt
+	if absf(float(_player.speed)) > 4.5 and _dust_timer <= 0.0:
+		_dust_timer = 0.07
+		var back := -_player.get_forward_dir()
+		var side := Vector3(-back.z, 0.0, back.x)
+		for sx in [-1.15, 1.15]:
+			_effects.spawn_dust(_player.position + back * 3.1 + side * sx + Vector3(0, 0.35, 0),
+				back * absf(float(_player.speed)) * 0.28 + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)),
+				clampf(absf(float(_player.speed)) / 12.0, 0.6, 1.5))
 	_foliage.crush_trees_near(_player.position, _player.get_hull_radius() + 0.5, _effects)
 	if _base_life != null:
 		_base_life.tick(dt, _player.position)

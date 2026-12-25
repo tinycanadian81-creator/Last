@@ -67,7 +67,7 @@ func start_mission(mission_id: String, world_data: Dictionary, zombie_sys: Node 
 		"village_evac":
 			var added_v := 0
 			if zombie_sys != null:
-				added_v = int(zombie_sys.spawn_village_wave(42, Vector3(-278.0, 0.0, 0.0), world_physics))
+				added_v = int(zombie_sys.spawn_village_wave(70, Vector3(-278.0, 0.0, 0.0), world_physics))
 			print("[DIAG][M2] mission_start village_evac phase=%s wave_added=%d total_zombies=%d" % [phase, added_v, int(zombie_sys.active_count) if zombie_sys != null else -1])
 			objective_changed.emit("Отразите волну зомби у магазина «Продукты» и прикройте Урал-4320")
 		"factory_raid":
@@ -157,7 +157,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				phase_timer = 0.0
 				_village_start_kills = int(zombie_sys.kill_count) if zombie_sys != null else 0
 				if zombie_sys != null:
-					zombie_sys.spawn_village_wave(42, Vector3(-278.0, 0.0, 0.0), world_physics)
+					zombie_sys.spawn_village_wave(70, Vector3(-278.0, 0.0, 0.0), world_physics)
 				objective_changed.emit("Отразите волну зомби у магазина «Продукты» и защитите жителей")
 				mission_message.emit("МАШГОРОДОК", "Район окружён! Зачистите парковку ТЦ «Медео» — к эвакуации готовится Урал-4320.")
 		"village_defense":
@@ -266,7 +266,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 					if outpost_stage >= 4:
 						phase = "city_horde"
 						phase_timer = 0.0
-						horde_total = int(zombie_sys.spawn_city_horde(180, p_pos, world_physics)) if zombie_sys != null else 0
+						horde_total = int(zombie_sys.spawn_city_horde(280, p_pos, world_physics)) if zombie_sys != null else 0
 						objective_changed.emit("Отразите гигантскую орду Миасса со всех улиц!")
 						mission_message.emit("МАССИРОВАННАЯ ОРДА!", "180 заражённых рвутся к укрепрайону со всех направлений! Держите оборону!")
 						return

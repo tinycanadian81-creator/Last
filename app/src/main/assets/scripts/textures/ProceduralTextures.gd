@@ -156,10 +156,11 @@ static func _make_asphalt(center_double: bool, dashed_center: bool, wet: bool = 
 		for x in s:
 			var u := float(x) / float(s)
 			var grit := (_hash2(x, y, 41) - 0.5) * 0.042
-			var patch := _smooth_noise(u, v, 6.0, 12) * 0.022 + _smooth_noise(u, v, 17.0, 77) * 0.014
+			var patch := _smooth_noise(u, v, 6.0, 12) * 0.045 + _smooth_noise(u, v, 17.0, 77) * 0.028
+			var oil := 0.05 if _smooth_noise(u, v, 4.0, 123) > 0.62 else 0.0 # dark oil/grime stains
 			var crack_v := absf(_smooth_noise(u, v, 10.0, 99) - 0.5)
 			var crack := 0.032 if crack_v < 0.008 else 0.0
-			var base := 0.21 + grit + patch - tire_l - tire_r - crack
+			var base := 0.175 + grit + patch - tire_l - tire_r - crack - oil
 			if wet:
 				base *= 0.72
 			var r := clampf(base, 0.06, 0.92)
@@ -337,9 +338,10 @@ static func _make_grass() -> ImageTexture:
 			var f1 := _smooth_noise(u, v, 6.0, 21)
 			var f2 := _smooth_noise(u, v, 18.0, 55)
 			var f3 := (_hash2(x, y, 22) - 0.5) * 0.08
-			var g := clampf(0.26 + f1 * 0.14 + f2 * 0.06 + f3, 0.12, 0.48)
-			var r := clampf(0.19 + f1 * 0.10 + f2 * 0.05 + f3 * 0.8, 0.08, 0.38)
-			var b := clampf(0.11 + f1 * 0.05 + f3 * 0.4, 0.05, 0.24)
+			var dry := _smooth_noise(u, v, 5.0, 87) # scorched/dry patches
+			var g := clampf(0.21 + f1 * 0.10 + f2 * 0.05 + f3 - dry * 0.03, 0.10, 0.40)
+			var r := clampf(0.20 + f1 * 0.08 + f2 * 0.04 + f3 * 0.8 + dry * 0.05, 0.08, 0.38)
+			var b := clampf(0.11 + f1 * 0.04 + f3 * 0.4, 0.05, 0.22)
 			data[idx] = int(r * 255.0)
 			data[idx + 1] = int(g * 255.0)
 			data[idx + 2] = int(b * 255.0)
