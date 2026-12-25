@@ -84,6 +84,14 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_banner("ЗИС-5В 8 ИЮЛЯ 1944", Color(0.16, 0.17, 0.18), Color(0.92, 0.88, 0.74))
 		"sign_predzavodskaya":
 			tex = _make_banner("ПРЕДЗАВОДСКАЯ ПЛОЩАДЬ", Color(0.13, 0.30, 0.24), Color(0.95, 0.96, 0.92))
+		"sign_medeo":
+			tex = _make_banner("МЕДЕО", Color(0.05, 0.22, 0.48), Color(0.75, 0.92, 1.0))
+		"sign_mashgorodok":
+			tex = _make_banner("МАШГОРОДОК", Color(0.10, 0.28, 0.34), Color(0.95, 0.97, 0.98))
+		"sign_oktyabrya":
+			tex = _make_banner("ПРОСПЕКТ ОКТЯБРЯ", Color(0.16, 0.20, 0.26), Color(0.94, 0.95, 0.96))
+		"sign_magnit":
+			tex = _make_banner("МАГНИТ", Color(0.72, 0.08, 0.10), Color(1.0, 0.98, 0.94))
 		"clock_dial":
 			tex = _make_clock_dial()
 		"heli_star":

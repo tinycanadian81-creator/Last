@@ -132,6 +132,62 @@ func _initialize() -> void:
 		printerr("[SMOKE] FAIL: projectile passed through the DK facade")
 		quit(1)
 		return
+	# Mashgorodok replaces Beregovoy: Medeo mall, paperclip park, panel
+	# quarters; prospekt + Medeo parking (evac) stay open, mall is solid.
+	var mash: Node = inst.get_node_or_null("WorldRoot/Mashgorodok")
+	if mash == null or mash.get_node_or_null("MedeoMall") == null or mash.get_node_or_null("ByurokratPark") == null:
+		printerr("[SMOKE] FAIL: Mashgorodok / Medeo / Byurokrat park missing!")
+		quit(1)
+		return
+	if inst.get_node_or_null("WorldRoot/VillageBeregovoy") != null:
+		printerr("[SMOKE] FAIL: Beregovoy village still built!")
+		quit(1)
+		return
+	for open_pt in [Vector2(-340.0, 0.0), Vector2(-300.0, 0.0), Vector2(-272.0, -12.5), Vector2(-240.0, 0.0), Vector2(-216.0, 0.0)]:
+		if phys.is_point_blocked(open_pt.x, open_pt.y, 0.6):
+			printerr("[SMOKE] FAIL: Mashgorodok route/evac point blocked: ", open_pt)
+			quit(1)
+			return
+	if not phys.is_point_blocked(-272.0, -27.0, 0.4):
+		printerr("[SMOKE] FAIL: Medeo mall has no collision")
+		quit(1)
+		return
+	# Seven bloody-clothed zombie appearances with walk/attack animation
+	if ZombieVisual.appearance_count() != 7:
+		printerr("[SMOKE] FAIL: expected 7 zombie appearances")
+		quit(1)
+		return
+	for app_i in 7:
+		var zv := ZombieVisual.new()
+		zv.setup(app_i)
+		zv.animate("walk", 1.3, float(app_i))
+		zv.animate("attack", 2.1, float(app_i))
+		zv.free()
+	# Abandoned cars: Lada + Toyota + Chinese brands present
+	for brand in ["Lada Vesta", "Toyota Camry", "Haval Jolion", "Chery Tiggo 7", "Geely Coolray"]:
+		if int(VehicleWreckSystem.brand_counts.get(brand, 0)) <= 0:
+			printerr("[SMOKE] FAIL: no abandoned cars of brand ", brand)
+			quit(1)
+			return
+	# Dynamic weather + wind, no player choice
+	var weather: Node = inst.get_node_or_null("WorldRoot/WeatherSystem")
+	if weather == null:
+		for c in inst.get_node("WorldRoot").get_children():
+			if c is WeatherSystem:
+				weather = c
+	if weather == null or not weather.has_method("tick"):
+		printerr("[SMOKE] FAIL: WeatherSystem missing")
+		quit(1)
+		return
+	var w0: Vector3 = weather.wind_vector
+	for step_i in 240:
+		weather.tick(0.5, Vector3(-272.0, 0.0, 0.0))
+	if weather.wind_vector.length() < 0.5 or weather.wind_strength <= 0.0:
+		printerr("[SMOKE] FAIL: wind not alive: ", weather.wind_vector)
+		quit(1)
+		return
+	print("[SMOKE] Mashgorodok OK: Medeo solid, evac open, 7 zombie looks, car brands=", VehicleWreckSystem.brand_counts.size(), " weather=", weather.mode, " wind=", weather.wind_vector)
+
 	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
 
 	print("[SMOKE] Registered zombies: ", zombies.active_count)

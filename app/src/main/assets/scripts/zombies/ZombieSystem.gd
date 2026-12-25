@@ -453,5 +453,5 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 	if not _diag_logged_tier0_first and nearby.size() > 0:
 		_diag_logged_tier0_first = true
 		print("[DIAG][M2] first_tier0_activation nearby=%d pool_limit=%d active=%d" % [nearby.size(), int(_anim.pool_limit), active_count])
-	_anim.update_tier0_pool(zombies, nearby, mm, p_pos, effects)
+	_anim.update_tier0_pool(zombies, nearby, mm, p_pos, effects, t)
 	_sync_stats()

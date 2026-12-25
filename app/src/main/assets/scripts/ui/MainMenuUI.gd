@@ -70,7 +70,7 @@ func _ready() -> void:
 	left_col.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Выведите бронемашину со двора военной базы через КПП №1, эвакуируйте село Береговое, спасите руководство завода «УРАЛ» и удержите оборону Миасса."
+	sub.text = "Выведите бронемашину со двора военной базы через КПП №1, эвакуируйте жителей Машгородка, спасите руководство завода «УРАЛ» и удержите оборону Миасса."
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94))

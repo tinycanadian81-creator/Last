@@ -49,6 +49,7 @@ func init_pool(max_zombies: int) -> void:
 			"tgt_is_soldier": false,
 			"tgt_soldier_idx": -1,
 			"anim_intent": "idle",
+			"appearance": 0,
 			"in_tier0": false,
 			"sees_target": false,
 		})
@@ -103,7 +104,9 @@ func alloc_and_spawn(pos: Vector3, kind: String, zone: String) -> int:
 			z["detonated"] = false
 			z["kind"] = kind
 			z["zone"] = zone
-			z["col"] = arch["color"]
+			z["appearance"] = randi() % 7
+			var tints := [Color(1.05, 0.92, 0.80), Color(0.95, 1.02, 1.05), Color(0.85, 0.95, 1.10), Color(1.0, 0.95, 0.88), Color(0.88, 1.05, 0.90), Color(1.02, 1.0, 1.05), Color(1.08, 0.85, 0.85)]
+			z["col"] = (arch["color"] as Color).lerp(tints[int(z["appearance"])], 0.55)
 			z["phase"] = randf() * TAU
 			z["ai_dir"] = Vector3.ZERO
 			z["tgt_pos"] = pos

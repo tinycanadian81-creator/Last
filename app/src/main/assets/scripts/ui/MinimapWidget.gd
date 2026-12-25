@@ -96,7 +96,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.04, 0.06, 0.08, 0.84), true)
 	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.95, 0.66, 0.22, 0.72), false, 2.0)
 
-	# District zones (Base, Village, Miass)
+	# District zones (Base, Mashgorodok, Miass)
 	var base_a := _to_map(-542.0, -71.0, sz)
 	var base_b := _to_map(-476.0, 25.0, sz)
 	draw_rect(Rect2(base_a, base_b - base_a), Color(0.18, 0.30, 0.18, 0.45), true)
@@ -116,7 +116,8 @@ func _draw() -> void:
 		draw_line(_to_map(cx, -100.0, sz), _to_map(cx, 95.0, sz), Color(0.45, 0.47, 0.50, 0.70), 1.6)
 	for cz in [-81.0, -59.0, -34.0, 38.0, 58.0]:
 		draw_line(_to_map(-140.0, cz, sz), _to_map(140.0, cz, sz), Color(0.45, 0.47, 0.50, 0.70), 1.6)
-	# Landmarks: plant management, ZiS-5V monument, DK of Automobile Builders
+	# Landmarks: Medeo mall in Mashgorodok, plant management, ZiS-5V, DK
+	draw_circle(_to_map(-272.0, -27.0, sz), 2.8, Color(0.30, 0.65, 0.98, 0.95))
 	draw_circle(_to_map(-85.0, 28.0, sz), 2.6, Color(0.35, 0.75, 0.85, 0.95))
 	draw_circle(_to_map(-59.0, -9.0, sz), 2.6, Color(0.45, 0.90, 0.45, 0.95))
 	draw_circle(_to_map(88.0, -13.0, sz), 3.0, Color(0.98, 0.80, 0.35, 0.98))

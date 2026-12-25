@@ -4,7 +4,6 @@ class_name PauseSettingsModal
 signal resumed()
 signal restart_requested()
 signal main_menu_requested()
-signal weather_cycled(mode: String)
 signal quality_cycled()
 signal control_scheme_cycled()
 signal haptics_toggled()
@@ -74,7 +73,7 @@ func _ready() -> void:
 	_scroll.add_child(vb)
 
 	var w_lbl := Label.new()
-	w_lbl.text = "Погода и графика:"
+	w_lbl.text = "Графика (погода в игре динамическая, с ветром):"
 	vb.add_child(w_lbl)
 
 	var wq_row := HBoxContainer.new()
@@ -82,12 +81,10 @@ func _ready() -> void:
 	vb.add_child(wq_row)
 
 	_weather_btn = Button.new()
-	_weather_btn.text = "ПОГОДА: ЯСНО"
+	_weather_btn.text = "ПОГОДА: ДИНАМИЧЕСКАЯ"
+	_weather_btn.disabled = true
 	_weather_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_weather_btn.custom_minimum_size = Vector2(0, 48)
-	_weather_btn.pressed.connect(func():
-		weather_cycled.emit("")
-	)
 	wq_row.add_child(_weather_btn)
 
 	_quality_btn = Button.new()
@@ -182,7 +179,9 @@ func set_weather_label(w_mode: String) -> void:
 			rus = "ЛИВЕНЬ И ВЕТЕР"
 		elif w_mode == "ash_storm":
 			rus = "ПЕПЕЛЬНАЯ БУРЯ"
-		_weather_btn.text = "ПОГОДА: " + rus
+		elif w_mode == "cloudy":
+			rus = "ПАСМУРНО, ВЕТЕР"
+		_weather_btn.text = "ПОГОДА СЕЙЧАС: " + rus + " (меняется сама)"
 
 func set_quality_label(preset: String) -> void:
 	if _quality_btn != null:

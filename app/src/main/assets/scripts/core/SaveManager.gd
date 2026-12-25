@@ -27,7 +27,6 @@ func _default_data() -> Dictionary:
 			"muted": false,
 			"aim_sens": 1.0,
 			"zoom_dist": 34.0,
-			"weather_mode": "clear",
 			"graphics_quality": "medium",
 			"control_scheme": "arrows",
 			"haptics": true,

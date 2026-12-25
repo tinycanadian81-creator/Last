@@ -63,7 +63,7 @@ func start_mission(mission_id: String, world_data: Dictionary, zombie_sys: Node 
 
 	match active_mission_id:
 		"base_breakout":
-			objective_changed.emit("Выезжайте через КПП №1 и пробейтесь до села Береговое")
+			objective_changed.emit("Выезжайте через КПП №1 и пробейтесь до Машгородка")
 		"village_evac":
 			var added_v := 0
 			if zombie_sys != null:
@@ -144,13 +144,13 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				_boom_open = true
 				phase = "travel_to_village"
 				phase_timer = 0.0
-				objective_changed.emit("Двигайтесь по трассе к селу Береговое")
-				mission_message.emit("ШЛАГБАУМ ОТКРЫТ", "На трассе впереди блокпосты заражённых. Направляйтесь в Береговое.")
+				objective_changed.emit("Двигайтесь по трассе к Машгородку")
+				mission_message.emit("ШЛАГБАУМ ОТКРЫТ", "На трассе впереди блокпосты заражённых. Направляйтесь в Машгородок.")
 		"travel_to_village":
 			if p_pos.x > -346.0:
 				if active_mission_id == "base_breakout":
-					objective_changed.emit("Прорыв к селу Береговое выполнен!")
-					mission_message.emit("ЗАДАЧА ВЫПОЛНЕНА", "Блокпосты прорваны! Село Береговое впереди.")
+					objective_changed.emit("Прорыв к Машгородку выполнен!")
+					mission_message.emit("ЗАДАЧА ВЫПОЛНЕНА", "Блокпосты прорваны! Машгородок впереди.")
 					_finish_active_mission()
 					return
 				phase = "village_defense"
@@ -159,7 +159,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				if zombie_sys != null:
 					zombie_sys.spawn_village_wave(42, Vector3(-278.0, 0.0, 0.0), world_physics)
 				objective_changed.emit("Отразите волну зомби у магазина «Продукты» и защитите жителей")
-				mission_message.emit("СЕЛО БЕРЕГОВОЕ", "Село окружено! Зачистите центр Берегового — к эвакуации готовится Урал-4320.")
+				mission_message.emit("МАШГОРОДОК", "Район окружён! Зачистите парковку ТЦ «Медео» — к эвакуации готовится Урал-4320.")
 		"village_defense":
 			var near_v := int(zombie_sys.count_in_radius(Vector3(-278.0, 0.0, 0.0), 68.0)) if zombie_sys != null else 0
 			var gained := (int(zombie_sys.kill_count) - _village_start_kills) if zombie_sys != null else 0
@@ -173,12 +173,12 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 				mission_message.emit("ЭВАКУАЦИЯ НА УРАЛЕ", "Урал-4320 прибыл! Прикройте посадку жителей у сельской площади.")
 		"village_evac":
 			if civ_group == null or not is_instance_valid(civ_group) or String(civ_group.state) == "failed":
-				_fail_active_mission("Эвакуация жителей Берегового сорвана: Урал-4320 не смог вывезти людей")
+				_fail_active_mission("Эвакуация жителей Машгородка сорвана: Урал-4320 не смог вывезти людей")
 				return
 			if String(civ_group.state) == "done":
 				print("[DIAG][M2] village_evac_done active_mission=%s" % active_mission_id)
 				if active_mission_id == "village_evac":
-					objective_changed.emit("Жители Берегового спасены!")
+					objective_changed.emit("Жители Машгородка спасены!")
 					mission_message.emit("ЖИТЕЛИ СПАСЕНЫ", "Урал-4320 успешно эвакуировал село!")
 					_finish_active_mission()
 					return

@@ -7,6 +7,7 @@ class_name ZombieAnimation
 #   Tier 2: Frozen distant instances beyond 160m (handled by caller skipping tick updates)
 
 const CombatCls := preload("res://scripts/zombies/ZombieCombat.gd")
+const VisualCls := preload("res://scripts/zombies/ZombieVisual.gd")
 
 const MAX_POOL_SLOTS := 32
 const ENTER_DIST2 := 1296.0 # 36m
@@ -21,21 +22,25 @@ var _boss_mesh: Node3D = null
 var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -100.0, 0.0))
 
 static func build_silhouette_mesh() -> ArrayMesh:
-	# Low-poly humanoid zombie silhouette (~44 tris): legs, hunched torso, arms, head
+	# Low-poly clothed zombie silhouette: trousers, shirt, bloody chest, pale head.
+	# Instance colour tints the whole figure per appearance.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_box(st, Vector3(-0.14, 0.40, 0.0), Vector3(0.18, 0.80, 0.20), 0.72)  # left leg
-	_add_box(st, Vector3(0.14, 0.40, 0.02), Vector3(0.18, 0.80, 0.20), 0.72)  # right leg
-	_add_box(st, Vector3(0.0, 1.08, -0.05), Vector3(0.56, 0.68, 0.34), 0.96)  # hunched torso
-	_add_box(st, Vector3(-0.34, 1.15, -0.24), Vector3(0.16, 0.18, 0.50), 0.88) # left arm forward
-	_add_box(st, Vector3(0.34, 1.13, -0.26), Vector3(0.16, 0.18, 0.52), 0.88)  # right arm forward
-	_add_box(st, Vector3(0.0, 1.60, -0.10), Vector3(0.32, 0.34, 0.32), 1.05)   # head
+	_add_box(st, Vector3(-0.14, 0.40, 0.0), Vector3(0.18, 0.80, 0.20), Color(0.30, 0.33, 0.42))  # trouser leg
+	_add_box(st, Vector3(0.14, 0.40, 0.02), Vector3(0.18, 0.80, 0.20), Color(0.26, 0.29, 0.38))
+	_add_box(st, Vector3(0.0, 1.08, -0.05), Vector3(0.56, 0.68, 0.34), Color(0.72, 0.70, 0.66))  # shirt torso
+	_add_box(st, Vector3(0.04, 1.12, -0.24), Vector3(0.36, 0.42, 0.05), Color(0.48, 0.07, 0.08)) # blood on chest
+	_add_box(st, Vector3(-0.34, 1.15, -0.24), Vector3(0.16, 0.18, 0.50), Color(0.62, 0.58, 0.46)) # arm reaching
+	_add_box(st, Vector3(0.34, 1.13, -0.26), Vector3(0.16, 0.18, 0.52), Color(0.58, 0.54, 0.42))
+	_add_box(st, Vector3(-0.34, 1.15, -0.52), Vector3(0.15, 0.15, 0.12), Color(0.45, 0.06, 0.07)) # bloody hand
+	_add_box(st, Vector3(0.34, 1.13, -0.55), Vector3(0.15, 0.15, 0.12), Color(0.45, 0.06, 0.07))
+	_add_box(st, Vector3(0.0, 1.60, -0.10), Vector3(0.32, 0.34, 0.32), Color(0.74, 0.68, 0.55))   # pale head
+	_add_box(st, Vector3(0.0, 1.79, -0.08), Vector3(0.34, 0.10, 0.34), Color(0.18, 0.14, 0.10))   # hair
 	st.generate_normals()
 	return st.commit()
 
-static func _add_box(st: SurfaceTool, center: Vector3, sz: Vector3, shade: float) -> void:
+static func _add_box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color) -> void:
 	var h := sz * 0.5
-	var c := Color(shade, shade, shade, 1.0)
 	var p := [
 		center + Vector3(-h.x, -h.y, -h.z),
 		center + Vector3( h.x, -h.y, -h.z),
@@ -47,48 +52,27 @@ static func _add_box(st: SurfaceTool, center: Vector3, sz: Vector3, shade: float
 		center + Vector3(-h.x,  h.y,  h.z),
 	]
 	var quads := [
-		[4, 5, 6, 7], # back (+Z)
-		[1, 0, 3, 2], # front (-Z)
-		[0, 4, 7, 3], # left
-		[5, 1, 2, 6], # right
-		[7, 6, 2, 3], # top
-		[0, 1, 5, 4], # bottom
+		[4, 5, 6, 7], [1, 0, 3, 2], [0, 4, 7, 3],
+		[5, 1, 2, 6], [7, 6, 2, 3], [0, 1, 5, 4],
 	]
 	for q in quads:
-		st.set_color(c); st.add_vertex(p[q[0]])
-		st.set_color(c); st.add_vertex(p[q[1]])
-		st.set_color(c); st.add_vertex(p[q[2]])
-		st.set_color(c); st.add_vertex(p[q[0]])
-		st.set_color(c); st.add_vertex(p[q[2]])
-		st.set_color(c); st.add_vertex(p[q[3]])
+		st.set_color(col); st.add_vertex(p[q[0]])
+		st.set_color(col); st.add_vertex(p[q[1]])
+		st.set_color(col); st.add_vertex(p[q[2]])
+		st.set_color(col); st.add_vertex(p[q[0]])
+		st.set_color(col); st.add_vertex(p[q[2]])
+		st.set_color(col); st.add_vertex(p[q[3]])
 
 func init_pool(parent: Node3D, initial_limit: int) -> void:
 	pool_limit = clampi(initial_limit, 8, MAX_POOL_SLOTS)
 	_ghoul_pool.clear()
 	_slot_to_zidx.clear()
 	for i in MAX_POOL_SLOTS:
-		var g := ExternalAssetLoader.instantiate_rigged_cached("res://models/external/ghoul_animation.glb", 1.85, "height", 180.0)
-		if g == null:
-			break
+		var g := VisualCls.new()
+		g.setup(i % VisualCls.appearance_count())
 		g.visible = false
 		parent.add_child(g)
-		var ap := ExternalAssetLoader.find_animation_player(g)
-		var cur_anim := ""
-		if ap != null:
-			ap.active = true
-			ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
-			for anim_name in ["walk", "run", "idle", "attack", "shoot"]:
-				if ap.has_animation(anim_name):
-					var anim := ap.get_animation(anim_name)
-					if anim != null and anim_name in ["walk", "run", "idle"]:
-						anim.loop_mode = Animation.LOOP_LINEAR
-			if ap.has_animation("walk"):
-				var w_anim := ap.get_animation("walk")
-				var w_len := w_anim.length if w_anim != null else 0.8
-				ap.play("walk")
-				ap.seek(randf() * clampf(w_len * 0.9, 0.1, 0.8), true)
-				cur_anim = "walk"
-		_ghoul_pool.append({"node": g, "ap": ap, "cur_anim": cur_anim})
+		_ghoul_pool.append({"node": g, "ap": null, "cur_anim": "", "appearance": i % VisualCls.appearance_count()})
 		_slot_to_zidx.append(-1)
 
 func set_pool_limit(limit: int) -> void:
@@ -137,34 +121,12 @@ func clear_boss(effects: Node = null) -> void:
 func ensure_boss_visual(parent: Node3D, pos: Vector3) -> void:
 	if _boss_mesh != null and is_instance_valid(_boss_mesh):
 		_boss_mesh.queue_free()
-	var g := ExternalAssetLoader.instantiate_rigged_cached("res://models/external/ghoul_animation.glb", 4.6, "height", 180.0)
-	if g != null:
-		ExternalAssetLoader.tint_meshes(g, Color(1.0, 0.32, 0.26), 0.18)
-		g.position = Vector3(pos.x, 0.0, pos.z)
-		parent.add_child(g)
-		var ap := ExternalAssetLoader.find_animation_player(g)
-		if ap != null:
-			ap.active = true
-			ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
-			if ap.has_animation("run"):
-				var anim := ap.get_animation("run")
-				if anim != null:
-					anim.loop_mode = Animation.LOOP_LINEAR
-				ap.play("run")
-		_boss_mesh = g
-		return
-	var root := MeshInstance3D.new()
-	root.mesh = build_silhouette_mesh()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.46, 0.11, 0.13)
-	mat.emission_enabled = true
-	mat.emission = Color(0.55, 0.08, 0.08)
-	mat.emission_energy_multiplier = 0.8
-	root.material_override = mat
-	root.scale = Vector3(2.4, 2.5, 2.4)
-	root.position = Vector3(pos.x, 0.0, pos.z)
-	parent.add_child(root)
-	_boss_mesh = root
+	var g := VisualCls.new()
+	g.setup(6) # tracksuit brute, scaled up
+	g.scale = Vector3(2.35, 2.55, 2.35)
+	g.position = Vector3(pos.x, 0.0, pos.z)
+	parent.add_child(g)
+	_boss_mesh = g
 
 func remove_boss_visual(effects: Node = null) -> void:
 	if _boss_mesh != null and is_instance_valid(_boss_mesh):
@@ -178,6 +140,8 @@ func update_boss(z: Dictionary, t: float, effects: Node) -> void:
 		var zp: Vector3 = z["pos"]
 		_boss_mesh.position = Vector3(zp.x, 0.0, zp.z)
 		_boss_mesh.rotation.y = float(z["yaw"])
+		if _boss_mesh is ZombieVisual:
+			(_boss_mesh as ZombieVisual).animate(String(z.get("anim_intent", "run")), t, float(z["phase"]))
 		if effects != null and effects.has_method("update_blob_shadow"):
 			effects.update_blob_shadow(BOSS_BLOB_SLOT, zp, float(z["yaw"]), 3.0, 3.4)
 
@@ -199,7 +163,7 @@ func update_multimesh_instance(mm: MultiMesh, idx: int, z: Dictionary, t: float)
 	mm.set_instance_transform(idx, xf)
 	mm.set_instance_color(idx, col)
 
-func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm: MultiMesh, p_pos: Vector3, effects: Node) -> void:
+func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm: MultiMesh, p_pos: Vector3, effects: Node, t: float = 0.0) -> void:
 	var active_slots := mini(pool_limit, _ghoul_pool.size())
 	if active_slots <= 0:
 		for s in _slot_to_zidx.size():
@@ -269,20 +233,13 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm
 			gn.scale = sc * (1.0 + 0.12 * (hit_f / 0.14))
 		else:
 			gn.scale = sc
-		var ap: AnimationPlayer = pool_item["ap"]
+		var app_idx := int(z.get("appearance", 0)) % VisualCls.appearance_count()
+		if int(pool_item.get("appearance", -1)) != app_idx:
+			(gn as ZombieVisual).setup(app_idx)
+			pool_item["appearance"] = app_idx
 		var want_anim := String(z.get("anim_intent", "walk"))
-		if ap != null:
-			if want_anim == "hit":
-				want_anim = "idle"
-			elif want_anim == "attack" and not ap.has_animation("attack") and ap.has_animation("shoot"):
-				want_anim = "shoot"
-			if not ap.has_animation(want_anim):
-				want_anim = "run" if ap.has_animation("run") and String(z["kind"]) == "fast" else ("walk" if ap.has_animation("walk") else "idle")
-			var need_restart := (String(pool_item["cur_anim"]) != want_anim) or (not ap.is_playing()) or (String(ap.current_animation) != want_anim)
-			if need_restart and ap.has_animation(want_anim):
-				ap.active = true
-				ap.play(want_anim)
-				pool_item["cur_anim"] = want_anim
+		(gn as ZombieVisual).animate(want_anim, t, float(z["phase"]))
+		pool_item["cur_anim"] = want_anim
 		mm.set_instance_transform(zi, _hide_xf)
 		if effects != null and effects.has_method("update_blob_shadow"):
 			var bsz := float(z["r"]) * 2.0

@@ -89,7 +89,7 @@ func _ready() -> void:
 	_world_root.add_child(_foliage)
 
 	var base_data := MilitaryBaseBuilder.build(_world_root, _physics, _effects, _foliage)
-	var village_data := VillageBuilder.build(_world_root, _physics, _foliage, _effects)
+	var village_data := MashgorodokBuilder.build(_world_root, _physics, _foliage, _effects)
 	var city_data := MiassCityBuilder.build(_world_root, _voxels, _physics, _foliage, _effects)
 	_voxels.finalize_mesh()
 	VehicleWreckSystem.spawn_all(_world_root, _physics, _effects)
@@ -185,9 +185,6 @@ func _apply_saved_settings() -> void:
 		v_ui = clampf(float(save_mgr.get_setting("vol_ui", 0.80)), 0.0, 1.0)
 		_aim_sens = clampf(float(save_mgr.get_setting("aim_sens", 1.0)), 0.4, 2.0)
 		_cam.zoom_dist = clampf(float(save_mgr.get_setting("zoom_dist", 34.0)), 20.0, 54.0)
-		var w_mode := String(save_mgr.get_setting("weather_mode", "clear"))
-		if w_mode in ["clear", "rain", "ash_storm"]:
-			_weather.set_weather(w_mode)
 		var q_mode := String(save_mgr.get_setting("graphics_quality", "medium"))
 		if q_mode in GraphicsQualityManager.PRESETS:
 			_quality_preset = q_mode
@@ -416,16 +413,6 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_pause_modal.main_menu_requested.connect(func():
 		_set_paused(false)
 		_start_preview_mode(world_data)
-	)
-	_pause_modal.weather_cycled.connect(func(_m: String):
-		var nm := _weather.cycle_weather()
-		_audio.set_weather_ambient(nm)
-		_pause_modal.set_weather_label(nm)
-		if _player != null:
-			_player.set_headlight_factor(_weather.get_headlight_factor())
-		var sm := get_node_or_null("/root/SaveManager")
-		if sm != null:
-			sm.set_setting("weather_mode", nm)
 	)
 	_pause_modal.bus_volume_changed.connect(func(bus_name: String, val: float):
 		_audio.set_bus_volume(bus_name, val)
@@ -711,6 +698,8 @@ func _process(delta: float) -> void:
 			_base_life.tick(dt, _player.position if _player != null else Vector3(99999.0, 0.0, 99999.0))
 		_cam.tick(dt, Vector3(-502.0, 0.0, 2.0) + Vector3(sin(_time * 0.35) * 4.0, 0.0, cos(_time * 0.35) * 2.5))
 		_weather.tick(dt, _cam.position)
+		_effects.set_wind(_weather.wind_vector)
+		_foliage.set_wind_strength(_weather.wind_strength)
 		_foliage.tick(_time)
 		return
 
@@ -749,6 +738,10 @@ func _process(delta: float) -> void:
 	_projectiles.tick(dt, _zombies, _voxels, _effects, _audio, _physics)
 	_effects.tick(dt, _time, _cam.position)
 	_weather.tick(dt, _player.position)
+	_effects.set_wind(_weather.wind_vector)
+	_foliage.set_wind_strength(_weather.wind_strength)
+	if _pause_modal != null:
+		_pause_modal.set_weather_label(_weather.mode)
 	_foliage.tick(_time)
 	var vel_vec := _player.get_forward_dir() * float(_player.speed)
 	var aim_dir := Vector3(-sin(_player.turret_yaw), 0.0, -cos(_player.turret_yaw))

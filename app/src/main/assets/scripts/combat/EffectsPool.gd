@@ -6,7 +6,7 @@ const MAX_SPARK := 140
 const MAX_DEBRIS := 160
 const MAX_TRACKS := 240
 const MAX_BLOOD := 120
-const MAX_FIRES := 56
+const MAX_FIRES := 160
 const MAX_BLOBS := 64
 
 var _smoke_mmi: MultiMeshInstance3D
@@ -31,6 +31,8 @@ var _burst_fires: Array[Dictionary] = []
 var _smokestacks: Array[Dictionary] = []
 var _fire_tex: Texture2D = null
 var _use_batched_fire: bool = false
+var _fire_mat: ShaderMaterial = null
+var wind_vector: Vector3 = Vector3(2.2, 0.0, 0.9)
 
 # Single reusable dynamic light for muzzle/explosion flashes (avoids light churn on mobile).
 var _flash_light: OmniLight3D = null
@@ -105,17 +107,14 @@ func _ready() -> void:
 	_blob_mmi = _create_pool(blob_qm, MAX_BLOBS, false, false, blob_mat)
 
 	# Batched MultiMesh animated fire billboards (replaces 56 separate Sprite3D draw calls).
-	_fire_tex = ExternalAssetLoader.load_texture("res://textures/external/fire_sheet_3x3.png")
 	var fire_shader := load("res://shaders/fire_billboard.gdshader") as Shader
-	if _fire_tex != null and fire_shader != null:
+	if fire_shader != null:
 		_use_batched_fire = true
 		var fire_qm := QuadMesh.new()
 		fire_qm.size = Vector2(1.85, 2.25)
-		var fmat := ShaderMaterial.new()
-		fmat.shader = fire_shader
-		fmat.set_shader_parameter("fire_atlas", _fire_tex)
-		fmat.set_shader_parameter("grid_size", Vector2(3.0, 3.0))
-		_fire_mmi = _create_pool(fire_qm, MAX_FIRES, false, true, fmat, true)
+		_fire_mat = ShaderMaterial.new()
+		_fire_mat.shader = fire_shader
+		_fire_mmi = _create_pool(fire_qm, MAX_FIRES, false, true, _fire_mat, true)
 	else:
 		var fire_bm := BoxMesh.new()
 		fire_bm.size = Vector3(0.95, 1.45, 0.95)
@@ -204,6 +203,11 @@ func clear_blob_shadow(slot: int) -> void:
 		return
 	_blob_mmi.multimesh.set_instance_transform(slot, _hide_xf)
 
+func set_wind(wind: Vector3) -> void:
+	wind_vector = wind
+	if _fire_mat != null:
+		_fire_mat.set_shader_parameter("wind_lean", Vector2(clampf(wind.x * 0.045, -0.45, 0.45), clampf(wind.z * 0.045, -0.45, 0.45)))
+
 func add_ambient_fire(pos: Vector3, fire_scale: float = 1.0) -> void:
 	if _ambient_fires.size() >= 44:
 		return
@@ -285,13 +289,21 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 		var fp: Vector3 = f["pos"]
 		var sc: float = f["scale"]
 		var pulse := sc * (0.86 + 0.24 * sin(t * 10.0 + float(fi) * 1.9))
-		if f_idx < MAX_FIRES:
-			if _use_batched_fire:
-				f_mm.set_instance_transform(f_idx, Transform3D(Basis().scaled(Vector3(pulse, pulse * 1.15, pulse)), fp + Vector3(0.0, 0.58 * pulse, 0.0)))
+		if _use_batched_fire:
+			# Three layered tongues: bright core, main body, outer lick
+			var layers := [[0.62, 0.95, 0.0, 0.0], [1.0, 1.18, 0.45, 0.35], [1.28, 0.92, 0.85, -0.4]]
+			for li in layers.size():
+				if f_idx >= MAX_FIRES:
+					break
+				var lay: Array = layers[li]
+				var ls := pulse * float(lay[0])
+				var off := Vector3(float(lay[3]) * pulse * 0.35, 0.58 * pulse * float(lay[1]), float(lay[3]) * pulse * 0.2)
+				f_mm.set_instance_transform(f_idx, Transform3D(Basis().scaled(Vector3(ls, ls * float(lay[1]), ls)), fp + off))
 				f_mm.set_instance_color(f_idx, Color(1.2, 1.0, 0.9, 0.94))
-				f_mm.set_instance_custom_data(f_idx, Color(float(f.get("phase", 0.0)), 10.5, 0.94, 0.0))
-			else:
-				f_mm.set_instance_transform(f_idx, Transform3D(Basis(Vector3.UP, t * 2.5 + float(fi)).scaled(Vector3(pulse * 0.7, pulse, pulse * 0.7)), fp))
+				f_mm.set_instance_custom_data(f_idx, Color(float(f.get("phase", 0.0)) + float(li) * 1.7, 11.0, 0.94, float(lay[2])))
+				f_idx += 1
+		elif f_idx < MAX_FIRES:
+			f_mm.set_instance_transform(f_idx, Transform3D(Basis(Vector3.UP, t * 2.5 + float(fi)).scaled(Vector3(pulse * 0.7, pulse, pulse * 0.7)), fp))
 			f_idx += 1
 		f["emit"] = float(f["emit"]) - dt
 		if float(f["emit"]) <= 0.0:
@@ -299,7 +311,7 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 			if fp.distance_squared_to(cam_pos) < 16000.0:
 				spawn_smoke(
 					fp + Vector3(randf_range(-0.25, 0.25), 0.7, randf_range(-0.25, 0.25)),
-					Vector3(0.8 + randf_range(-0.5, 0.5), 2.5 + randf_range(-0.3, 0.6), 0.3 + randf_range(-0.4, 0.4)),
+					Vector3(wind_vector.x * 0.55 + randf_range(-0.5, 0.5), 2.5 + randf_range(-0.3, 0.6), wind_vector.z * 0.55 + randf_range(-0.4, 0.4)),
 					Color(0.38, 0.37, 0.35),
 					1.05 * sc,
 					1.45
