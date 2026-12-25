@@ -43,7 +43,8 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 				var wx := cx + cy * lx + syaw * lz
 				var wz := cz - syaw * lx + cy * lz
 				var v_idx := voxels.size()
-				var tint := base_col
+				var vary := 0.92 + 0.16 * fposmod(sin(float(gx * 37 + gy * 91 + gz * 53 + b_id * 17)) * 43758.5453, 1.0)
+				var tint := Color(base_col.r * vary, base_col.g * vary, base_col.b * vary)
 				if gy == ny - 1:
 					tint = Color(0.48, 0.50, 0.54)
 				elif gy == 0:

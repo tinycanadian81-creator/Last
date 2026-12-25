@@ -388,41 +388,75 @@ static func _make_water() -> ImageTexture:
 	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_brick(col: Color, mortar: Color) -> ImageTexture:
-	var s := 256
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
 	for y in s:
-		var row := int(y / 8)
-		var off := 8 if (row % 2 == 1) else 0
-		var y_seam := (y % 8 == 0)
+		var row := int(y / 16)
+		var off := 16 if (row % 2 == 1) else 0
+		var y_seam := (y % 16 <= 1)
 		for x in s:
-			var col_b := int((x + off) / 16)
-			var x_seam := ((x + off) % 16 == 0)
-			var per_brick := (_hash2(col_b, row, 31) - 0.5) * 0.12
-			var grime := (_smooth_noise(float(x) / s, float(y) / s, 4.0, 91) - 0.5) * 0.08
-			var n := (_hash2(x, y, 11) - 0.5) * 0.05
-			var c := mortar if (x_seam or y_seam) else Color(col.r + per_brick, col.g + per_brick * 0.75, col.b + per_brick * 0.55)
-			data[idx] = int(clampf(c.r + n + grime, 0.05, 0.96) * 255.0)
-			data[idx + 1] = int(clampf(c.g + n + grime, 0.05, 0.96) * 255.0)
-			data[idx + 2] = int(clampf(c.b + n + grime, 0.05, 0.96) * 255.0)
+			var col_b := int((x + off) / 32)
+			var x_seam := ((x + off) % 32 <= 1)
+			var per_brick := (_hash2(col_b, row, 31) - 0.5) * 0.16
+			var grime := (_smooth_noise(float(x) / s, float(y) / s, 5.0, 91) - 0.5) * 0.13
+			var streak := 0.0
+			var sx := int(x / 37)
+			if _hash2(sx, 7, 43) > 0.72:
+				streak = -0.10 * (1.0 - absf(float(x % 37) - 18.0) / 18.0) * (0.4 + 0.6 * float(y) / s)
+			var n := (_hash2(x, y, 11) - 0.5) * 0.07
+			var c := mortar if (x_seam or y_seam) else Color(col.r + per_brick, col.g + per_brick * 0.72, col.b + per_brick * 0.5)
+			if not (x_seam or y_seam) and _hash2(col_b, row, 77) > 0.93:
+				c = c.darkened(0.35) # burnt / missing brick
+			var k := n + grime + streak
+			data[idx] = int(clampf(c.r + k, 0.04, 0.96) * 255.0)
+			data[idx + 1] = int(clampf(c.g + k * 0.9, 0.04, 0.96) * 255.0)
+			data[idx + 2] = int(clampf(c.b + k * 0.8, 0.04, 0.96) * 255.0)
 			idx += 3
 	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_soviet_panel(col: Color) -> ImageTexture:
-	var s := 256
+	# Detailed panel facade: panel joints with highlight, per-panel tint,
+	# rain streaks, rust weeps, cracks, soot and patched spots.
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
 	for y in s:
+		var py := int(y / 128)
 		for x in s:
-			var seam := (x % 64 <= 1) or (y % 32 <= 1)
-			var grime := float(y % 32) / 32.0 * -0.05
-			var n := (_hash2(x, y, 54) - 0.5) * 0.06
-			var k := -0.14 if seam else (grime + n)
-			data[idx] = int(clampf(col.r + k, 0.08, 0.95) * 255.0)
-			data[idx + 1] = int(clampf(col.g + k, 0.08, 0.95) * 255.0)
-			data[idx + 2] = int(clampf(col.b + k, 0.08, 0.95) * 255.0)
+			var px := int(x / 128)
+			var seam_x := (x % 128 <= 2)
+			var seam_y := (y % 128 <= 2)
+			var hi_x := (x % 128 == 3)
+			var hi_y := (y % 128 == 3)
+			var panel_tint := (_hash2(px, py, 23) - 0.5) * 0.09
+			var grime := (_smooth_noise(float(x) / s, float(y) / s, 6.0, 67) - 0.5) * 0.11
+			var streak := 0.0
+			var sx := int(x / 53)
+			if _hash2(sx, py, 41) > 0.62:
+				var local := float(y % 128) / 128.0
+				streak = -0.13 * (1.0 - absf(float(x % 53) - 26.0) / 26.0) * local
+			var rust := 0.0
+			if _hash2(px, py, 59) > 0.78 and y % 128 > 70 and abs(x % 128 - 64) < 7:
+				rust = 0.16 * float(y % 128 - 70) / 58.0
+			var crack := 0.0
+			var cx := int(_hash2(px, py, 71) * 128.0)
+			if abs(x % 128 - cx - int(sin(float(y) * 0.11 + float(px)) * 3.0)) <= 0 and _hash2(px, py, 71) > 0.55:
+				crack = -0.16
+			var patch := 0.0
+			if _hash2(px, py, 83) > 0.86 and x % 128 > 30 and x % 128 < 92 and y % 128 > 40 and y % 128 < 96:
+				patch = 0.07
+			var n := (_hash2(x, y, 54) - 0.5) * 0.055
+			var k := panel_tint + grime + streak + crack + patch + n
+			if seam_x or seam_y:
+				k -= 0.20
+			elif hi_x or hi_y:
+				k += 0.05
+			data[idx] = int(clampf(col.r + k + rust, 0.05, 0.96) * 255.0)
+			data[idx + 1] = int(clampf(col.g + k + rust * 0.45, 0.05, 0.96) * 255.0)
+			data[idx + 2] = int(clampf(col.b + k, 0.05, 0.96) * 255.0)
 			idx += 3
 	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 

@@ -166,7 +166,7 @@ func _initialize() -> void:
 			return
 		zv.free()
 	# Abandoned cars: Lada + Toyota + Chinese brands present
-	for brand in ["Lada Vesta", "Toyota Camry", "Haval Jolion", "Chery Tiggo 7", "Geely Coolray"]:
+	for brand in ["ВАЗ-2101", "Нива", "Волга", "Москвич"]:
 		if int(VehicleWreckSystem.brand_counts.get(brand, 0)) <= 0:
 			printerr("[SMOKE] FAIL: no abandoned cars of brand ", brand)
 			quit(1)
@@ -365,7 +365,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	(ural_refs["root"] as Node).free()
-	if zombies._mmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+	if zombies._mmis.size() != 12 or zombies._mmis[0].cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 		printerr("[SMOKE] FAIL: tier-1 zombie MultiMesh does not cast shadows")
 		quit(1)
 		return

@@ -34,7 +34,7 @@ var _combat: ZombieCombat = CombatCls.new()
 var _damage: ZombieDamage = DmgCls.new()
 var _anim: ZombieAnimation = AnimCls.new()
 
-var _mmi: MultiMeshInstance3D
+var _mmis: Array[MultiMeshInstance3D] = []
 var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -100.0, 0.0))
 var _diag_logged_tier0_first: bool = false
 var _last_effects: Node = null
@@ -49,23 +49,27 @@ func _ready() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.86
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = AnimCls.build_silhouette_mesh()
-	mm.instance_count = MAX_ZOMBIES
-	for i in MAX_ZOMBIES:
-		mm.set_instance_transform(i, _hide_xf)
-
-	_mmi = MultiMeshInstance3D.new()
-	_mmi.multimesh = mm
-	_mmi.material_override = mat
-	# Tier-1 silhouettes are ~44 tris; one MultiMesh draw into the shadow
-	# map gives the horde real directional shadows instead of floating
-	# figures with only a blob under the tier-0 models.
-	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	_mmi.custom_aabb = AABB(Vector3(-650.0, -5.0, -250.0), Vector3(1300.0, 20.0, 500.0))
-	add_child(_mmi)
+	# Mid LOD: 12 baked low-poly pack models (~750 tris) in MultiMeshes,
+	# one per variant, so distant zombies are real models, not silhouettes.
+	for variant in AnimCls.PACK_FILES.size():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var lod_scene: PackedScene = load("res://models/zombies/lod_%d.glb" % variant)
+		var lod_inst: Node3D = lod_scene.instantiate()
+		var lod_mi := lod_inst.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		mm.mesh = lod_mi.mesh
+		lod_inst.free()
+		mm.instance_count = MAX_ZOMBIES
+		mm.visible_instance_count = 0
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.custom_aabb = AABB(Vector3(-650.0, -5.0, -250.0), Vector3(1300.0, 20.0, 500.0))
+		add_child(mmi)
+		_mmis.append(mmi)
+		_anim.lod_mms.append(mm)
 
 	_anim.init_pool(self, ANIM_POOL_SIZE)
 
@@ -79,11 +83,11 @@ func _on_building_collapsed(_building_id: int, _center: Vector3) -> void:
 func set_anim_pool_limit(limit: int) -> void:
 	_anim.set_pool_limit(limit)
 	var released := _anim.release_excess_slots(zombies, _last_effects)
-	if _mmi != null and _mmi.multimesh != null:
-		var mm := _mmi.multimesh
-		for zi in released:
-			if zi >= 0 and zi < zombies.size() and bool(zombies[zi]["alive"]) and String(zombies[zi]["kind"]) != "boss":
-				_anim.update_multimesh_instance(mm, zi, zombies[zi], _last_t)
+	_anim.begin_lod_frame()
+	for zi in released:
+		if zi >= 0 and zi < zombies.size() and bool(zombies[zi]["alive"]) and String(zombies[zi]["kind"]) != "boss":
+			_anim.update_multimesh_instance(zombies[zi], _last_t)
+	_anim.end_lod_frame()
 
 func invalidate_navigation() -> void:
 	_nav.invalidate()
@@ -100,9 +104,8 @@ func clear_all() -> void:
 	_diag_logged_tier0_first = false
 	_last_t = 0.0
 	_sync_stats()
-	var mm := _mmi.multimesh
-	for i in MAX_ZOMBIES:
-		mm.set_instance_transform(i, _hide_xf)
+	for mmi in _mmis:
+		mmi.multimesh.visible_instance_count = 0
 
 func spawn_zombie(pos: Vector3, kind: String = "slow", zone: String = "city") -> int:
 	var idx := _crowd.alloc_and_spawn(pos, kind, zone)
@@ -199,7 +202,7 @@ func damage_zombie(z: Dictionary, dmg: float, effects: Node, audio: Node, by_ram
 	var res := _damage.apply_damage(z, dmg, hit_dir, eff_kind, _crowd, _combat, effects, audio, bus)
 	var kills := int(res["kills"])
 	if kills > 0:
-		_mmi.multimesh.set_instance_transform(int(z["idx"]), _hide_xf)
+		_anim.hide_lod_instance(z)
 		if String(z["kind"]) == "boss":
 			_anim.remove_boss_visual(effects)
 		if bool(res["should_detonate"]):
@@ -284,8 +287,8 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			if s_id >= 0 and s_id < 63:
 				alive_soldier_mask |= (1 << s_id)
 
-	var mm := _mmi.multimesh
 	var nearby: Array[Dictionary] = []
+	_anim.begin_lod_frame()
 
 	for i in MAX_ZOMBIES:
 		var z: Dictionary = zombies[i]
@@ -401,7 +404,7 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		# Player vehicle ramming / collision scaled by archetype mass
 		var ram_res := _damage.handle_ram(z, p_pos, p_speed, p_radius, player, _crowd, _combat, effects, audio, bus)
 		if bool(ram_res["killed"]):
-			mm.set_instance_transform(i, _hide_xf)
+			_anim.hide_lod_instance(z)
 			if bool(ram_res["should_detonate"]):
 				_trigger_exploder_blast(ram_res["detonate_pos"], effects, audio)
 			continue
@@ -457,16 +460,17 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		_crowd.grid.insert_point(i, next_pos.x, next_pos.z)
 
 		if String(z["kind"]) == "boss":
-			mm.set_instance_transform(i, _hide_xf)
+			_anim.hide_lod_instance(z)
 			_anim.update_boss(z, t, effects)
 		else:
 			if d2_p < AnimCls.EXIT_DIST2:
 				nearby.append({"d2": d2_p, "z": z, "idx": i})
 			if not bool(z["in_tier0"]):
-				_anim.update_multimesh_instance(mm, i, z, t)
+				_anim.update_multimesh_instance(z, t)
 
 	if not _diag_logged_tier0_first and nearby.size() > 0:
 		_diag_logged_tier0_first = true
 		print("[DIAG][M2] first_tier0_activation nearby=%d pool_limit=%d active=%d" % [nearby.size(), int(_anim.pool_limit), active_count])
-	_anim.update_tier0_pool(zombies, nearby, mm, p_pos, effects, t)
+	_anim.update_tier0_pool(zombies, nearby, p_pos, effects, t)
+	_anim.end_lod_frame()
 	_sync_stats()

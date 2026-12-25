@@ -173,7 +173,32 @@ func update_boss(z: Dictionary, t: float, effects: Node) -> void:
 		if effects != null and effects.has_method("update_blob_shadow"):
 			effects.update_blob_shadow(BOSS_BLOB_SLOT, zp, float(z["yaw"]), 3.0, 3.4)
 
-func update_multimesh_instance(mm: MultiMesh, idx: int, z: Dictionary, t: float) -> void:
+var lod_mms: Array = []
+var _lod_counts: Array[int] = []
+func begin_lod_frame() -> void:
+	_lod_counts.clear()
+	for i in lod_mms.size():
+		_lod_counts.append(0)
+func end_lod_frame() -> void:
+	for i in lod_mms.size():
+		(lod_mms[i] as MultiMesh).visible_instance_count = _lod_counts[i]
+func hide_lod_instance(z: Dictionary) -> void:
+	var v := int(z.get("lod_variant", -1))
+	var slot := int(z.get("lod_slot", -1))
+	if v >= 0 and v < lod_mms.size() and slot >= 0:
+		(lod_mms[v] as MultiMesh).set_instance_transform(slot, _hide_xf)
+	z["lod_slot"] = -1
+func update_multimesh_instance(z: Dictionary, t: float) -> void:
+	var variant := int(z.get("appearance", 0)) % PACK_FILES.size()
+	if variant >= lod_mms.size():
+		return
+	var mm: MultiMesh = lod_mms[variant]
+	var idx := _lod_counts[variant]
+	if idx >= mm.instance_count:
+		return
+	_lod_counts[variant] = idx + 1
+	z["lod_variant"] = variant
+	z["lod_slot"] = idx
 	var kind := String(z["kind"])
 	var arch := CombatCls.get_archetype(kind)
 	var sc: Vector3 = arch["scale"]
@@ -181,17 +206,17 @@ func update_multimesh_instance(mm: MultiMesh, idx: int, z: Dictionary, t: float)
 	var bob := absf(sin(t * 7.2 + float(z["phase"]))) * 0.07
 	var lean := 0.14 if kind == "fast" else (sin(t * 7.2 + float(z["phase"])) * 0.07)
 	var hit_f := float(z["hit_flash"])
-	var col: Color = z["col"]
+	var col: Color = (z["col"] as Color).lerp(Color.WHITE, 0.72) # LOD mesh has real vertex colours
 	if hit_f > 0.0:
 		col = col.lerp(Color(1.0, 0.92, 0.72), clampf(hit_f / 0.14, 0.0, 0.85))
 	elif kind == "exploder":
 		var pulse := 0.5 + 0.5 * sin(t * 9.0 + float(z["phase"]))
 		col = col.lerp(Color(1.0, 0.85, 0.25), pulse * 0.45)
-	var xf := Transform3D((Basis(Vector3.UP, float(z["yaw"])) * Basis(Vector3.RIGHT, -lean)).scaled(sc), Vector3(pos.x, bob, pos.z))
+	var xf := Transform3D((Basis(Vector3.UP, float(z["yaw"])) * Basis(Vector3.RIGHT, -lean)).scaled(sc * 0.84), Vector3(pos.x, bob, pos.z))
 	mm.set_instance_transform(idx, xf)
 	mm.set_instance_color(idx, col)
 
-func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm: MultiMesh, p_pos: Vector3, effects: Node, t: float = 0.0) -> void:
+func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], p_pos: Vector3, effects: Node, t: float = 0.0) -> void:
 	var active_slots := mini(pool_limit, _ghoul_pool.size())
 	if active_slots <= 0:
 		for s in _slot_to_zidx.size():
@@ -283,7 +308,7 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], mm
 				ap.seek(fmod(float(z["phase"]) * 1.37, 7.0), true)
 			ap.speed_scale = 2.0 if want_anim == "attack" else (1.55 if want_anim == "run" else (0.55 if want_anim == "idle" else 1.0))
 		pool_item["cur_anim"] = want_anim
-		mm.set_instance_transform(zi, _hide_xf)
+		hide_lod_instance(z)
 		if effects != null and effects.has_method("update_blob_shadow"):
 			var bsz := float(z["r"]) * 2.0
 			effects.update_blob_shadow(BLOB_SLOT_START + s, zpos, float(z["yaw"]), bsz, bsz)

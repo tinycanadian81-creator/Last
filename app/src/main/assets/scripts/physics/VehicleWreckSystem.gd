@@ -7,16 +7,24 @@ class_name VehicleWreckSystem
 # blood-smeared with open doors and flat tyres.
 
 const MODELS := [
-	{"brand": "Lada Vesta", "body": "sedan", "len": 4.41, "wid": 1.76, "h": 1.50},
-	{"brand": "Lada Granta", "body": "sedan", "len": 4.27, "wid": 1.70, "h": 1.50},
-	{"brand": "Lada Niva Travel", "body": "suv", "len": 4.10, "wid": 1.80, "h": 1.71},
-	{"brand": "Toyota Camry", "body": "sedan", "len": 4.88, "wid": 1.84, "h": 1.45},
-	{"brand": "Toyota RAV4", "body": "crossover", "len": 4.60, "wid": 1.86, "h": 1.69},
-	{"brand": "Haval Jolion", "body": "crossover", "len": 4.47, "wid": 1.84, "h": 1.62},
-	{"brand": "Chery Tiggo 7", "body": "crossover", "len": 4.50, "wid": 1.84, "h": 1.71},
-	{"brand": "Geely Coolray", "body": "hatch", "len": 4.33, "wid": 1.80, "h": 1.60},
-	{"brand": "Kia Rio", "body": "sedan", "len": 4.40, "wid": 1.74, "h": 1.47},
+	{"brand": "ВАЗ-2101", "file": "vaz2101", "len": 3.96},
+	{"brand": "Лада седан", "file": "lada_sedan", "len": 5.10},
+	{"brand": "ВАЗ-21099", "file": "vaz21099", "len": 4.70},
+	{"brand": "Нива", "file": "niva", "len": 3.96},
+	{"brand": "Внедорожник", "file": "suv", "len": 4.99},
+	{"brand": "Универсал", "file": "wagon", "len": 4.21},
+	{"brand": "Седан", "file": "sedan2", "len": 4.00},
+	{"brand": "Волга", "file": "volga", "len": 5.02},
+	{"brand": "Москвич", "file": "moskvich", "len": 4.54},
+	{"brand": "Хэтчбек", "file": "hatch", "len": 4.92},
+	{"brand": "Седан-3", "file": "sedan3", "len": 4.16},
+	{"brand": "КамАЗ пожарный", "file": "kamaz_fire", "len": 8.54},
 ]
+static var _scenes: Dictionary = {}
+static func _car_scene(file: String) -> PackedScene:
+	if not _scenes.has(file):
+		_scenes[file] = load("res://models/cars/%s.glb" % file)
+	return _scenes[file]
 
 static var _mat: StandardMaterial3D = null
 static var brand_counts: Dictionary = {}
@@ -84,23 +92,40 @@ static func _spawn_car(parent: Node3D, physics: Node, effects: Node, pos: Vector
 	if bloody and not burning:
 		n.rotation.z = 0.035 # flat tyre sag
 	parent.add_child(n)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _build_car_mesh(model, paint, burning, bloody, police)
-	if _mat == null:
-		_mat = StandardMaterial3D.new()
-		_mat.vertex_color_use_as_albedo = true
-		_mat.roughness = 0.55
-		_mat.metallic = 0.25
-	mi.material_override = _mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	mi.visibility_range_end = 260.0
-	n.add_child(mi)
+	var car_node: Node3D = _car_scene(String(model["file"])).instantiate()
+	var tint := paint
+	if police:
+		tint = Color(0.92, 0.93, 0.96)
+	if burning:
+		tint = Color(0.22, 0.20, 0.19)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = tint
+	mat.roughness = 0.85 if burning else 0.48
+	mat.metallic = 0.05 if burning else 0.28
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for mi in car_node.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = mat
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		(mi as MeshInstance3D).visibility_range_end = 260.0
+	n.add_child(car_node)
+	if bloody and not burning:
+		var blood := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.9, 0.03, 1.4)
+		blood.mesh = bm
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = Color(0.42, 0.04, 0.05, 0.85)
+		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		blood.material_override = bmat
+		blood.position = Vector3(0.7, 0.04, 0.3)
+		n.add_child(blood)
 	if burning and effects != null:
 		var hood_pt := pos + Vector3(sin(yaw) * 1.1, 0.85, cos(yaw) * 1.1)
 		effects.add_ambient_fire(hood_pt, 1.15)
 		effects.add_ambient_fire(pos + Vector3(0.0, 1.0, 0.0), 0.85)
 	if physics != null:
-		physics.register_wreck_circle(pos.x, pos.z, 2.0, n, burning)
+		physics.register_wreck_circle(pos.x, pos.z, float(model["len"]) * 0.42, n, burning)
 	return n
 
 static func _build_car_mesh(model: Dictionary, paint: Color, burning: bool, bloody: bool, police: bool) -> ArrayMesh:
