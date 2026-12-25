@@ -7,6 +7,7 @@ class_name MilitaryBaseBuilder
 ## same contract (spawn, boom pivot, commander NPC, repair pad, upgrades).
 const USE_REFERENCE_BASE_MODEL := true
 static var _guard_segments: Array = []
+static var wind_mats: Array = []
 
 static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Node = null) -> Dictionary:
 	var group := Node3D.new()
@@ -256,6 +257,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		_build_village_house(group, physics, Vector3(hp[0], 0.0, hp[1]), hp[2], hi)
 	_build_stary_sobor(group, physics, mat_dirt)
 	_scatter_grass(group)
+	_scatter_trees(group, physics)
 	# Zombie corpses on the road, driveway and by the houses
 	var corpse_spots := [
 		[-444.0, -2.0, 0.7], [-431.0, 3.5, 2.4], [-418.0, -14.0, 1.2],
@@ -909,12 +911,10 @@ static func _scatter_grass(group: Node3D) -> void:
 		var quad := QuadMesh.new()
 		quad.size = Vector2(1.15, 0.72)
 		quad.center_offset = Vector3(0, 0.34, 0)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = load("res://textures/grass_blades.png" if variant == 0 else "res://textures/grass_blades2.png")
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.35
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 0.95
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/wind_grass.gdshader")
+		mat.set_shader_parameter("albedo_tex", load("res://textures/grass_blades.png" if variant == 0 else "res://textures/grass_blades2.png"))
+		wind_mats.append(mat)
 		quad.material = mat
 		var spots: Array[Vector3] = []
 		for i in 1500:
@@ -943,6 +943,52 @@ static func _scatter_grass(group: Node3D) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.custom_aabb = AABB(Vector3(-1450.0, -1.0, -160.0), Vector3(1650.0, 4.0, 320.0))
 		group.add_child(mmi)
+
+
+static func _scatter_trees(group: Node3D, physics: Node) -> void:
+	# Supplied tree models with wind-sway shader (branches move more
+	# than the trunk) and trunk collision.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	var tree_mat := ShaderMaterial.new()
+	tree_mat.shader = load("res://shaders/wind_tree.gdshader")
+	wind_mats.append(tree_mat)
+	var files := ["tree1", "tree2", "poplar"]
+	var spots: Array[Vector3] = []
+	for i in 210:
+		var zone := rng.randf()
+		var pos := Vector3.ZERO
+		if zone < 0.45:
+			pos = Vector3(rng.randf_range(-1370.0, -160.0), 0.0, rng.randf_range(14.0, 46.0) * (1.0 if rng.randf() < 0.5 else -1.0))
+		elif zone < 0.72:
+			pos = Vector3(rng.randf_range(-752.0, -648.0), 0.0, rng.randf_range(-132.0, -20.0))
+			if absf(pos.x + 700.0) < 6.0 or absf(pos.z + 96.0) < 5.5:
+				pos.x += 14.0
+		else:
+			pos = Vector3(rng.randf_range(-370.0, 135.0), 0.0, rng.randf_range(16.0, 80.0) * (1.0 if rng.randf() < 0.5 else -1.0))
+		spots.append(pos)
+	for i in spots.size():
+		var scene: PackedScene = load("res://models/props/%s.glb" % files[i % 3])
+		var inst: Node3D = scene.instantiate()
+		inst.position = spots[i]
+		inst.rotation.y = rng.randf() * TAU
+		var sc := rng.randf_range(0.85, 1.3)
+		inst.scale = Vector3(sc, sc, sc)
+		group.add_child(inst)
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).set_surface_override_material(0, tree_mat)
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			(mi as MeshInstance3D).visibility_range_end = 260.0
+		physics.register_box(spots[i].x, spots[i].z, 0.38, 0.38, 9.0)
+
+static func update_wind(wind: Vector3, strength: float, player_pos: Vector3) -> void:
+	var dir := Vector2(wind.x, wind.z)
+	if dir.length() > 0.01:
+		dir = dir.normalized()
+	for m in wind_mats:
+		(m as ShaderMaterial).set_shader_parameter("wind_dir", dir)
+		(m as ShaderMaterial).set_shader_parameter("wind_strength", clampf(strength, 0.05, 1.0))
+		(m as ShaderMaterial).set_shader_parameter("player_pos", player_pos)
 
 static func _build_guardrails(group: Node3D, physics: Node, x0: float, x1: float, z: float, gap0: float, gap1: float) -> void:
 	# Visible galvanised W-beam on posts with red reflectors, built as

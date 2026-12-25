@@ -666,6 +666,7 @@ func _tick_splash(dt: float) -> void:
 	_weather.tick(dt, _cam.position)
 	_effects.set_wind(_weather.wind_vector)
 	_foliage.set_wind_strength(_weather.wind_strength)
+	MilitaryBaseBuilder.update_wind(_weather.wind_vector, _weather.wind_strength, _player.position)
 	_foliage.tick(_time)
 
 func _start_preview_mode(world_data: Dictionary) -> void:
@@ -862,6 +863,7 @@ func _process(delta: float) -> void:
 		_weather.tick(dt, _cam.position)
 		_effects.set_wind(_weather.wind_vector)
 		_foliage.set_wind_strength(_weather.wind_strength)
+		MilitaryBaseBuilder.update_wind(_weather.wind_vector, _weather.wind_strength, _player.position)
 		_foliage.tick(_time)
 		return
 
@@ -914,6 +916,7 @@ func _process(delta: float) -> void:
 	_weather.tick(dt, _player.position)
 	_effects.set_wind(_weather.wind_vector)
 	_foliage.set_wind_strength(_weather.wind_strength)
+	MilitaryBaseBuilder.update_wind(_weather.wind_vector, _weather.wind_strength, _player.position)
 	if _pause_modal != null:
 		_pause_modal.set_weather_label(_weather.mode)
 	_foliage.tick(_time)
