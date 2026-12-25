@@ -51,6 +51,12 @@ var _active_mission_id: String = "base_breakout"
 var _mission_start_kills: int = 0
 var _mission_start_rams: int = 0
 var _quality_preset: String = "medium"
+var _render_scale: float = 0.9
+var _shadow_dist: float = 80.0
+var _brightness: float = 1.0
+var _view_dist: float = 380.0
+var _button_scale: float = 1.0
+var _button_mirror: bool = false
 var _control_scheme: String = "arrows"
 var _haptics_enabled: bool = true
 var _hud_opacity: float = 0.94
@@ -200,6 +206,12 @@ func _apply_saved_settings() -> void:
 		_control_scheme = "joystick" if cs == "joystick" else "arrows"
 		_haptics_enabled = bool(save_mgr.get_setting("haptics_enabled", true))
 		_hud_opacity = clampf(float(save_mgr.get_setting("hud_opacity", 0.94)), 0.45, 1.0)
+		_render_scale = clampf(float(save_mgr.get_setting("render_scale", 0.9)), 0.5, 1.0)
+		_shadow_dist = clampf(float(save_mgr.get_setting("shadow_dist", 80.0)), 0.0, 140.0)
+		_brightness = clampf(float(save_mgr.get_setting("brightness", 1.0)), 0.6, 1.5)
+		_view_dist = clampf(float(save_mgr.get_setting("view_dist", 380.0)), 160.0, 420.0)
+		_button_scale = clampf(float(save_mgr.get_setting("button_scale", 1.0)), 0.75, 1.35)
+		_button_mirror = bool(save_mgr.get_setting("button_mirror", false))
 	_audio.set_bus_volume("SFX", v_sfx)
 	_audio.set_bus_volume("Ambient", v_amb)
 	_audio.set_bus_volume("UI", v_ui)
@@ -218,9 +230,22 @@ func _apply_saved_settings() -> void:
 			_pause_modal.set_bus_volume_values(v_sfx, v_amb, v_ui)
 		if _pause_modal.has_method("set_sensitivity_value"):
 			_pause_modal.set_sensitivity_value(_aim_sens)
+		_pause_modal.set_graphics_values(_render_scale, _shadow_dist, _brightness, _view_dist)
+		_pause_modal.set_button_scale_value(_button_scale)
+		_pause_modal.set_layout_label(_button_mirror)
 
 func _apply_quality_and_headlights() -> void:
 	GraphicsQualityManager.apply(_quality_preset, get_viewport(), _sun, _weather, _foliage, _effects, _player)
+	# User graphics overrides (settings tabs) win over the preset.
+	get_viewport().scaling_3d_scale = _render_scale
+	if _sun != null:
+		_sun.shadow_enabled = _shadow_dist > 1.0
+		_sun.directional_shadow_max_distance = maxf(_shadow_dist, 10.0)
+		_sun.light_energy = 1.05 * _brightness
+	if _cam != null:
+		_cam.far = _view_dist
+	if _touch_ui != null and _touch_ui.has_method("set_button_prefs"):
+		_touch_ui.set_button_prefs(_button_scale, _button_mirror)
 	if _player != null and _weather != null:
 		_player.set_headlight_factor(_weather.get_headlight_factor())
 	if _zombies != null and _zombies.has_method("set_anim_pool_limit"):
@@ -352,6 +377,10 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_main_menu.start_campaign.connect(func(v_id: String):
 		_audio.play_ui_click()
 		_begin_game(v_id, world_data)
+	)
+	_main_menu.open_settings.connect(func():
+		_audio.play_ui_click()
+		_pause_modal.visible = true
 	)
 	_main_menu.open_garage.connect(func():
 		_audio.play_ui_click()
@@ -497,6 +526,43 @@ func _setup_ui(world_data: Dictionary) -> void:
 			sm.set_setting("zoom_dist", v)
 	)
 
+	_pause_modal.render_scale_changed.connect(func(v: float):
+		_render_scale = v
+		_apply_quality_and_headlights()
+		var sm := get_node_or_null("/root/SaveManager")
+		if sm != null: sm.set_setting("render_scale", v)
+	)
+	_pause_modal.shadow_dist_changed.connect(func(v: float):
+		_shadow_dist = v
+		_apply_quality_and_headlights()
+		var sm := get_node_or_null("/root/SaveManager")
+		if sm != null: sm.set_setting("shadow_dist", v)
+	)
+	_pause_modal.brightness_changed.connect(func(v: float):
+		_brightness = v
+		_apply_quality_and_headlights()
+		var sm := get_node_or_null("/root/SaveManager")
+		if sm != null: sm.set_setting("brightness", v)
+	)
+	_pause_modal.view_dist_changed.connect(func(v: float):
+		_view_dist = v
+		_apply_quality_and_headlights()
+		var sm := get_node_or_null("/root/SaveManager")
+		if sm != null: sm.set_setting("view_dist", v)
+	)
+	_pause_modal.button_scale_changed.connect(func(v: float):
+		_button_scale = v
+		_apply_quality_and_headlights()
+		var sm := get_node_or_null("/root/SaveManager")
+		if sm != null: sm.set_setting("button_scale", v)
+	)
+	_pause_modal.button_layout_cycled.connect(func():
+		_button_mirror = not _button_mirror
+		_pause_modal.set_layout_label(_button_mirror)
+		_apply_quality_and_headlights()
+		var sm := get_node_or_null("/root/SaveManager")
+		if sm != null: sm.set_setting("button_mirror", _button_mirror)
+	)
 	_mission.objective_changed.connect(func(txt: String): _hud.set_objective(txt))
 	_mission.mission_message.connect(func(title: String, body: String):
 		_hud.show_banner(title + " — " + body, 5.2)
@@ -608,15 +674,21 @@ func _start_preview_mode(world_data: Dictionary) -> void:
 	_hud.visible = false
 	_touch_ui.visible = false
 	_briefing.visible = false
-	_player.configure(_selected_vehicle, Vector3(-506.0, 0.0, 1.0), -PI * 0.5)
+	# Living menu backdrop: BTR on the burning prospekt in the rain,
+	# zombies wandering the ruined city behind it.
+	_player.configure(_selected_vehicle, Vector3(64.0, 0.0, 4.0), PI * 0.5)
 	_occlusion.reset(_voxels)
 	_apply_quality_and_headlights()
 	_sync_base_upgrade_visuals()
-	_infantry.spawn_squad(Vector3(-506.0, 0.0, 1.0))
+	_infantry.spawn_squad(Vector3(64.0, 0.0, 4.0))
+	_weather.set_weather("rain")
 	_civ_group.setup(world_data.get("evac_pos", Vector3(-272.0, 0.0, -12.5)))
 	_fac_group.setup(world_data.get("factory_pickup", Vector3(-72.0, 0.0, 0.0)))
 	_zombies.populate_initial_world(_physics)
-	_cam.snap_to(Vector3(-502.0, 0.0, 2.0))
+	_cam.zoom_dist = 21.0
+	_cam.orbit_yaw = 1.85
+	_cam.orbit_pitch = 0.42
+	_cam.snap_to(Vector3(64.0, 0.0, 4.0))
 
 func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") -> void:
 	if _loading_mission:
@@ -768,7 +840,10 @@ func _process(delta: float) -> void:
 			return
 		if _base_life != null:
 			_base_life.tick(dt, _player.position if _player != null else Vector3(99999.0, 0.0, 99999.0))
-		_cam.tick(dt, Vector3(-502.0, 0.0, 2.0) + Vector3(sin(_time * 0.35) * 4.0, 0.0, cos(_time * 0.35) * 2.5))
+		_cam.orbit_yaw = 1.85 + sin(_time * 0.07) * 0.35
+		_cam.tick(dt, Vector3(64.0, 0.0, 4.0))
+		_zombies.tick(dt, _time, _player, _infantry, _physics, _effects, _audio)
+		_effects.tick(dt, _time, _cam.position)
 		_weather.tick(dt, _cam.position)
 		_effects.set_wind(_weather.wind_vector)
 		_foliage.set_wind_strength(_weather.wind_strength)

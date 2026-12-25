@@ -5,6 +5,7 @@ signal start_campaign(vehicle_id: String)
 signal open_garage()
 signal open_base()
 signal open_missions()
+signal open_settings()
 
 var _selected_vehicle: String = "btr80a"
 var _veh_grid: GridContainer
@@ -32,7 +33,7 @@ func _ready() -> void:
 
 	var overlay := ColorRect.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color(0.03, 0.04, 0.055, 0.52)
+	overlay.color = Color(0.02, 0.03, 0.045, 0.34)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(overlay)
 
@@ -58,19 +59,19 @@ func _ready() -> void:
 	root_hb.add_child(left_col)
 
 	var tag := Label.new()
-	tag.text = "ОПЕРАЦИЯ «УРАЛ» // ВОЕННАЯ БАЗА • v1.4"
+	tag.text = "МИАСС • ЗОМБИ-АПОКАЛИПСИС • v1.4"
 	tag.add_theme_font_size_override("font_size", 14)
 	tag.add_theme_color_override("font_color", Color(1.0, 0.72, 0.24))
 	left_col.add_child(tag)
 
 	var title := Label.new()
-	title.text = "LAST TANK: МИАСС"
-	title.add_theme_font_size_override("font_size", 42)
+	title.text = "LAST TANK"
+	title.add_theme_font_size_override("font_size", 76)
 	title.add_theme_color_override("font_color", Color(0.98, 0.98, 0.99))
 	left_col.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Выведите бронемашину со двора военной базы через КПП №1, эвакуируйте жителей Машгородка, спасите руководство завода «УРАЛ» и удержите оборону Миасса."
+	sub.text = "Город горит. Дождь смывает кровь с проспекта. Один БТР между живыми и мёртвыми."
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94))
@@ -82,6 +83,35 @@ func _ready() -> void:
 	ctrl_hint.add_theme_font_size_override("font_size", 13)
 	ctrl_hint.add_theme_color_override("font_color", Color(0.72, 0.78, 0.84))
 	left_col.add_child(ctrl_hint)
+
+	var menu_items := [
+		["НОВАЯ ИГРА", func(): start_campaign.emit(_selected_vehicle)],
+		["ЗАГРУЗИТЬ", func(): open_missions.emit()],
+		["НАСТРОЙКИ", func(): open_settings.emit()],
+		["ГАРАЖ", func(): open_garage.emit()],
+		["БАЗА", func(): open_base.emit()],
+	]
+	for item in menu_items:
+		var mb := Button.new()
+		mb.text = item[0]
+		mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		mb.custom_minimum_size = Vector2(340, 52)
+		mb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var n := UiThemeHelper.make_panel_style(Color(0.02, 0.03, 0.04, 0.55), Color(1, 1, 1, 0.0), 4, 0)
+		n.border_width_left = 5
+		n.border_color = Color(0.95, 0.55, 0.12, 0.0)
+		var h := UiThemeHelper.make_panel_style(Color(0.95, 0.55, 0.12, 0.92), Color(1, 1, 1, 0.0), 4, 0)
+		h.border_width_left = 5
+		h.border_color = Color(1, 1, 1, 1)
+		mb.add_theme_stylebox_override("normal", n)
+		mb.add_theme_stylebox_override("focus", n)
+		mb.add_theme_stylebox_override("hover", h)
+		mb.add_theme_stylebox_override("pressed", h)
+		mb.add_theme_font_size_override("font_size", 26)
+		mb.add_theme_color_override("font_color", Color(0.96, 0.97, 0.98))
+		mb.add_theme_color_override("font_hover_color", Color(0.05, 0.04, 0.03))
+		mb.pressed.connect(item[1])
+		left_col.add_child(mb)
 
 	_right_card = PanelContainer.new()
 	_right_card.custom_minimum_size = Vector2(430, 0)
@@ -150,7 +180,7 @@ func _ready() -> void:
 	mg_row.add_child(_base_btn)
 
 	_missions_btn = Button.new()
-	_missions_btn.text = "МИССИИ"
+	_missions_btn.text = "ЗАГРУЗИТЬ"
 	_missions_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_missions_btn.custom_minimum_size = Vector2(0, 48)
 	UiThemeHelper.style_button(_missions_btn, Color(0.32, 0.24, 0.12), Color(0.95, 0.72, 0.28), 15)
@@ -158,7 +188,7 @@ func _ready() -> void:
 	mg_row.add_child(_missions_btn)
 
 	_play_btn = Button.new()
-	_play_btn.text = "В БОЙ"
+	_play_btn.text = "НОВАЯ ИГРА"
 	_play_btn.custom_minimum_size = Vector2(0, 56)
 	UiThemeHelper.style_button(_play_btn, Color(0.82, 0.39, 0.08), Color(1.0, 0.76, 0.26), 20)
 	_play_btn.pressed.connect(func(): start_campaign.emit(_selected_vehicle))
