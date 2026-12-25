@@ -6,7 +6,7 @@ signal pinch_zoom_changed(new_zoom: float)
 const MIN_ZOOM := 20.0
 const MAX_ZOOM := 54.0
 
-var target_pos: Vector3 = Vector3(-506.0, 0.0, 1.0)
+var target_pos: Vector3 = Vector3(-1406.0, 0.0, 1.0)
 var zoom_dist: float = 34.0
 var _cur_zoom: float = 34.0
 var _look_ahead: Vector3 = Vector3.ZERO

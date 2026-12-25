@@ -119,11 +119,11 @@ func _init_grass() -> void:
 		Color(0.18, 0.31, 0.14),
 	]
 	for i in count:
-		var gx := randf_range(-552.0, 142.0)
+		var gx := randf_range(-1452.0, 142.0)
 		var gz := randf_range(-52.0, 52.0)
 		if absf(gz) < 8.5:
 			gz += 11.5 if (i % 2 == 0) else -11.5
-		if gx > -545.0 and gx < -467.0 and gz > -72.0 and gz < 27.0:
+		if gx > -1445.0 and gx < -1367.0 and gz > -72.0 and gz < 27.0:
 			gz = 31.0 if (i % 2 == 0) else -76.0
 		var yaw := randf() * TAU
 		var sy := randf_range(0.75, 1.30)

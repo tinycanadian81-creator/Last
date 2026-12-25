@@ -86,10 +86,10 @@ func _initialize() -> void:
 		printerr("[SMOKE] FAIL: MilitaryBaseModel node missing!")
 		quit(1)
 		return
-	var probes: Array[Vector3] = [Vector3(-506.0, 0.0, 1.0), Vector3(-486.0, 0.0, 0.0), Vector3(-466.0, 0.0, 0.0)]
+	var probes: Array[Vector3] = [Vector3(-1406.0, 0.0, 1.0), Vector3(-1386.0, 0.0, 0.0), Vector3(-1366.0, 0.0, 0.0)]
 	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
-		probes.append(Vector3(-475.9, 0.0, 0.0))
-		probes.append(Vector3(-493.9, 0.0, -24.7))
+		probes.append(Vector3(-1375.9, 0.0, 0.0))
+		probes.append(Vector3(-1393.9, 0.0, -24.7))
 	for probe in probes:
 		var res: Dictionary = phys.resolve_circle(probe, 2.15)
 		if bool(res.get("hit", false)):
@@ -221,17 +221,17 @@ func _initialize() -> void:
 
 	# --- Regression: projectiles vs static base walls ---
 	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
-		var wall_hit: Dictionary = phys.hit_static_segment(Vector3(-490.0, 1.5, 20.0), Vector3(-460.0, 1.5, 20.0), 0.12)
+		var wall_hit: Dictionary = phys.hit_static_segment(Vector3(-1390.0, 1.5, 20.0), Vector3(-1360.0, 1.5, 20.0), 0.12)
 		if not bool(wall_hit.get("hit", false)):
 			printerr("[SMOKE] FAIL: projectile segment passed through base east wall")
 			quit(1)
 			return
-		var gate_hit: Dictionary = phys.hit_static_segment(Vector3(-490.0, 1.5, 0.0), Vector3(-460.0, 1.5, 0.0), 0.12)
+		var gate_hit: Dictionary = phys.hit_static_segment(Vector3(-1390.0, 1.5, 0.0), Vector3(-1360.0, 1.5, 0.0), 0.12)
 		if bool(gate_hit.get("hit", false)):
 			printerr("[SMOKE] FAIL: projectile segment blocked in open gate corridor: ", gate_hit)
 			quit(1)
 			return
-		var over_hit: Dictionary = phys.hit_static_segment(Vector3(-490.0, 5.0, 20.0), Vector3(-460.0, 5.0, 20.0), 0.12)
+		var over_hit: Dictionary = phys.hit_static_segment(Vector3(-1390.0, 5.0, 20.0), Vector3(-1360.0, 5.0, 20.0), 0.12)
 		if bool(over_hit.get("hit", false)):
 			printerr("[SMOKE] FAIL: projectile above fence height was blocked: ", over_hit)
 			quit(1)
@@ -240,7 +240,7 @@ func _initialize() -> void:
 
 	# --- Regression: mission soft-locks must end in mission_failed ---
 	var fake_player := Node3D.new()
-	fake_player.position = Vector3(-506.0, 0.0, 1.0)
+	fake_player.position = Vector3(-1406.0, 0.0, 1.0)
 	get_root().add_child(fake_player)
 
 	var fac_failures: Array = []
@@ -342,7 +342,7 @@ func _initialize() -> void:
 		printerr("[SMOKE] FAIL: track material depth/priority regression (flicker)")
 		quit(1)
 		return
-	fx.spawn_tire_track(Vector3(-506.0, 0.0, 1.0), 0.0)
+	fx.spawn_tire_track(Vector3(-1406.0, 0.0, 1.0), 0.0)
 	# MultiMesh transform readback is unreliable under the dummy headless
 	# renderer, so assert the ring advanced and the mesh is a flat plane.
 	if fx._tracks_ring != 1 or not (fx._track_mmi.multimesh.mesh is PlaneMesh):
@@ -395,7 +395,7 @@ func _initialize() -> void:
 		for actor in base_life._actors:
 			before_pos.append((actor["visual"] as Node3D).position)
 		for step in 240:
-			base_life.tick(0.1, Vector3(-506.0, 0.0, 1.0))
+			base_life.tick(0.1, Vector3(-1406.0, 0.0, 1.0))
 		var moved := 0
 		for i in before_pos.size():
 			if (base_life._actors[i]["visual"] as Node3D).position.distance_to(before_pos[i]) > 0.5:
@@ -413,7 +413,7 @@ func _initialize() -> void:
 	get_root().add_child(fake_targets)
 	var fake_proj := FakeProjectileSys.new()
 	get_root().add_child(fake_proj)
-	if not heli.call_airstrike(Vector3(-480.0, 0.0, 0.0)):
+	if not heli.call_airstrike(Vector3(-1380.0, 0.0, 0.0)):
 		printerr("[SMOKE] FAIL: Mi-24 refused airstrike")
 		quit(1)
 		return
@@ -427,9 +427,9 @@ func _initialize() -> void:
 
 	var squad := InfantrySquad.new()
 	get_root().add_child(squad)
-	squad.spawn_squad(Vector3(-506.0, 0.0, 1.0))
+	squad.spawn_squad(Vector3(-1406.0, 0.0, 1.0))
 	var fake_btr := FakePlayer.new()
-	fake_btr.position = Vector3(-506.0, 0.0, 1.0)
+	fake_btr.position = Vector3(-1406.0, 0.0, 1.0)
 	get_root().add_child(fake_btr)
 	if not squad.toggle_embark(fake_btr.position, fake_btr.hull_yaw):
 		printerr("[SMOKE] FAIL: infantry refused to disembark")

@@ -67,7 +67,7 @@ func _ready() -> void:
 		mmi.multimesh = mm
 		mmi.material_override = mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # blob+tier0 shadows only: horde shadow pass was a heater
-		mmi.custom_aabb = AABB(Vector3(-650.0, -5.0, -250.0), Vector3(1300.0, 20.0, 500.0))
+		mmi.custom_aabb = AABB(Vector3(-1550.0, -5.0, -250.0), Vector3(1800.0, 20.0, 500.0))
 		add_child(mmi)
 		_mmis.append(mmi)
 		_anim.lod_mms.append(mm)
@@ -119,11 +119,14 @@ func spawn_zombie(pos: Vector3, kind: String = "slow", zone: String = "city") ->
 func populate_initial_world(physics: Node) -> void:
 	clear_all()
 	# Highway pickets
-	for i in 34:
-		var x := -445.0 + float(i) * 4.2 + randf_range(-1.5, 1.5)
+	for i in 90:
+		var x := -1360.0 + float(i) * 11.0 + randf_range(-3.0, 3.0)
 		var z := randf_range(-12.0, 12.0)
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(i, i > 4), "highway")
 
+	# Stary Sobor village zombies
+	for i in 42:
+		spawn_zombie(Vector3(randf_range(-740.0, -660.0), 0.0, randf_range(-118.0, -40.0)), _crowd.pick_spawn_kind(i, true), "highway")
 	# Mashgorodok initial zombies, denser around Medeo/prospekt
 	for i in 130:
 		var x := randf_range(-345.0, -215.0)

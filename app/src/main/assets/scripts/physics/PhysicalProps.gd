@@ -119,7 +119,7 @@ static func _spawn_destructibles(group: Node3D, physics: Node) -> void:
 
 	# Military ammo supply crates (refill finite cannon shells when driven over!)
 	var ammo_pts := [
-		Vector3(-466, 0, 4.5), Vector3(-400, 0, -2.0), Vector3(-330, 0, 0.5),
+		Vector3(-1366.0, 0, 4.5), Vector3(-400, 0, -2.0), Vector3(-330, 0, 0.5),
 		Vector3(-270, 0, -4.2), Vector3(-190, 0, -0.5), Vector3(-118, 0, 0.0),
 		Vector3(-48, 0, 0.8), Vector3(4, 0, -4.8), Vector3(62, 0, 0.2),
 		Vector3(106, 0, -2.8), Vector3(82, 0, 7.0),

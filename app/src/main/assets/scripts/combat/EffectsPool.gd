@@ -14,6 +14,8 @@ var _spark_mmi: MultiMeshInstance3D
 var _debris_mmi: MultiMeshInstance3D
 var _track_mmi: MultiMeshInstance3D
 var _blood_mmi: MultiMeshInstance3D
+var _blood_pools: Array = []
+var _blood_rings: Array[int] = []
 var _fire_mmi: MultiMeshInstance3D
 var _blob_mmi: MultiMeshInstance3D
 
@@ -89,13 +91,18 @@ func _ready() -> void:
 	_track_mmi = _create_pool(track_qm, MAX_TRACKS, false, false, track_mat)
 
 	var blood_qm := PlaneMesh.new()
-	blood_qm.size = Vector2(1.45, 1.45)
-	var blood_mat := StandardMaterial3D.new()
-	blood_mat.albedo_texture = ProceduralTextures.get_texture("blood_splatter")
-	blood_mat.albedo_color = Color(0.75, 0.12, 0.12, 0.85)
-	blood_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	blood_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	_blood_mmi = _create_pool(blood_qm, MAX_BLOOD, false, false, blood_mat)
+	blood_qm.size = Vector2(2.3, 2.3)
+	for bi in 8:
+		var blood_mat := StandardMaterial3D.new()
+		blood_mat.albedo_texture = load("res://textures/blood_%d.png" % bi)
+		blood_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.92)
+		blood_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		blood_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		blood_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		blood_mat.render_priority = 1
+		_blood_pools.append(_create_pool(blood_qm, 24, false, false, blood_mat))
+		_blood_rings.append(0)
+	_blood_mmi = _blood_pools[0]
 
 	# Contact blob shadows pool (cheap grounding under player/allies/vehicles).
 	var blob_qm := PlaneMesh.new()
@@ -172,8 +179,8 @@ func _create_pool(mesh: Mesh, count: int, emissive: bool, vertex_col: bool, cust
 	mmi.multimesh = mm
 	# Instances live all over the map while the pool node sits at the
 	# origin; without an explicit AABB the whole pool can be frustum-culled
-	# when the camera is far from (0,0,0) — e.g. at the base, x=-506.
-	mmi.custom_aabb = AABB(Vector3(-650.0, -5.0, -250.0), Vector3(1300.0, 60.0, 500.0))
+	# when the camera is far from (0,0,0) — e.g. at the base, x=-1406.0.
+	mmi.custom_aabb = AABB(Vector3(-1550.0, -5.0, -250.0), Vector3(1800.0, 60.0, 500.0))
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
@@ -274,10 +281,13 @@ func spawn_tire_track(pos: Vector3, yaw: float) -> void:
 	_tracks_ring = (_tracks_ring + 1) % MAX_TRACKS
 
 func spawn_blood(pos: Vector3) -> void:
-	var sc := randf_range(0.85, 1.45)
-	var xf := Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(sc, 1.0, sc)), Vector3(pos.x, 0.042, pos.z))
-	_blood_mmi.multimesh.set_instance_transform(_blood_ring, xf)
-	_blood_ring = (_blood_ring + 1) % MAX_BLOOD
+	# Random splatter variant, rotation, stretch and shade every time.
+	var vi := randi() % _blood_pools.size()
+	var sc := randf_range(0.8, 1.6)
+	var xf := Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(sc, 1.0, sc * randf_range(0.75, 1.25))), Vector3(pos.x + randf_range(-0.4, 0.4), 0.045 + randf() * 0.01, pos.z + randf_range(-0.4, 0.4)))
+	var mmi: MultiMeshInstance3D = _blood_pools[vi]
+	mmi.multimesh.set_instance_transform(_blood_rings[vi], xf)
+	_blood_rings[vi] = (_blood_rings[vi] + 1) % 24
 
 func spawn_blood_burst(pos: Vector3, dir: Vector3, big: bool = false) -> void:
 	# Spray of droplets + dark red mist + ground pool, instead of one decal.

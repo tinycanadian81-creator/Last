@@ -335,7 +335,7 @@ func _setup_ui(world_data: Dictionary) -> void:
 			_hud.show_banner("Ми-24 вылетел в квадрат атаки!")
 	)
 	_hud.tigr_support_pressed.connect(func():
-		_tigr_sup.dispatch_reinforcement(Vector3(-465.0, 0.0, 0.0), _player.position + Vector3(-12.0, 0.0, 6.0))
+		_tigr_sup.dispatch_reinforcement(Vector3(-1365.0, 0.0, 0.0), _player.position + Vector3(-12.0, 0.0, 6.0))
 		_infantry.reinforce_from_tigr(_player.position + Vector3(-8.0, 0.0, 6.0))
 		_hud.show_banner("Бронеавтомобиль ГАЗ «Тигр» с пулемётом и свежим десантом выдвинулся к вам!")
 	)
@@ -404,7 +404,7 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_garage_ui.vehicle_selected.connect(func(v_id: String):
 		_selected_vehicle = v_id
 		if not _playing:
-			_player.configure(v_id, Vector3(-506.0, 0.0, 1.0), -PI * 0.5)
+			_player.configure(v_id, Vector3(-1406.0, 0.0, 1.0), -PI * 0.5)
 			_apply_quality_and_headlights()
 		_main_menu.refresh_from_progression()
 	)
@@ -734,7 +734,7 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 
 	_repair_pad_timer = 0.0
 	_repair_pad_banner_cd = 0.0
-	var sp: Vector3 = m.get("spawn_pos", Vector3(-506.0, 0.0, 1.0))
+	var sp: Vector3 = m.get("spawn_pos", Vector3(-1406.0, 0.0, 1.0))
 	var sy: float = float(m.get("spawn_yaw", -PI * 0.5))
 	_player.configure(v_id, sp, sy)
 	_occlusion.reset(_voxels)
@@ -909,6 +909,7 @@ func _process(delta: float) -> void:
 	_zombies.tick(dt, _time, _player, _infantry, _physics, _effects, _audio)
 	_projectiles.tick(dt, _zombies, _voxels, _effects, _audio, _physics)
 	_effects.player_pos = _player.position
+	MilitaryBaseBuilder.break_guardrails_near(_player.position, _player.speed)
 	_effects.tick(dt, _time, _cam.position)
 	_weather.tick(dt, _player.position)
 	_effects.set_wind(_weather.wind_vector)
@@ -936,7 +937,7 @@ func _process(delta: float) -> void:
 func _tick_repair_pad(dt: float) -> void:
 	if _repair_pad_banner_cd > 0.0:
 		_repair_pad_banner_cd = maxf(0.0, _repair_pad_banner_cd - dt)
-	var pad_pos: Vector3 = _world_data_cache.get("repair_pad_pos", Vector3(-486.0, 0.0, 12.0))
+	var pad_pos: Vector3 = _world_data_cache.get("repair_pad_pos", Vector3(-1386.0, 0.0, 12.0))
 	var d := Vector2(_player.position.x - pad_pos.x, _player.position.z - pad_pos.z).length()
 	if d > 5.2:
 		_repair_pad_timer = 0.0
@@ -963,7 +964,7 @@ func _tick_repair_pad(dt: float) -> void:
 func _get_current_objective_pos() -> Dictionary:
 	match String(_mission.phase):
 		"base_briefing":
-			return {"pos": Vector3(-480.0, 0.0, 0.0), "show": true}
+			return {"pos": Vector3(-1380.0, 0.0, 0.0), "show": true}
 		"travel_to_village", "village_defense", "village_evac":
 			return {"pos": _world_data_cache.get("evac_pos", Vector3(-272.0, 0.0, -12.5)), "show": true}
 		"travel_to_city", "city_sweep":

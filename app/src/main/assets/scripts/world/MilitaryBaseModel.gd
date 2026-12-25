@@ -11,22 +11,22 @@ class_name MilitaryBaseModel
 ## with the existing highway at z=0, and scales the whole base to 0.85 so the
 ## perimeter lands on the old base footprint instead of swallowing the map:
 ##   world = CENTER + SCALE * Vector3(local.z, local.y, -local.x)
-## Resulting perimeter: x -542.5..-475.9, z -70.7..24.7, gate corridor
-## z -4.4..5.6 at x=-475.9. Player spawn (-506, 0, 1), the boom trigger
-## (x > -486) and the objective marker (-480, 0, 0) stay valid unchanged.
+## Resulting perimeter: x -1442.5..-1375.9, z -70.7..24.7, gate corridor
+## z -4.4..5.6 at x=-1375.9. Player spawn (-1406.0, 0, 1), the boom trigger
+## (x > -1386.0) and the objective marker (-1380.0, 0, 0) stay valid unchanged.
 ##
 ## Rollback: set MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL = false.
 ## The old procedural base is still built by MilitaryBaseBuilder in that case.
 
 const MODEL_PATH := "res://models/military_base/russian_base_reference_v17_0.glb"
-const CENTER := Vector3(-509.2, 0.0, -23.0)
+const CENTER := Vector3(-1409.2, 0.0, -23.0)
 const MODEL_SCALE := 0.85
 const ROTATION_Y_DEG := 90.0
 
-const SPAWN_POS := Vector3(-506.0, 0.0, 1.0)
-const GATE_POS := Vector3(-475.9, 0.0, 0.0)
-const REPAIR_PAD_POS := Vector3(-493.9, 0.0, -24.7)
-const HELIPAD_POS := Vector3(-530.45, 0.0, 6.75)
+const SPAWN_POS := Vector3(-1406.0, 0.0, 1.0)
+const GATE_POS := Vector3(-1375.9, 0.0, 0.0)
+const REPAIR_PAD_POS := Vector3(-1393.9, 0.0, -24.7)
+const HELIPAD_POS := Vector3(-1430.45, 0.0, 6.75)
 const PARKED_HELI_POS := HELIPAD_POS
 const PARKED_HELI_YAW := -0.199
 

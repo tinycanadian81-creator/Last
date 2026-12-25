@@ -2,12 +2,12 @@ extends RefCounted
 class_name GameConfig
 
 # Single source of truth for world bounds, spatial grids, and simulation budgets.
-const MAP_MIN_X: float = -544.0
+const MAP_MIN_X: float = -1444.0
 const MAP_MAX_X: float = 144.0
-const MAP_MIN_Z: float = -144.0
-const MAP_MAX_Z: float = 144.0
+const MAP_MIN_Z: float = -190.0
+const MAP_MAX_Z: float = 190.0
 
-const WRECK_MIN_X: float = -540.0
+const WRECK_MIN_X: float = -1440.0
 const WRECK_MAX_X: float = 142.0
 const WRECK_MIN_Z: float = -142.0
 const WRECK_MAX_Z: float = 142.0

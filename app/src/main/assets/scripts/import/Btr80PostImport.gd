@@ -173,7 +173,7 @@ static func _classify_triangle(rc: Vector3) -> String:
 			var dz := rc.z - 460.2
 			if dy * dy + dz * dz < 545.0 * 545.0:
 				return "wheel_%d" % (ai * 2 + si)
-	if rc.z > 1790.0 and rc.y < 2280.0 and rc.x > -2020.0 and rc.x < -550.0:
+	if rc.z > 1790.0 and rc.y < 2280.0 and rc.x > -2020.0 and rc.x < -1450.0:
 		return "turret"
 	return "hull"
 

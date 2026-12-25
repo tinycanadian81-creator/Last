@@ -55,7 +55,7 @@ func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physi
 	elif state == "escorting" and player != null:
 		var p_pos: Vector3 = player.position
 		var offset := Vector3(-11.0, 0.0, 7.5)
-		goal = Vector3(clampf(p_pos.x + offset.x, -530.0, 136.0), 0.0, clampf(p_pos.z + offset.z, -125.0, 125.0))
+		goal = Vector3(clampf(p_pos.x + offset.x, -1430.0, 136.0), 0.0, clampf(p_pos.z + offset.z, -125.0, 125.0))
 
 	var delta := goal - position
 	delta.y = 0.0

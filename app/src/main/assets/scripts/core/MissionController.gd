@@ -140,7 +140,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, civ_group: Node, 
 
 	match phase:
 		"base_briefing":
-			if p_pos.x > -486.0:
+			if p_pos.x > -1386.0:
 				_boom_open = true
 				phase = "travel_to_village"
 				phase_timer = 0.0

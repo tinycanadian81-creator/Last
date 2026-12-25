@@ -518,6 +518,19 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		var has_fire := bi % 9 == 4
 		var b_id: int = voxel_sys.register_building(centre.x, centre.y, bw, bh, bd, col, yaw)
 		built += 1
+		# Supplied panelka models dress most city blocks (voxel core stays
+		# for cannon destruction underneath).
+		if bi % 2 == 0:
+			var pscene: PackedScene = load("res://models/houses/panelka_big.glb")
+			if pscene != null:
+				var pinst: Node3D = pscene.instantiate()
+				pinst.position = Vector3(centre.x, 0.0, centre.y)
+				pinst.rotation.y = yaw
+				pinst.scale = Vector3(bw / 62.0, bh / 16.0, maxf(bd, 8.0) / 14.0)
+				group.add_child(pinst)
+				for mi in pinst.find_children("*", "MeshInstance3D", true, false):
+					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					(mi as MeshInstance3D).visibility_range_end = 340.0
 		var b_bal := []
 		var b_dark := []
 		var b_lit := []

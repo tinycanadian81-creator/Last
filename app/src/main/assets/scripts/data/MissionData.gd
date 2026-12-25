@@ -19,7 +19,7 @@ const MISSIONS := {
 		"desc": "Выведите бронемашину со двора военной базы, пройдите шлагбаум КПП №1 и пробейте завалы на трассе до Машгородка.",
 		"start_phase": "base_briefing",
 		"end_phase": "travel_to_village",
-		"spawn_pos": Vector3(-506.0, 0.0, 1.0),
+		"spawn_pos": Vector3(-1406.0, 0.0, 1.0),
 		"spawn_yaw": -1.570796,
 		"par_time_sec": 75.0,
 		"reward_credits": 110,

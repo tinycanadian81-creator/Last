@@ -32,6 +32,19 @@ func register_box(cx: float, cz: float, hw: float, hd: float, height: float = 6.
 	boxes.append({"cx": cx, "cz": cz, "hw": hw, "hd": hd, "height": height})
 	_box_grid.insert_aabb(id, cx, cz, hw, hd)
 
+func register_breakable_box(cx: float, cz: float, hw: float, hd: float, height: float = 1.0) -> int:
+	var id := boxes.size()
+	boxes.append({"cx": cx, "cz": cz, "hw": hw, "hd": hd, "height": height, "breakable": true, "broken": false})
+	_box_grid.insert_aabb(id, cx, cz, hw, hd)
+	return id
+
+func break_box(id: int) -> void:
+	if id >= 0 and id < boxes.size():
+		boxes[id]["broken"] = true
+		boxes[id]["hw"] = 0.0
+		boxes[id]["hd"] = 0.0
+		boxes[id]["height"] = 0.0
+
 # Segment vs static AABBs (base walls, buildings). Returns the nearest hit
 # as {"hit": true, "pos": Vector3, "t": float} or {"hit": false}. A box the
 # segment starts inside is skipped so a muzzle near a wall can still fire

@@ -4,14 +4,14 @@ class_name MinimapWidget
 # Compact tactical radar/minimap drawn procedurally with zero texture overhead.
 # Shows roads, base/village/city districts, allies, boss/horde, low-ammo crates, and objective.
 
-const MAP_MIN_X := -545.0
+const MAP_MIN_X := -1445.0
 const MAP_MAX_X := 148.0
 const MAP_MIN_Z := -128.0
 const MAP_MAX_Z := 128.0
 
-var _player_pos: Vector3 = Vector3(-506.0, 0.0, 1.0)
+var _player_pos: Vector3 = Vector3(-1406.0, 0.0, 1.0)
 var _player_yaw: float = -PI * 0.5
-var _obj_pos: Vector3 = Vector3(-480.0, 0.0, 0.0)
+var _obj_pos: Vector3 = Vector3(-1380.0, 0.0, 0.0)
 var _has_obj: bool = true
 var _low_ammo: bool = false
 var _allies: Array[Vector3] = []
@@ -97,8 +97,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.95, 0.66, 0.22, 0.72), false, 2.0)
 
 	# District zones (Base, Mashgorodok, Miass)
-	var base_a := _to_map(-542.0, -71.0, sz)
-	var base_b := _to_map(-476.0, 25.0, sz)
+	var base_a := _to_map(-1442.0, -71.0, sz)
+	var base_b := _to_map(-1376.0, 25.0, sz)
 	draw_rect(Rect2(base_a, base_b - base_a), Color(0.18, 0.30, 0.18, 0.45), true)
 
 	var vil_a := _to_map(-348.0, -40.0, sz)
@@ -111,7 +111,7 @@ func _draw() -> void:
 
 	# Main highway + Miass cross streets
 	var hw_col := Color(0.54, 0.56, 0.58, 0.85)
-	draw_line(_to_map(-522.0, 0.0, sz), _to_map(140.0, 0.0, sz), hw_col, 3.0)
+	draw_line(_to_map(-1422.0, 0.0, sz), _to_map(140.0, 0.0, sz), hw_col, 3.0)
 	for cx in [-74.0, -42.0, -15.0, 25.0, 68.0, 103.0]:
 		draw_line(_to_map(cx, -100.0, sz), _to_map(cx, 95.0, sz), Color(0.45, 0.47, 0.50, 0.70), 1.6)
 	for cz in [-81.0, -59.0, -34.0, 38.0, 58.0]:
