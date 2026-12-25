@@ -525,51 +525,49 @@ func _sync_base_upgrade_visuals() -> void:
 
 # ---------------------------------------------------------------- splash
 func _start_splash() -> void:
-	# Animated title splash after the Godot boot logo: BTR drives down
-	# Prospekt Oktyabrya past Medeo, shooting walking zombies.
+	# Static title art splash after the Godot boot logo, with an outlined
+	# continue button at the bottom. Tap anywhere / button to enter.
 	_splash_active = true
 	_main_menu.visible = false
-	_player.configure("btr80", Vector3(-314.0, 0.0, 2.5), -PI * 0.5)
-	_cam.zoom_dist = 38.0
-	_cam.snap_to(Vector3(-280.0, 0.0, -3.0))
-	for i in 16:
-		var zv := ZombieVisual.new()
-		zv.setup(i % 7)
-		zv.position = Vector3(randf_range(-312.0, -244.0), 0.0, randf_range(-7.0, 7.0))
-		zv.rotation.y = randf_range(-0.6, 0.6) + PI * 0.5
-		_world_root.add_child(zv)
-		_splash_zombies.append({"node": zv, "phase": randf() * 10.0, "dead": 0.0, "speed": randf_range(0.8, 1.6)})
 	_splash_layer = CanvasLayer.new()
 	_splash_layer.layer = 30
 	add_child(_splash_layer)
-	var logo := TextureRect.new()
-	logo.texture = load("res://textures/logo_splash.png") as Texture2D
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	logo.offset_left = -520.0
-	logo.offset_right = 520.0
-	logo.offset_top = 36.0
-	logo.offset_bottom = 420.0
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_splash_layer.add_child(logo)
-	_splash_hint = Label.new()
-	_splash_hint.text = "НАЖМИТЕ НА ЭКРАН, ЧТОБЫ ВОЙТИ"
-	_splash_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_splash_hint.add_theme_font_size_override("font_size", 34)
-	_splash_hint.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	_splash_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	_splash_hint.add_theme_constant_override("shadow_offset_x", 2)
-	_splash_hint.add_theme_constant_override("shadow_offset_y", 2)
-	_splash_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_splash_hint.offset_left = -500.0
-	_splash_hint.offset_right = 500.0
-	_splash_hint.offset_top = -110.0
-	_splash_hint.offset_bottom = -60.0
-	_splash_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_splash_layer.add_child(_splash_hint)
-	_audio.set_listener_pos(_player.position)
-	_audio.play_zombie_at("screech", _player.position + Vector3(18, 0, 0))
+	var art := TextureRect.new()
+	art.texture = load("res://textures/splash_art.jpg") as Texture2D
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_splash_layer.add_child(art)
+	var btn := Button.new()
+	btn.text = "НАЖМИТЕ НА ЭКРАН, ЧТОБЫ ПРОДОЛЖИТЬ"
+	btn.add_theme_font_size_override("font_size", 30)
+	btn.add_theme_color_override("font_color", Color(0.96, 0.93, 0.86))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.85, 0.55))
+	btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.75, 0.40))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.05, 0.05, 0.55)
+	sb.border_color = Color(0.92, 0.88, 0.78, 0.95)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 28.0
+	sb.content_margin_right = 28.0
+	sb.content_margin_top = 14.0
+	sb.content_margin_bottom = 14.0
+	btn.add_theme_stylebox_override("normal", sb)
+	var sb_hover := sb.duplicate() as StyleBoxFlat
+	sb_hover.bg_color = Color(0.20, 0.12, 0.05, 0.70)
+	sb_hover.border_color = Color(1.0, 0.78, 0.42)
+	btn.add_theme_stylebox_override("hover", sb_hover)
+	btn.add_theme_stylebox_override("pressed", sb_hover)
+	btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	btn.offset_left = -430.0
+	btn.offset_right = 430.0
+	btn.offset_top = -92.0
+	btn.offset_bottom = -24.0
+	btn.pressed.connect(_end_splash)
+	_splash_layer.add_child(btn)
+	_splash_hint = null
 
 func _end_splash() -> void:
 	if not _splash_active:
@@ -585,63 +583,6 @@ func _end_splash() -> void:
 	_start_preview_mode(_world_data_cache)
 
 func _tick_splash(dt: float) -> void:
-	if _splash_hint != null:
-		_splash_hint.modulate.a = 0.55 + 0.45 * sin(_time * 3.2)
-	# BTR drives east along the prospekt, loops back
-	_player.position.x += 7.5 * dt
-	_player.position.z = 2.5 + sin(_time * 0.7) * 1.2
-	if _player.position.x > -238.0:
-		_player.position.x = -314.0
-	_audio.update_engine(0.45, 0.7, false, true)
-	_audio.set_listener_pos(_player.position)
-	# zombies shamble toward the road/BTR
-	var nearest: Dictionary = {}
-	var nearest_d := 1e9
-	for z in _splash_zombies:
-		var node: Node3D = z["node"]
-		if float(z["dead"]) > 0.0:
-			z["dead"] = float(z["dead"]) - dt
-			node.position.y = -0.4
-			if float(z["dead"]) <= 0.0:
-				node.rotation.x = 0.0
-				node.position = Vector3(_player.position.x + randf_range(26.0, 60.0), 0.0, randf_range(-7.0, 7.0))
-			continue
-		var to_btr := _player.position - node.position
-		to_btr.y = 0.0
-		var d := to_btr.length()
-		if d > 3.0:
-			node.position += to_btr.normalized() * float(z["speed"]) * dt
-			node.rotation.y = atan2(-to_btr.x, -to_btr.z)
-		(node as ZombieVisual).animate("walk", _time, float(z["phase"]))
-		if d < nearest_d and node.position.x > _player.position.x - 4.0:
-			nearest_d = d
-			nearest = z
-	# turret tracks nearest zombie and fires
-	if not nearest.is_empty():
-		var tp: Vector3 = (nearest["node"] as Node3D).position
-		_player.turret_yaw = atan2(-(tp.x - _player.position.x), -(tp.z - _player.position.z))
-	_splash_fire_timer -= dt
-	if _splash_fire_timer <= 0.0 and not nearest.is_empty() and nearest_d < 55.0:
-		_splash_shot += 1
-		var tp2: Vector3 = (nearest["node"] as Node3D).position
-		var origin := _player.position + Vector3(0, 2.2, 0)
-		var dir := (tp2 + Vector3(0, 1.0, 0) - origin).normalized()
-		if _splash_shot % 3 == 0:
-			_splash_fire_timer = 0.9
-			_projectiles.spawn(origin, dir, 120.0, 64.0, 2.2, "shell_30")
-			_audio.play_cannon(true)
-		else:
-			_splash_fire_timer = 0.16
-			_projectiles.spawn(origin, dir, 130.0, 12.0, 0.0, "pkt")
-			_audio.play_mg(false)
-		_effects.spawn_muzzle_flash(origin + dir * 2.4, dir)
-		if randf() < 0.55:
-			nearest["dead"] = randf_range(2.5, 4.5)
-			(nearest["node"] as Node3D).rotation.x = -PI * 0.5
-			_effects.spawn_blood(tp2 + Vector3(0, 1.0, 0))
-	_projectiles.tick(dt, null, _voxels, _effects, _audio, _physics)
-	_effects.tick(dt, _time, _cam.position)
-	_cam.tick(dt, Vector3(-280.0 + sin(_time * 0.22) * 7.0, 0.0, -3.0))
 	_weather.tick(dt, _cam.position)
 	_effects.set_wind(_weather.wind_vector)
 	_foliage.set_wind_strength(_weather.wind_strength)
