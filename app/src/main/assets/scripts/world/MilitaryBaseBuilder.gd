@@ -258,6 +258,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 	_build_stary_sobor(group, physics, mat_dirt)
 	_scatter_grass(group)
 	_scatter_trees(group, physics)
+	_place_road_signs(group)
 	# Zombie corpses on the road, driveway and by the houses
 	var corpse_spots := [
 		[-444.0, -2.0, 0.7], [-431.0, 3.5, 2.4], [-418.0, -14.0, 1.2],
@@ -990,6 +991,33 @@ static func update_wind(wind: Vector3, strength: float, player_pos: Vector3) -> 
 		(m as ShaderMaterial).set_shader_parameter("wind_strength", clampf(strength, 0.05, 1.0))
 		(m as ShaderMaterial).set_shader_parameter("player_pos", player_pos)
 
+
+static func _place_road_signs(group: Node3D) -> void:
+	var signs := [
+		[Vector3(-1366, 0, -11), "ВОЕННАЯ БАЗА"],
+		[Vector3(-686, 0, -11), "СТАРЫЙ СОБОР"],
+		[Vector3(-356, 0, -11), "МАШГОРОДОК"],
+		[Vector3(-150, 0, -11), "МИАСС"],
+		[Vector3(-700, 0, -30), "СТАРЫЙ СОБОР"],
+	]
+	for spec in signs:
+		var scene: PackedScene = load("res://models/props/road_sign.glb")
+		var inst: Node3D = scene.instantiate()
+		inst.position = spec[0]
+		inst.rotation.y = PI * 0.5
+		inst.scale = Vector3(1.6, 1.6, 1.6)
+		group.add_child(inst)
+		var label := Label3D.new()
+		label.text = spec[1]
+		label.font_size = 128
+		label.pixel_size = 0.006
+		label.modulate = Color(0.08, 0.10, 0.14)
+		label.outline_size = 6
+		label.outline_modulate = Color(0.92, 0.92, 0.90)
+		label.position = (spec[0] as Vector3) + Vector3(0, 3.4, 0.4)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		group.add_child(label)
+
 static func _build_guardrails(group: Node3D, physics: Node, x0: float, x1: float, z: float, gap0: float, gap1: float) -> void:
 	# Visible galvanised W-beam on posts with red reflectors, built as
 	# MultiMeshes; every 4.34 m segment is breakable under the BTR.
@@ -1046,7 +1074,7 @@ static func break_guardrails_near(pos: Vector3, speed: float) -> int:
 			continue
 		var dx := pos.x - float(seg["x"])
 		var dz := pos.z - float(seg["z"])
-		if dx * dx < 7.3 and dz * dz < 4.4:
+		if dx * dx < 30.0 and dz * dz < 13.0: # BTR weight breaks it before collision stops the hull
 			seg["broken"] = true
 			broken += 1
 			var hide := Transform3D(Basis(Vector3.RIGHT, 1.35).scaled(Vector3(1, 1, 1)), Vector3(seg["x"], 0.10, seg["z"] + (1.2 if seg["z"] > 0.0 else -1.2)))

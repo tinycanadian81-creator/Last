@@ -59,6 +59,7 @@ var _button_scale: float = 1.0
 var _button_mirror: bool = false
 var _pixel_size: float = 0.0
 var _grade_mat: ShaderMaterial = null
+var _rescue: Node = null
 var _control_scheme: String = "arrows"
 var _haptics_enabled: bool = true
 var _hud_opacity: float = 0.94
@@ -128,6 +129,8 @@ func _ready() -> void:
 	_world_root.add_child(_zombies)
 
 	_player = PlayerVehicle.new()
+	_rescue = RescueConvoy.new()
+	_world_root.add_child(_rescue)
 	_world_root.add_child(_player)
 	_player.fired_main.connect(_on_player_fired_main)
 	_player.fired_mg.connect(_on_player_fired_mg)
@@ -912,6 +915,8 @@ func _process(delta: float) -> void:
 	_projectiles.tick(dt, _zombies, _voxels, _effects, _audio, _physics)
 	_effects.player_pos = _player.position
 	MilitaryBaseBuilder.break_guardrails_near(_player.position, _player.speed)
+	if _rescue != null:
+		_rescue.tick(dt, _player.position, _zombies, _effects, _audio)
 	_effects.tick(dt, _time, _cam.position)
 	_weather.tick(dt, _player.position)
 	_effects.set_wind(_weather.wind_vector)
