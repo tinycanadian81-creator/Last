@@ -229,15 +229,15 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 	group.add_child(drive)
 	var gas_scene: PackedScene = load("res://models/props/gas_station.glb")
 	var gas: Node3D = gas_scene.instantiate()
-	gas.position = Vector3(-410.0, 0.0, -38.0)
-	gas.scale = Vector3(0.55, 0.55, 0.55)
+	gas.position = Vector3(-410.0, 0.0, -42.0)
+	gas.scale = Vector3(0.88, 0.88, 0.88) # taller: canopy ~5.7 m, building reads at road distance
 	gas.rotation.y = PI
 	group.add_child(gas)
 	for mi in gas.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		(mi as MeshInstance3D).visibility_range_end = 300.0
-	physics.register_box(-410.0, -44.0, 11.0, 5.0, 7.0)
-	physics.register_box(-410.0, -30.0, 8.0, 2.5, 5.0)
+	physics.register_box(-410.0, -50.0, 16.0, 7.0, 9.0)
+	physics.register_box(-410.0, -32.0, 12.0, 3.5, 6.0)
 	var gas_sign := _box(Vector3(0.35, 7.5, 0.35), mat_metal)
 	gas_sign.position = Vector3(-424.0, 3.75, -11.0)
 	group.add_child(gas_sign)

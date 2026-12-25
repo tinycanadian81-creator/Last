@@ -98,7 +98,7 @@ func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: No
 				if audio != null:
 					audio.play_explosion(sr > 3.5)
 				if voxel_sys != null:
-					voxel_sys.carve_crater(hit_pos, sr, effects)
+					voxel_sys.carve_crater(hit_pos, sr * 1.7, effects) # cannon shells tear whole voxel chunks out
 				if zombie_sys != null:
 					if zombie_sys.has_method("notify_noise"):
 						zombie_sys.notify_noise(hit_pos, 110.0 if sr > 3.5 else 82.0, 2.0, "explosion")

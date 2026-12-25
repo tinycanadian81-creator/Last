@@ -40,6 +40,9 @@ var _flash_energy: float = 0.0
 var _flash_enabled: bool = true
 var _particle_scale: float = 1.0
 
+var _corpses: Array[Dictionary] = []
+var _corpse_cursor: int = 0
+var player_pos: Vector3 = Vector3(99999, 0, 99999)
 var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0, -100, 0))
 
 func _ready() -> void:
@@ -276,12 +279,86 @@ func spawn_blood(pos: Vector3) -> void:
 	_blood_mmi.multimesh.set_instance_transform(_blood_ring, xf)
 	_blood_ring = (_blood_ring + 1) % MAX_BLOOD
 
-func _spawn_spark(pos: Vector3, vel: Vector3, sz: float, ttl: float) -> void:
+func spawn_blood_burst(pos: Vector3, dir: Vector3, big: bool = false) -> void:
+	# Spray of droplets + dark red mist + ground pool, instead of one decal.
+	var n := int(round((26.0 if big else 14.0) * _particle_scale))
+	for k in n:
+		var vel := dir * randf_range(2.0, 7.0) + Vector3(randf_range(-2.4, 2.4), randf_range(1.0, 4.2), randf_range(-2.4, 2.4))
+		_spawn_spark(pos + Vector3(0, 0.9, 0), vel, randf_range(0.10, 0.22), randf_range(0.35, 0.7), Color(0.62, 0.04, 0.04))
+	spawn_smoke(pos + Vector3(0, 0.9, 0), dir * 1.2 + Vector3(0, 0.8, 0), Color(0.42, 0.05, 0.05), 1.15 if big else 0.8, 0.85, 0.85)
+	spawn_blood(pos)
+	spawn_blood(pos + dir * 0.8)
+
+func spawn_corpse(pos: Vector3, yaw: float, variant: int, vel: Vector3) -> void:
+	if _corpses.size() >= 36:
+		var old: Dictionary = _corpses[_corpse_cursor % _corpses.size()]
+		(old["node"] as Node).queue_free()
+		_corpses.remove_at(_corpse_cursor % _corpses.size())
+	var scene: PackedScene = load("res://models/zombies/lod_%d.glb" % (variant % 12))
+	var inst: Node3D = scene.instantiate()
+	var holder := Node3D.new()
+	holder.position = pos + Vector3(0, 0.25, 0)
+	holder.rotation.y = yaw
+	inst.rotation.x = -PI * 0.5
+	inst.scale = Vector3(0.84, 0.84, 0.84)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh.surface_get_material(0) if (mi as MeshInstance3D).mesh != null else null
+		if m is StandardMaterial3D:
+			var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+			dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+			(mi as MeshInstance3D).set_surface_override_material(0, dup)
+	holder.add_child(inst)
+	add_child(holder)
+	_corpses.append({"node": holder, "vel": vel, "spin": randf_range(-4.0, 4.0), "life": 14.0, "rest": vel.length() < 1.0})
+	_corpse_cursor += 1
+
+func _tick_corpses(dt: float) -> void:
+	var i := _corpses.size() - 1
+	while i >= 0:
+		var c: Dictionary = _corpses[i]
+		var node: Node3D = c["node"]
+		var vel: Vector3 = c["vel"]
+		c["life"] = float(c["life"]) - dt
+		if float(c["life"]) <= 0.0:
+			node.queue_free()
+			_corpses.remove_at(i)
+			i -= 1
+			continue
+		# BTR pushes / runs over corpses
+		var dx := node.position.x - player_pos.x
+		var dz := node.position.z - player_pos.z
+		var d2 := dx * dx + dz * dz
+		if d2 < 7.3 and d2 > 0.01:
+			var d := sqrt(d2)
+			vel += Vector3(dx / d, 0.35, dz / d) * dt * 26.0
+			c["rest"] = false
+		if not bool(c["rest"]):
+			vel.y -= 14.0 * dt
+			node.position += vel * dt
+			node.rotation.y += float(c["spin"]) * dt
+			if node.position.y <= 0.25:
+				node.position.y = 0.25
+				if absf(vel.y) > 2.2:
+					vel.y = -vel.y * 0.32
+					vel.x *= 0.62
+					vel.z *= 0.62
+					spawn_blood(node.position)
+				else:
+					vel.y = 0.0
+					vel.x = move_toward(vel.x, 0.0, dt * 9.0)
+					vel.z = move_toward(vel.z, 0.0, dt * 9.0)
+					if vel.length() < 0.4:
+						c["rest"] = true
+		c["vel"] = vel
+		i -= 1
+
+func _spawn_spark(pos: Vector3, vel: Vector3, sz: float, ttl: float, col: Color = Color(1.0, 0.72, 0.30)) -> void:
 	var idx := _spark_cursor
 	_spark_cursor = (_spark_cursor + 1) % MAX_SPARK
-	_sparks[idx] = {"pos": pos, "vel": vel, "size": sz, "life": ttl}
+	_sparks[idx] = {"pos": pos, "vel": vel, "size": sz, "life": ttl, "col": col}
 
 func tick(dt: float, t: float, cam_pos: Vector3) -> void:
+	_tick_corpses(dt)
 	if _flash_energy > 0.0 and _flash_light != null:
 		_flash_energy = maxf(0.0, _flash_energy - dt * 18.0)
 		_flash_light.light_energy = _flash_energy
@@ -387,6 +464,7 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 		k["pos"] = p
 		var sc := float(k["size"])
 		kmm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc * 2.2)), p))
+		kmm.set_instance_color(i, k.get("col", Color(1.0, 0.72, 0.30)))
 
 	var dmm := _debris_mmi.multimesh
 	for i in MAX_DEBRIS:

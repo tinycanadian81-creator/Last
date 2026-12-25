@@ -57,6 +57,8 @@ var _brightness: float = 1.0
 var _view_dist: float = 380.0
 var _button_scale: float = 1.0
 var _button_mirror: bool = false
+var _pixel_size: float = 0.0
+var _grade_mat: ShaderMaterial = null
 var _control_scheme: String = "arrows"
 var _haptics_enabled: bool = true
 var _hud_opacity: float = 0.94
@@ -212,6 +214,7 @@ func _apply_saved_settings() -> void:
 		_view_dist = clampf(float(save_mgr.get_setting("view_dist", 380.0)), 160.0, 420.0)
 		_button_scale = clampf(float(save_mgr.get_setting("button_scale", 1.0)), 0.75, 1.35)
 		_button_mirror = bool(save_mgr.get_setting("button_mirror", false))
+		_pixel_size = clampf(float(save_mgr.get_setting("pixel_size", 0.0)), 0.0, 6.0)
 	_audio.set_bus_volume("SFX", v_sfx)
 	_audio.set_bus_volume("Ambient", v_amb)
 	_audio.set_bus_volume("UI", v_ui)
@@ -233,6 +236,7 @@ func _apply_saved_settings() -> void:
 		_pause_modal.set_graphics_values(_render_scale, _shadow_dist, _brightness, _view_dist)
 		_pause_modal.set_button_scale_value(_button_scale)
 		_pause_modal.set_layout_label(_button_mirror)
+		_pause_modal.set_pixel_size_value(_pixel_size)
 
 func _apply_quality_and_headlights() -> void:
 	GraphicsQualityManager.apply(_quality_preset, get_viewport(), _sun, _weather, _foliage, _effects, _player)
@@ -244,6 +248,8 @@ func _apply_quality_and_headlights() -> void:
 		_sun.light_energy = 1.05 * _brightness
 	if _cam != null:
 		_cam.far = _view_dist
+	if _grade_mat != null:
+		_grade_mat.set_shader_parameter("pixel_size", _pixel_size)
 	if _touch_ui != null and _touch_ui.has_method("set_button_prefs"):
 		_touch_ui.set_button_prefs(_button_scale, _button_mirror)
 	if _player != null and _weather != null:
@@ -351,6 +357,7 @@ func _setup_ui(world_data: Dictionary) -> void:
 	if grade_shader != null:
 		var gm := ShaderMaterial.new()
 		gm.shader = grade_shader
+		_grade_mat = gm
 		grade_rect.material = gm
 	grade_layer.add_child(grade_rect)
 
@@ -559,9 +566,16 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_pause_modal.button_layout_cycled.connect(func():
 		_button_mirror = not _button_mirror
 		_pause_modal.set_layout_label(_button_mirror)
+		_pause_modal.set_pixel_size_value(_pixel_size)
 		_apply_quality_and_headlights()
 		var sm := get_node_or_null("/root/SaveManager")
 		if sm != null: sm.set_setting("button_mirror", _button_mirror)
+	)
+	_pause_modal.pixel_size_changed.connect(func(v: float):
+		_pixel_size = v
+		_apply_quality_and_headlights()
+		var sm := get_node_or_null("/root/SaveManager")
+		if sm != null: sm.set_setting("pixel_size", v)
 	)
 	_mission.objective_changed.connect(func(txt: String): _hud.set_objective(txt))
 	_mission.mission_message.connect(func(title: String, body: String):
@@ -843,6 +857,7 @@ func _process(delta: float) -> void:
 		_cam.orbit_yaw = 1.85 + sin(_time * 0.07) * 0.35
 		_cam.tick(dt, Vector3(64.0, 0.0, 4.0))
 		_zombies.tick(dt, _time, _player, _infantry, _physics, _effects, _audio)
+		_effects.player_pos = _player.position
 		_effects.tick(dt, _time, _cam.position)
 		_weather.tick(dt, _cam.position)
 		_effects.set_wind(_weather.wind_vector)
@@ -893,6 +908,7 @@ func _process(delta: float) -> void:
 	_fac_group.tick(dt, _time, _player, _physics)
 	_zombies.tick(dt, _time, _player, _infantry, _physics, _effects, _audio)
 	_projectiles.tick(dt, _zombies, _voxels, _effects, _audio, _physics)
+	_effects.player_pos = _player.position
 	_effects.tick(dt, _time, _cam.position)
 	_weather.tick(dt, _player.position)
 	_effects.set_wind(_weather.wind_vector)

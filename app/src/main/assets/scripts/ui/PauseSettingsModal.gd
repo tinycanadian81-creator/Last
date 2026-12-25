@@ -17,6 +17,7 @@ signal brightness_changed(val: float)
 signal view_dist_changed(val: float)
 signal button_scale_changed(val: float)
 signal button_layout_cycled()
+signal pixel_size_changed(val: float)
 
 var _card: PanelContainer
 var _tabs: TabContainer
@@ -36,6 +37,7 @@ var _shadow_slider: HSlider
 var _bright_slider: HSlider
 var _view_slider: HSlider
 var _btn_scale_slider: HSlider
+var _pixel_slider: HSlider
 var _last_vp: Vector2 = Vector2.ZERO
 
 func _enter_tree() -> void:
@@ -94,6 +96,7 @@ func _ready() -> void:
 	_shadow_slider = _add_slider(gfx, "Дальность теней, м:", 0.0, 140.0, 5.0, 80.0, func(v: float): shadow_dist_changed.emit(v))
 	_bright_slider = _add_slider(gfx, "Яркость освещения:", 0.6, 1.5, 0.05, 1.0, func(v: float): brightness_changed.emit(v))
 	_view_slider = _add_slider(gfx, "Дальность прорисовки, м:", 160.0, 420.0, 10.0, 380.0, func(v: float): view_dist_changed.emit(v))
+	_pixel_slider = _add_slider(gfx, "Пиксельный стиль RESTAND (0 = выкл):", 0.0, 6.0, 1.0, 0.0, func(v: float): pixel_size_changed.emit(v))
 	_weather_btn = Button.new()
 	_weather_btn.text = "ПОГОДА: ДИНАМИЧЕСКАЯ"
 	_weather_btn.disabled = true
@@ -216,6 +219,9 @@ func set_graphics_values(render_scale: float, shadow_dist: float, brightness: fl
 	if _shadow_slider != null: _shadow_slider.set_value_no_signal(shadow_dist)
 	if _bright_slider != null: _bright_slider.set_value_no_signal(brightness)
 	if _view_slider != null: _view_slider.set_value_no_signal(view_dist)
+
+func set_pixel_size_value(v: float) -> void:
+	if _pixel_slider != null: _pixel_slider.set_value_no_signal(v)
 
 func set_button_scale_value(v: float) -> void:
 	if _btn_scale_slider != null: _btn_scale_slider.set_value_no_signal(v)
