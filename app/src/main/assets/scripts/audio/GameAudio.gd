@@ -53,6 +53,10 @@ func play_reload() -> void:
 	if manager != null:
 		manager.play_sfx("reload", -4.0, 1.0)
 
+func play_zombie_at(kind: String, world_pos: Vector3) -> void:
+	if manager != null:
+		manager.play_zombie_at(kind, world_pos)
+
 func play_zombie_hit() -> void:
 	if manager != null:
 		manager.play_sfx("hit", -11.0, randf_range(0.9, 1.15), "hit", 0.14)

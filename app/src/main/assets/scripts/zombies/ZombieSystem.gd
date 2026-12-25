@@ -39,6 +39,7 @@ var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vec
 var _diag_logged_tier0_first: bool = false
 var _last_effects: Node = null
 var _last_t: float = 0.0
+var _groan_timer: float = 1.0
 
 func _ready() -> void:
 	_crowd.init_pool(MAX_ZOMBIES)
@@ -252,6 +253,18 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 	var p_radius: float = float(player.get_hull_radius()) if player.has_method("get_hull_radius") else 2.15
 	var bus := get_node_or_null("/root/EventBus")
 
+	# Ambient groans from a random nearby zombie (voice-capped in AudioManager)
+	_groan_timer -= dt
+	if _groan_timer <= 0.0:
+		_groan_timer = randf_range(0.9, 2.4)
+		if audio != null and audio.has_method("play_zombie_at") and not zombies.is_empty():
+			for attempt in 8:
+				var rz: Dictionary = zombies[randi() % zombies.size()]
+				if bool(rz.get("alive", false)):
+					var rp: Vector3 = rz["pos"]
+					if rp.distance_squared_to(p_pos) < 3600.0:
+						audio.play_zombie_at("groan", rp)
+						break
 	_combat.tick(dt)
 	_damage.tick(dt)
 	_perception.tick_noises(dt)
@@ -345,6 +358,8 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 
 		var sm := StateCls.step(z, dt, perc, in_atk_range, float(arch["windup"]))
 		if bool(sm["attack_release"]):
+			if audio != null and audio.has_method("play_zombie_at") and randf() < 0.30:
+				audio.play_zombie_at("scream" if randf() < 0.6 else "screech", pos)
 			var expl_detonate := _combat.execute_attack(z, bool(z["tgt_is_soldier"]), int(z["tgt_soldier_idx"]), player, infantry, effects)
 			if expl_detonate:
 				if damage_zombie(z, 999.0, effects, audio, false, Vector3.ZERO, "exploder") > 0:

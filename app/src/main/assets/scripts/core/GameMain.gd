@@ -57,6 +57,12 @@ var _hud_opacity: float = 0.94
 var _occlusion: OcclusionFader = OcclusionFader.new()
 var _tactical_ui_timer: float = 0.0
 var _dust_timer: float = 0.0
+var _splash_active: bool = false
+var _splash_layer: CanvasLayer
+var _splash_hint: Label
+var _splash_zombies: Array = []
+var _splash_fire_timer: float = 1.2
+var _splash_shot: int = 0
 var _repair_pad_timer: float = 0.0
 var _repair_pad_banner_cd: float = 0.0
 
@@ -170,6 +176,7 @@ func _ready() -> void:
 	_setup_ui(world_data)
 	_apply_saved_settings()
 	_start_preview_mode(world_data)
+	_start_splash()
 
 	var load_ms := Time.get_ticks_msec() - t0_ms
 	print("LAST_TANK startup: %d ms | assets=%s" % [load_ms, str(asset_reg.get_stats())])
@@ -515,6 +522,131 @@ func _sync_base_upgrade_visuals() -> void:
 			var lv := int(prog.get_base_level(String(k))) if (prog != null and prog.has_method("get_base_level")) else 0
 			n.visible = lv > 0
 
+
+# ---------------------------------------------------------------- splash
+func _start_splash() -> void:
+	# Animated title splash after the Godot boot logo: BTR drives down
+	# Prospekt Oktyabrya past Medeo, shooting walking zombies.
+	_splash_active = true
+	_main_menu.visible = false
+	_player.configure("btr80", Vector3(-314.0, 0.0, 2.5), -PI * 0.5)
+	_cam.zoom_dist = 38.0
+	_cam.snap_to(Vector3(-280.0, 0.0, -3.0))
+	for i in 16:
+		var zv := ZombieVisual.new()
+		zv.setup(i % 7)
+		zv.position = Vector3(randf_range(-312.0, -244.0), 0.0, randf_range(-7.0, 7.0))
+		zv.rotation.y = randf_range(-0.6, 0.6) + PI * 0.5
+		_world_root.add_child(zv)
+		_splash_zombies.append({"node": zv, "phase": randf() * 10.0, "dead": 0.0, "speed": randf_range(0.8, 1.6)})
+	_splash_layer = CanvasLayer.new()
+	_splash_layer.layer = 30
+	add_child(_splash_layer)
+	var logo := TextureRect.new()
+	logo.texture = load("res://textures/logo_splash.png") as Texture2D
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	logo.offset_left = -520.0
+	logo.offset_right = 520.0
+	logo.offset_top = 36.0
+	logo.offset_bottom = 420.0
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_splash_layer.add_child(logo)
+	_splash_hint = Label.new()
+	_splash_hint.text = "НАЖМИТЕ НА ЭКРАН, ЧТОБЫ ВОЙТИ"
+	_splash_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_splash_hint.add_theme_font_size_override("font_size", 34)
+	_splash_hint.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
+	_splash_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_splash_hint.add_theme_constant_override("shadow_offset_x", 2)
+	_splash_hint.add_theme_constant_override("shadow_offset_y", 2)
+	_splash_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_splash_hint.offset_left = -500.0
+	_splash_hint.offset_right = 500.0
+	_splash_hint.offset_top = -110.0
+	_splash_hint.offset_bottom = -60.0
+	_splash_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_splash_layer.add_child(_splash_hint)
+	_audio.set_listener_pos(_player.position)
+	_audio.play_zombie_at("screech", _player.position + Vector3(18, 0, 0))
+
+func _end_splash() -> void:
+	if not _splash_active:
+		return
+	_splash_active = false
+	for z in _splash_zombies:
+		(z["node"] as Node).queue_free()
+	_splash_zombies.clear()
+	if _splash_layer != null:
+		_splash_layer.queue_free()
+		_splash_layer = null
+	_audio.play_ui_click()
+	_start_preview_mode(_world_data_cache)
+
+func _tick_splash(dt: float) -> void:
+	if _splash_hint != null:
+		_splash_hint.modulate.a = 0.55 + 0.45 * sin(_time * 3.2)
+	# BTR drives east along the prospekt, loops back
+	_player.position.x += 7.5 * dt
+	_player.position.z = 2.5 + sin(_time * 0.7) * 1.2
+	if _player.position.x > -238.0:
+		_player.position.x = -314.0
+	_audio.update_engine(0.45, 0.7, false, true)
+	_audio.set_listener_pos(_player.position)
+	# zombies shamble toward the road/BTR
+	var nearest: Dictionary = {}
+	var nearest_d := 1e9
+	for z in _splash_zombies:
+		var node: Node3D = z["node"]
+		if float(z["dead"]) > 0.0:
+			z["dead"] = float(z["dead"]) - dt
+			node.position.y = -0.4
+			if float(z["dead"]) <= 0.0:
+				node.rotation.x = 0.0
+				node.position = Vector3(_player.position.x + randf_range(26.0, 60.0), 0.0, randf_range(-7.0, 7.0))
+			continue
+		var to_btr := _player.position - node.position
+		to_btr.y = 0.0
+		var d := to_btr.length()
+		if d > 3.0:
+			node.position += to_btr.normalized() * float(z["speed"]) * dt
+			node.rotation.y = atan2(-to_btr.x, -to_btr.z)
+		(node as ZombieVisual).animate("walk", _time, float(z["phase"]))
+		if d < nearest_d and node.position.x > _player.position.x - 4.0:
+			nearest_d = d
+			nearest = z
+	# turret tracks nearest zombie and fires
+	if not nearest.is_empty():
+		var tp: Vector3 = (nearest["node"] as Node3D).position
+		_player.turret_yaw = atan2(-(tp.x - _player.position.x), -(tp.z - _player.position.z))
+	_splash_fire_timer -= dt
+	if _splash_fire_timer <= 0.0 and not nearest.is_empty() and nearest_d < 55.0:
+		_splash_shot += 1
+		var tp2: Vector3 = (nearest["node"] as Node3D).position
+		var origin := _player.position + Vector3(0, 2.2, 0)
+		var dir := (tp2 + Vector3(0, 1.0, 0) - origin).normalized()
+		if _splash_shot % 3 == 0:
+			_splash_fire_timer = 0.9
+			_projectiles.spawn(origin, dir, 120.0, 64.0, 2.2, "shell_30")
+			_audio.play_cannon(true)
+		else:
+			_splash_fire_timer = 0.16
+			_projectiles.spawn(origin, dir, 130.0, 12.0, 0.0, "pkt")
+			_audio.play_mg(false)
+		_effects.spawn_muzzle_flash(origin + dir * 2.4, dir)
+		if randf() < 0.55:
+			nearest["dead"] = randf_range(2.5, 4.5)
+			(nearest["node"] as Node3D).rotation.x = -PI * 0.5
+			_effects.spawn_blood(tp2 + Vector3(0, 1.0, 0))
+	_projectiles.tick(dt, null, _voxels, _effects, _audio, _physics)
+	_effects.tick(dt, _time, _cam.position)
+	_cam.tick(dt, Vector3(-280.0 + sin(_time * 0.22) * 7.0, 0.0, -3.0))
+	_weather.tick(dt, _cam.position)
+	_effects.set_wind(_weather.wind_vector)
+	_foliage.set_wind_strength(_weather.wind_strength)
+	_foliage.tick(_time)
+
 func _start_preview_mode(world_data: Dictionary) -> void:
 	_playing = false
 	_audio.update_engine(0.0, 0.0, false, false)
@@ -685,34 +817,14 @@ func _notification(what: int) -> void:
 		if prog != null:
 			prog.flush_save()
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not _playing or _paused:
-		return
-	var tap_pos := Vector2.ZERO
-	var has_tap := false
-	if event is InputEventScreenTouch:
-		var st := event as InputEventScreenTouch
-		if st.pressed and not _touch_ui.is_point_on_controls(st.position) and st.position.y > 110.0:
-			tap_pos = st.position
-			has_tap = true
-	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _touch_ui.is_point_on_controls(mb.position) and mb.position.y > 110.0:
-			tap_pos = mb.position
-			has_tap = true
-	if has_tap and _cam != null:
-		var ro := _cam.project_ray_origin(tap_pos)
-		var rd := _cam.project_ray_normal(tap_pos)
-		var ground := Plane(Vector3.UP, 0.0)
-		var hit: Variant = ground.intersects_ray(ro, rd)
-		if hit != null:
-			_player.set_aim_world(hit as Vector3)
-
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
 	_time += dt
 
 	if not _playing:
+		if _splash_active:
+			_tick_splash(dt)
+			return
 		if _base_life != null:
 			_base_life.tick(dt, _player.position if _player != null else Vector3(99999.0, 0.0, 99999.0))
 		_cam.tick(dt, Vector3(-502.0, 0.0, 2.0) + Vector3(sin(_time * 0.35) * 4.0, 0.0, cos(_time * 0.35) * 2.5))
