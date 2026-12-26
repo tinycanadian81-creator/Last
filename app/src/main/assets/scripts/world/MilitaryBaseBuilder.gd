@@ -868,7 +868,6 @@ static func _build_stary_sobor(group: Node3D, physics: Node, mat_dirt: Material)
 		var rut := _box(Vector3(0.9, 0.02, 96.0), ProceduralTextures.make_material("dirt", Color(0.32, 0.26, 0.20), 0.95, 0.0, Vector2(1.0, 18.0)), false)
 		rut.position = Vector3(px, 0.065, -56.0)
 		group.add_child(rut)
-	group.add_child(sign)
 	var models := ["house_old1", "house_old2", "house_old3", "house_country"]
 	var spots := [
 		[-728.0, -84.0, 0.0], [-714.0, -84.0, 0.06], [-686.0, -84.0, -0.05], [-672.0, -84.0, 0.0],
