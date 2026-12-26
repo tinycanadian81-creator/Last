@@ -51,9 +51,9 @@ static func get_config(preset: String) -> Dictionary:
 			return {
 				"id": "medium",
 				"shadows": true,
-				"shadow_dist": 80.0,
+				"shadow_dist": 60.0,
 				"wet_roads": true,
-				"render_scale": 0.9,
+				"render_scale": 0.82,
 				"fog_mult": 1.0,
 				"headlight_enabled": true,
 				"flash_light_enabled": true,

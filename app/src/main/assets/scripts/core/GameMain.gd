@@ -51,7 +51,10 @@ var _active_mission_id: String = "base_breakout"
 var _mission_start_kills: int = 0
 var _mission_start_rams: int = 0
 var _quality_preset: String = "medium"
-var _render_scale: float = 0.9
+var _render_scale: float = 0.85
+var _dyn_scale: float = 0.85
+var _fps_acc: float = 0.0
+var _fps_n: int = 0
 var _shadow_dist: float = 80.0
 var _brightness: float = 1.0
 var _view_dist: float = 380.0
@@ -857,6 +860,20 @@ func _notification(what: int) -> void:
 			prog.flush_save()
 
 func _process(delta: float) -> void:
+	# Adaptive resolution for Snapdragon/Adreno: hold 30+ FPS.
+	if delta > 0.0:
+		_fps_acc += delta
+		_fps_n += 1
+		if _fps_n >= 45:
+			var avg: float = _fps_acc / float(_fps_n)
+			_fps_acc = 0.0
+			_fps_n = 0
+			if avg > 0.040 and _dyn_scale > 0.55:
+				_dyn_scale = maxf(0.55, _dyn_scale - 0.07)
+				get_viewport().scaling_3d_scale = minf(_render_scale, _dyn_scale)
+			elif avg < 0.020 and _dyn_scale < _render_scale:
+				_dyn_scale = minf(_render_scale, _dyn_scale + 0.04)
+				get_viewport().scaling_3d_scale = _dyn_scale
 	var dt := minf(delta, 0.05)
 	_time += dt
 
