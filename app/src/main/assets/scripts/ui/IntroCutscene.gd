@@ -23,6 +23,8 @@ var _name_label: Label = null
 var _text_label: Label = null
 var _active: bool = false
 var _line_timer: float = 0.0
+var _panels: Dictionary = {}
+var _bars: Array = []
 
 func _ready() -> void:
 	layer = 40
@@ -68,6 +70,38 @@ func _ready() -> void:
 	add_child(skip)
 	_player = AudioStreamPlayer.new()
 	add_child(_player)
+	# Video-call portrait panels: Volkov / Serega / Anya.
+	var chars := [["volkov", "ВОЛКОВ", "В", Color(0.20, 0.28, 0.20)], ["serega", "СЕРЁГА", "С", Color(0.28, 0.24, 0.16)], ["anya", "АНЯ", "А", Color(0.30, 0.20, 0.24)]]
+	for i in chars.size():
+		var c: Array = chars[i]
+		var panel := PanelContainer.new()
+		panel.position = Vector2(24 + i * 168, 84)
+		panel.custom_minimum_size = Vector2(156, 150)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(c[3].r, c[3].g, c[3].b, 0.92)
+		sb.border_color = Color(0.45, 0.48, 0.45)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		panel.add_theme_stylebox_override("panel", sb)
+		add_child(panel)
+		var vb := VBoxContainer.new()
+		panel.add_child(vb)
+		var face := Label.new()
+		face.text = c[2]
+		face.add_theme_font_size_override("font_size", 64)
+		face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(face)
+		var nm := Label.new()
+		nm.text = c[1]
+		nm.add_theme_font_size_override("font_size", 20)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(nm)
+		var bar := ColorRect.new()
+		bar.color = Color(0.35, 0.95, 0.45)
+		bar.custom_minimum_size = Vector2(10, 6)
+		vb.add_child(bar)
+		_panels[c[0]] = panel
+		_bars.append(bar)
 
 func play(cam: Camera3D) -> void:
 	_cam = cam
@@ -89,6 +123,10 @@ func _process(dt: float) -> void:
 	if not _active:
 		return
 	_t += dt
+	for i in _bars.size():
+		var keys := ["volkov", "serega", "anya"]
+		var speaking: bool = _line_idx >= 0 and _line_idx < LINES.size() and String(LINES[_line_idx][0]).begins_with(keys[i])
+		(_bars[i] as Control).custom_minimum_size.x = (60.0 + 55.0 * absf(sin(_t * 11.0 + float(i) * 2.0))) if speaking else 10.0
 	# Camera flight: from the highway east of the base, sweeping in
 	# over the gate to the parked vehicle.
 	var k := clampf(_t / 34.0, 0.0, 1.0)
@@ -106,6 +144,9 @@ func _process(dt: float) -> void:
 			_finish()
 			return
 		var line: Array = LINES[_line_idx]
+		for key in _panels:
+			var active: bool = String(line[0]).begins_with(key)
+			(_panels[key] as Control).modulate = Color(1.25, 1.25, 1.25) if active else Color(0.55, 0.55, 0.58)
 		_name_label.text = line[1]
 		_text_label.text = line[2]
 		var stream: AudioStream = load("res://audio/voice/%s.ogg" % line[0])
