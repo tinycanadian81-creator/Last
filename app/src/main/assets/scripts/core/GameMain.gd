@@ -895,6 +895,12 @@ func _process(delta: float) -> void:
 		_foliage.tick(_time)
 		return
 
+	_radio_timer -= dt
+	if _radio_timer <= 0.0:
+		_radio_timer = 55.0
+		var lines := ["ВОЛКОВ: Держите трассу, город ждёт.", "АНЯ: В «Медео» тихо… пока тихо. Я на связи.", "СЕРЁГА: Дизель поёт, пушка заряжена. Работаем!", "ВОЛКОВ: Без героизма. Машина у нас одна.", "АНЯ: Вижу движение у проспекта. Будьте осторожны."]
+		_hud.show_banner(lines[_radio_idx % lines.size()], 4.0)
+		_radio_idx += 1
 	if _paused:
 		return
 
@@ -1031,6 +1037,8 @@ func _update_vehicle_blob_shadows() -> void:
 
 
 var _menu_camp_built: bool = false
+var _radio_timer: float = 35.0
+var _radio_idx: int = 0
 func _build_menu_camp() -> void:
 	if _menu_camp_built:
 		return
