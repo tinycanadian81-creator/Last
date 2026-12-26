@@ -481,7 +481,7 @@ func _update_turret_transform() -> void:
 	var t_node: Node3D = model_refs.get("turret", null)
 	if t_node != null:
 		if vehicle_id == "abrams": # T-72 model space: Z is up
-			t_node.rotation.z = -wrapf(turret_yaw - hull_yaw, -PI, PI)
+			t_node.rotation.z = wrapf(turret_yaw - hull_yaw, -PI, PI)
 		else:
 			t_node.rotation.y = wrapf(turret_yaw - hull_yaw, -PI, PI)
 	var gp: Node3D = model_refs.get("gun_pivot", null)

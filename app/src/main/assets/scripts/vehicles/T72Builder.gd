@@ -11,8 +11,10 @@ static func build() -> Dictionary:
 	root.name = "T72Ural_Model"
 	var body_pivot := Node3D.new()
 	body_pivot.name = "BodyPivot"
-	body_pivot.rotation.y = -PI * 0.5
-	root.add_child(body_pivot)
+	var heading := Node3D.new()
+	heading.rotation.y = PI # gun +Z -> forward -Z
+	root.add_child(heading)
+	heading.add_child(body_pivot)
 	var inner := Node3D.new()
 	# Model axes X fwd / Y width / Z up -> Godot -Z fwd / X width / Y up.
 	inner.transform.basis = Basis(Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0))
@@ -65,7 +67,7 @@ static func build() -> Dictionary:
 		"barrel_recoil": weapon,
 		"muzzle": muzzle,
 		"mg_muzzle": mg_muzzle,
-		"wheels": wheels,
+		"wheels": [], # wheel nodes share origin 0: spinning flings tracks
 		"steer_pivots": [],
 		"exhausts": [exhaust],
 		"seats": [],
