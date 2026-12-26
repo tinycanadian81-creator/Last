@@ -33,6 +33,14 @@ static func make_pack_zombie(idx: int) -> Node3D:
 			(n as Node3D).visible = false
 	for mi in inner.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var mesh := (mi as MeshInstance3D).mesh
+		if mesh != null:
+			for si in mesh.get_surface_count():
+				var m := mesh.surface_get_material(si)
+				if m is StandardMaterial3D:
+					var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+					dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+					(mi as MeshInstance3D).set_surface_override_material(si, dup)
 		(mi as MeshInstance3D).visibility_range_end = 130.0
 	return holder
 static func pack_animation_player(holder: Node3D) -> AnimationPlayer:

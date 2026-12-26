@@ -36,7 +36,7 @@ func _make_site(center: Vector3, truck_pos: Vector3) -> void:
 	marker.position = center + Vector3(0, 5.2, 14)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(marker)
-	var site := {"center": center, "state": "waiting", "survivors": [], "guards": [], "boarded": 0, "truck": null, "gate_l": null, "gate_r": null, "shoot_cd": 0.0, "flap": null, "wheels": [], "phase_t": 0.0, "guard_posts": []}
+	var site := {"center": center, "state": "waiting", "survivors": [], "guards": [], "boarded": 0, "truck": null, "gate_l": null, "gate_r": null, "shoot_cd": 0.0, "flap": null, "wheels": [], "phase_t": 0.0, "guard_posts": [], "flap_strips": []}
 	# chain-link perimeter 16x12 with gate gap on +z side
 	var fence_mat := StandardMaterial3D.new()
 	fence_mat.albedo_texture = load("res://textures/chainlink.png")
@@ -100,20 +100,32 @@ func _make_site(center: Vector3, truck_pos: Vector3) -> void:
 			wheel.rotation.z = PI * 0.5
 			truck.add_child(wheel)
 			site["wheels"].append(wheel)
+	# Canvas tent as a chain of cloth strips: rolls back over the
+	# roof strip by strip with a travelling wave, like real tarpaulin.
 	var flap_pivot := Node3D.new()
 	flap_pivot.position = Vector3(0, 2.95, 0.7)
 	truck.add_child(flap_pivot)
-	var canvas := MeshInstance3D.new()
-	var cb := BoxMesh.new()
-	cb.size = Vector3(2.45, 0.08, 3.3)
-	canvas.mesh = cb
 	var canvas_mat := StandardMaterial3D.new()
 	canvas_mat.albedo_color = Color(0.32, 0.36, 0.26)
 	canvas_mat.roughness = 0.95
-	canvas.material_override = canvas_mat
-	canvas.position = Vector3(0, 0, 1.65)
-	flap_pivot.add_child(canvas)
+	canvas_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var parent: Node3D = flap_pivot
+	var strips: Array = []
+	for i in 7:
+		var seg := Node3D.new()
+		seg.position = Vector3(0, 0, 0.47) if i > 0 else Vector3.ZERO
+		parent.add_child(seg)
+		var strip := MeshInstance3D.new()
+		var sb := BoxMesh.new()
+		sb.size = Vector3(2.45, 0.05, 0.48)
+		strip.mesh = sb
+		strip.material_override = canvas_mat
+		strip.position = Vector3(0, 0, 0.235)
+		seg.add_child(strip)
+		strips.append(seg)
+		parent = seg
 	site["flap"] = flap_pivot
+	site["flap_strips"] = strips
 	# survivors: civilian pack variants, healthy tint, animated
 	for i in 6:
 		var holder := ZombieAnimation.make_pack_zombie(5 + (i % 5))
@@ -156,8 +168,7 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 		elif state == "boarding":
 			var truck: Node3D = site["truck"]
 			site["phase_t"] = float(site["phase_t"]) + dt
-			var flap: Node3D = site["flap"]
-			flap.rotation.x = -minf(1.0, float(site["phase_t"]) / 1.1) * 1.85
+			_animate_flap(site, minf(1.0, float(site["phase_t"]) / 1.6))
 			for gi in site["guards"].size():
 				var gsv = site["guards"][gi]
 				gsv.visible = true
@@ -202,9 +213,8 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 				site["phase_t"] = 0.0
 		elif state == "closing":
 			site["phase_t"] = float(site["phase_t"]) + dt
-			var flap2: Node3D = site["flap"]
-			flap2.rotation.x = -(1.0 - minf(1.0, float(site["phase_t"]) / 1.2)) * 1.85
-			if float(site["phase_t"]) >= 1.2:
+			_animate_flap(site, 1.0 - minf(1.0, float(site["phase_t"]) / 1.6))
+			if float(site["phase_t"]) >= 1.6:
 				site["state"] = "leaving"
 		elif state == "leaving":
 			var truck: Node3D = site["truck"]
@@ -217,3 +227,12 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 			if truck.position.x > center.x + 260.0:
 				site["state"] = "gone"
 				truck.visible = false
+
+
+func _animate_flap(site: Dictionary, open_k: float) -> void:
+	# Each strip curls with a phase lag -> travelling cloth wave.
+	var strips: Array = site["flap_strips"]
+	for i in strips.size():
+		var local := clampf(open_k * 1.7 - float(i) * 0.11, 0.0, 1.0)
+		var eased := local * local * (3.0 - 2.0 * local)
+		(strips[i] as Node3D).rotation.x = -eased * 0.62 - sin(_time * 6.0 + float(i) * 1.3) * 0.03 * open_k

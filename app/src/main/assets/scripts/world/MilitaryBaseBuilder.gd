@@ -993,7 +993,6 @@ static func _place_road_signs(group: Node3D) -> void:
 		[Vector3(-686, 0, -11), "СТАРЫЙ СОБОР"],
 		[Vector3(-356, 0, -11), "МАШГОРОДОК"],
 		[Vector3(-150, 0, -11), "МИАСС"],
-		[Vector3(-700, 0, -30), "СТАРЫЙ СОБОР"],
 	]
 	for spec in signs:
 		var scene: PackedScene = load("res://models/props/road_sign.glb")
