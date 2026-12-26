@@ -139,10 +139,11 @@ static func build(world_root: Node3D, voxel_sys: Node, physics: Node, foliage: N
 	var dark_win: Array[Transform3D] = []
 	var lit_win: Array[Transform3D] = []
 	_build_dk(group, physics, mats, dark_win, lit_win)
+	_build_dk_square(group, mats)
 	_build_plant_management(group, physics, mats, dark_win, lit_win)
 	_build_zis_monument(group, physics, mats)
 	_build_industrial(group, physics, effects, mats)
-	var housing_count := _build_residential(group, voxel_sys, effects, mats)
+	var housing_count := _build_residential(group, voxel_sys, effects, mats, physics)
 	_place_shops(group, physics)
 	_build_street_furniture(group, foliage, mats)
 
@@ -483,7 +484,7 @@ static func _build_zis_monument(group: Node3D, physics: Node, mats: Dictionary) 
 
 # ---------------------------------------------------------------- housing
 
-static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, mats: Dictionary) -> int:
+static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, mats: Dictionary, physics: Node = null) -> int:
 	var palette := [
 		Color(0.92, 0.85, 0.74), Color(0.88, 0.64, 0.50), Color(0.96, 0.85, 0.64),
 		Color(0.78, 0.80, 0.84), Color(0.90, 0.74, 0.64), Color(0.84, 0.77, 0.68),
@@ -516,21 +517,24 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 			continue
 		var col: Color = palette[bi % palette.size()]
 		var has_fire := bi % 9 == 4
-		var b_id: int = voxel_sys.register_building(centre.x, centre.y, bw, bh, bd, col, yaw)
+		var b_id: int = bi
 		built += 1
-		# Supplied panelka models dress most city blocks (voxel core stays
-		# for cannon destruction underneath).
-		if bi % 2 == 0:
-			var pscene: PackedScene = load("res://models/houses/panelka_big.glb")
-			if pscene != null:
-				var pinst: Node3D = pscene.instantiate()
-				pinst.position = Vector3(centre.x, 0.0, centre.y)
-				pinst.rotation.y = yaw
-				pinst.scale = Vector3(bw / 62.0, bh / 16.0, maxf(bd, 8.0) / 14.0)
-				group.add_child(pinst)
-				for mi in pinst.find_children("*", "MeshInstance3D", true, false):
-					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-					(mi as MeshInstance3D).visibility_range_end = 340.0
+		# Modelled Stalin-era block like the DK district sketch:
+		# beige body, cornice, grey pitched roof, chimneys.
+		var body_mat := _mat(col, 0.88)
+		_add_box(group, Vector3(centre.x, bh * 0.5, centre.y), Vector3(bw, bh, bd), body_mat, yaw)
+		_add_box(group, Vector3(centre.x, bh + 0.18, centre.y), Vector3(bw + 0.5, 0.36, bd + 0.5), _mat(Color(0.94, 0.90, 0.82), 0.85), yaw)
+		var roof := MeshInstance3D.new()
+		var prism := PrismMesh.new()
+		prism.size = Vector3(bw + 0.4, 1.7, bd + 0.4)
+		roof.mesh = prism
+		roof.material_override = _mat(Color(0.42, 0.44, 0.46), 0.92)
+		roof.position = Vector3(centre.x, bh + 1.15, centre.y)
+		roof.rotation.y = yaw
+		roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		group.add_child(roof)
+		if physics != null:
+			physics.register_box(centre.x, centre.y, bw * 0.5, bd * 0.5, bh)
 		var b_bal := []
 		var b_dark := []
 		var b_lit := []
@@ -584,7 +588,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	mat_w_fire.emission_energy_multiplier = 2.8
 	var mm_fire := _make_mm(Vector3(1.35, 1.45, 0.15), mat_w_fire, fire_xf, group)
 	_make_mm(Vector3(3.2, 1.0, 2.6), mats["concrete"], roof_xf, group)
-	voxel_sys.bind_overlay_meshes(mm_bal, mm_dark, mm_lit, mm_fire, overlay_map)
+	# voxel buildings removed: modelled blocks only
 	return built
 
 static func _place_shops(group: Node3D, physics: Node) -> void:
@@ -732,3 +736,73 @@ static func _make_mm(size: Vector3, mat: Material, xforms: Array[Transform3D], p
 	mmi.custom_aabb = AABB(Vector3(-170.0, -2.0, -130.0), Vector3(340.0, 40.0, 260.0))
 	parent.add_child(mmi)
 	return mmi
+
+
+static func _build_dk_square(group: Node3D, mats: Dictionary) -> void:
+	# Sketch-accurate DK square: fountain, flowerbeds, tram tracks,
+	# bus stops, crosswalks, paving.
+	var pave := _mat(Color(0.62, 0.60, 0.56), 0.95)
+	_add_box(group, Vector3(88, 0.06, 14), Vector3(52, 0.12, 22), pave, 0, false)
+	# fountain
+	var basin := MeshInstance3D.new()
+	var bc := CylinderMesh.new()
+	bc.top_radius = 3.4
+	bc.bottom_radius = 3.7
+	bc.height = 0.7
+	basin.mesh = bc
+	basin.material_override = _mat(Color(0.55, 0.57, 0.58), 0.8)
+	basin.position = Vector3(88, 0.35, 12)
+	group.add_child(basin)
+	var water := MeshInstance3D.new()
+	var wc := CylinderMesh.new()
+	wc.top_radius = 3.1
+	wc.bottom_radius = 3.1
+	wc.height = 0.15
+	water.mesh = wc
+	var wm := _mat(Color(0.25, 0.55, 0.70), 0.25)
+	wm.metallic = 0.4
+	water.material_override = wm
+	water.position = Vector3(88, 0.72, 12)
+	group.add_child(water)
+	var jet := MeshInstance3D.new()
+	var jc := CylinderMesh.new()
+	jc.top_radius = 0.12
+	jc.bottom_radius = 0.55
+	jc.height = 2.6
+	jet.mesh = jc
+	jet.material_override = wm
+	jet.position = Vector3(88, 2.0, 12)
+	group.add_child(jet)
+	# flowerbeds with spruces
+	for fx in [74.0, 102.0]:
+		_add_box(group, Vector3(fx, 0.22, 12), Vector3(9, 0.45, 5), _mat(Color(0.24, 0.38, 0.20), 0.95), 0, false)
+		for tx in [-3.0, 0.0, 3.0]:
+			var spruce := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.15
+			cone.bottom_radius = 1.1
+			cone.height = 3.6
+			cone.radial_segments = 8
+			spruce.mesh = cone
+			spruce.material_override = _mat(Color(0.14, 0.30, 0.18), 0.95)
+			spruce.position = Vector3(fx + tx, 2.1, 12)
+			group.add_child(spruce)
+	# tram tracks along the prospekt
+	var rail_mat := _mat(Color(0.55, 0.57, 0.60), 0.35, 0.8)
+	for rz in [-2.2, -0.8, 0.8, 2.2]:
+		_add_box(group, Vector3(0, 0.09, rz), Vector3(290, 0.05, 0.14), rail_mat, 0, false)
+	for sx in range(-140, 145, 4):
+		_add_box(group, Vector3(float(sx), 0.07, 0), Vector3(0.5, 0.04, 5.4), _mat(Color(0.30, 0.26, 0.22), 0.95), 0, false)
+	# bus stops: shelter + sign
+	for stop_x in [-60.0, 30.0, 96.0]:
+		for side_v in [-1.0, 1.0]:
+			var side: float = side_v
+			_add_box(group, Vector3(stop_x, 2.45, side * 10.6), Vector3(5.2, 0.12, 1.7), _mat(Color(0.35, 0.38, 0.40), 0.7), 0, false)
+			for px in [-2.3, 2.3]:
+				_add_box(group, Vector3(stop_x + px, 1.2, side * 11.2), Vector3(0.12, 2.4, 0.12), rail_mat, 0, false)
+			_add_box(group, Vector3(stop_x, 0.55, side * 11.0), Vector3(4.4, 0.1, 0.5), _mat(Color(0.45, 0.32, 0.20), 0.9), 0, false)
+	# crosswalks near DK
+	var cw_mat := _mat(Color(0.92, 0.92, 0.88), 0.9)
+	for cx in [64.0, 112.0]:
+		for i in 7:
+			_add_box(group, Vector3(cx, 0.08, -7.5 + float(i) * 2.5), Vector3(3.2, 0.04, 1.1), cw_mat, 0, false)
