@@ -258,6 +258,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		_build_village_house(group, physics, Vector3(hp[0], 0.0, hp[1]), hp[2], hi)
 	_build_stary_sobor(group, physics, mat_dirt)
 	_build_ural_ridge(group)
+	_build_roadside_houses(group, physics, effects)
 	_scatter_grass(group)
 	_scatter_trees(group, physics)
 	_place_road_signs(group)
@@ -1005,10 +1006,22 @@ static func _place_road_signs(group: Node3D) -> void:
 		label.text = spec[1]
 		label.font_size = 96
 		label.pixel_size = 0.0038
-		label.modulate = Color(0.08, 0.10, 0.14)
-		label.outline_size = 6
-		label.outline_modulate = Color(0.92, 0.92, 0.90)
+		label.modulate = Color(0.05, 0.07, 0.10, 1.0)
+		label.outline_size = 0
+		label.no_depth_test = false
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.position = (spec[0] as Vector3) + Vector3(0, 2.55, 0.22)
+		var plate := MeshInstance3D.new()
+		var pb := BoxMesh.new()
+		pb.size = Vector3(3.4, 0.72, 0.06)
+		plate.mesh = pb
+		var pm := StandardMaterial3D.new()
+		pm.albedo_color = Color(0.93, 0.93, 0.90)
+		pm.roughness = 0.6
+		plate.material_override = pm
+		plate.position = (spec[0] as Vector3) + Vector3(0, 2.55, 0.10)
+		group.add_child(plate)
 		group.add_child(label)
 
 static func _build_guardrails(group: Node3D, physics: Node, x0: float, x1: float, z: float, gap0: float, gap1: float) -> void:
@@ -1177,3 +1190,35 @@ static func _build_ural_ridge(group: Node3D) -> void:
 			rock.position = Vector3(rng.randf_range(-1420.0, 80.0), sc * 0.24, side * rng.randf_range(46.0, 120.0))
 			rock.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 			group.add_child(rock)
+
+
+static func _build_roadside_houses(group: Node3D, physics: Node, effects: Node) -> void:
+	# Village houses along both sides of the highway: some burning,
+	# some with open doors and corpses, zombies already in the area.
+	var models := ["house_old1", "house_old2", "house_old3", "house_country"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4320
+	var idx := 0
+	for side in [-1.0, 1.0]:
+		var x := -1310.0
+		while x < -390.0:
+			if absf(x + 700.0) > 70.0 and absf(x + 410.0) > 45.0:
+				var z := side * rng.randf_range(19.0, 27.0)
+				var yaw := PI if side < 0.0 else 0.0
+				_place_house_model(group, physics, models[idx % models.size()], Vector3(x, 0, z), yaw + rng.randf_range(-0.08, 0.08), 1.1)
+				# open door: dark doorway facing the road
+				var door := MeshInstance3D.new()
+				var db := BoxMesh.new()
+				db.size = Vector3(1.0, 2.1, 0.08)
+				door.mesh = db
+				var dm := StandardMaterial3D.new()
+				dm.albedo_color = Color(0.03, 0.03, 0.03)
+				door.material_override = dm
+				door.position = Vector3(x + rng.randf_range(-1.5, 1.5), 1.05, z - side * 3.6)
+				group.add_child(door)
+				if idx % 3 == 0 and effects != null:
+					effects.add_ambient_fire(Vector3(x, 1.6, z), 1.15)
+				if idx % 2 == 0:
+					_build_corpse(group, Vector3(x + 2.2, 0, z - side * 5.2), rng.randf() * TAU, idx % 12)
+				idx += 1
+			x += rng.randf_range(78.0, 118.0)
