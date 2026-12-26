@@ -628,11 +628,16 @@ static func _build_street_furniture(group: Node3D, foliage: Node, mats: Dictiona
 	# Lamp posts along the prospekt (two batched draw calls).
 	var pole_xf: Array[Transform3D] = []
 	var head_xf: Array[Transform3D] = []
+	var head_off_xf: Array[Transform3D] = []
 	for i in 21:
 		var lx := -140.0 + float(i) * 14.0
 		for sz in [-7.4, 7.4]:
 			pole_xf.append(Transform3D(Basis(), Vector3(lx, 2.6, sz)))
-			head_xf.append(Transform3D(Basis(), Vector3(lx, 5.3, sz - signf(sz) * 0.7)))
+			# Some lamps work, some are dead.
+			if (i * 7 + int(sz)) % 3 == 0:
+				head_off_xf.append(Transform3D(Basis(), Vector3(lx, 5.3, sz - signf(sz) * 0.7)))
+			else:
+				head_xf.append(Transform3D(Basis(), Vector3(lx, 5.3, sz - signf(sz) * 0.7)))
 	_make_mm(Vector3(0.16, 5.2, 0.16), mats["dark"], pole_xf, group)
 	var mat_lamp := StandardMaterial3D.new()
 	mat_lamp.albedo_color = Color(1.0, 0.92, 0.74)
@@ -640,6 +645,7 @@ static func _build_street_furniture(group: Node3D, foliage: Node, mats: Dictiona
 	mat_lamp.emission = Color(1.0, 0.88, 0.64)
 	mat_lamp.emission_energy_multiplier = 1.8
 	_make_mm(Vector3(0.55, 0.22, 1.5), mat_lamp, head_xf, group)
+	_make_mm(Vector3(0.55, 0.22, 1.5), _mat(Color(0.22, 0.23, 0.24), 0.9), head_off_xf, group)
 	if foliage == null:
 		return
 	# Predzavodskaya square and DK skver planting.

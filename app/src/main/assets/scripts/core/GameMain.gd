@@ -290,7 +290,7 @@ func _setup_lighting_and_env() -> void:
 	_fill = DirectionalLight3D.new()
 	_fill.rotation_degrees = Vector3(-35.0, -135.0, 0.0)
 	_fill.shadow_enabled = false
-	_fill.light_energy = 0.16
+	_fill.light_energy = 0.30
 	_fill.light_color = Color(0.68, 0.78, 0.92)
 	add_child(_fill)
 
@@ -305,7 +305,7 @@ func _setup_lighting_and_env() -> void:
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 0.42
+	e.ambient_light_energy = 0.62
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.46, 0.52, 0.58)
 	e.fog_density = 0.0014
@@ -313,7 +313,7 @@ func _setup_lighting_and_env() -> void:
 	e.tonemap_exposure = 0.92
 	# RESTAND grade: desaturated, contrasty, slightly dark
 	e.adjustment_enabled = true
-	e.adjustment_brightness = 0.97
+	e.adjustment_brightness = 1.08
 	e.adjustment_contrast = 1.18
 	e.adjustment_saturation = 0.50
 
@@ -704,21 +704,21 @@ func _start_preview_mode(world_data: Dictionary) -> void:
 	_hud.visible = false
 	_touch_ui.visible = false
 	_briefing.visible = false
-	# Living menu backdrop: BTR on the burning prospekt in the rain,
-	# zombies wandering the ruined city behind it.
-	_player.configure(_selected_vehicle, Vector3(64.0, 0.0, 4.0), PI * 0.5)
+	# Living menu backdrop: BTR at a forest camp, campfire, tent, birds.
+	_player.configure(_selected_vehicle, Vector3(-1345.0, 0.0, 62.0), PI * 0.5)
+	_build_menu_camp()
 	_occlusion.reset(_voxels)
 	_apply_quality_and_headlights()
 	_sync_base_upgrade_visuals()
-	_infantry.spawn_squad(Vector3(64.0, 0.0, 4.0))
-	_weather.set_weather("rain")
+	_infantry.spawn_squad(Vector3(-1345.0, 0.0, 62.0))
+	_weather.set_weather("clear")
 	_civ_group.setup(world_data.get("evac_pos", Vector3(-272.0, 0.0, -12.5)))
 	_fac_group.setup(world_data.get("factory_pickup", Vector3(-72.0, 0.0, 0.0)))
 	_zombies.populate_initial_world(_physics)
 	_cam.zoom_dist = 21.0
 	_cam.orbit_yaw = 1.85
 	_cam.orbit_pitch = 0.42
-	_cam.snap_to(Vector3(64.0, 0.0, 4.0))
+	_cam.snap_to(Vector3(-1345.0, 0.0, 62.0))
 
 func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") -> void:
 	if _loading_mission:
@@ -886,7 +886,7 @@ func _process(delta: float) -> void:
 			_base_life.tick(dt, _player.position if _player != null else Vector3(99999.0, 0.0, 99999.0))
 		if _cutscene == null or not _cutscene.visible:
 			_cam.orbit_yaw = 1.85 + sin(_time * 0.07) * 0.35
-			_cam.tick(dt, Vector3(64.0, 0.0, 4.0))
+			_cam.tick(dt, Vector3(-1345.0, 0.0, 62.0))
 		_zombies.tick(dt, _time, _player, _infantry, _physics, _effects, _audio)
 		_effects.player_pos = _player.position
 		_effects.tick(dt, _time, _cam.position)
@@ -1030,3 +1030,48 @@ func _update_vehicle_blob_shadows() -> void:
 		_effects.update_blob_shadow(2, _cmd_tigr.position, _cmd_tigr.yaw, 2.4, 5.0)
 	else:
 		_effects.clear_blob_shadow(2)
+
+
+var _menu_camp_built: bool = false
+func _build_menu_camp() -> void:
+	if _menu_camp_built:
+		return
+	_menu_camp_built = true
+	var camp := Node3D.new()
+	camp.position = Vector3(-1345.0, 0.0, 62.0)
+	add_child(camp)
+	var tent_mat := StandardMaterial3D.new()
+	tent_mat.albedo_color = Color(0.32, 0.38, 0.26)
+	tent_mat.roughness = 0.95
+	var tent := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(4.2, 2.2, 3.4)
+	tent.mesh = prism
+	tent.material_override = tent_mat
+	tent.position = Vector3(6.5, 1.1, -4.0)
+	tent.rotation.y = 0.5
+	camp.add_child(tent)
+	var log_mat := StandardMaterial3D.new()
+	log_mat.albedo_color = Color(0.36, 0.26, 0.18)
+	for i in 5:
+		var logm := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.14
+		cyl.bottom_radius = 0.14
+		cyl.height = 1.3
+		logm.mesh = cyl
+		logm.material_override = log_mat
+		var a := float(i) / 5.0 * TAU
+		logm.position = Vector3(4.2 + cos(a) * 0.4, 0.16, 2.8 + sin(a) * 0.4)
+		logm.rotation = Vector3(PI * 0.5, 0, a)
+		camp.add_child(logm)
+	if _effects != null:
+		_effects.add_ambient_fire(Vector3(-1340.8, 0.25, 64.8), 1.0)
+	var birds := AudioStreamPlayer.new()
+	var stream: AudioStream = load("res://audio/birds.ogg")
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	birds.stream = stream
+	birds.volume_db = -14.0
+	add_child(birds)
+	birds.play()
