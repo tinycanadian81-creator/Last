@@ -915,6 +915,7 @@ func _process(delta: float) -> void:
 			for d in 5:
 				_effects.spawn_dust(hit + Vector3(randf_range(-3.0, 3.0), 1.0 + float(d), randf_range(-3.0, 3.0)), Vector3.UP * 1.5, 2.6)
 			_spawn_rubble(hit)
+			_spawn_crater(hit)
 			_effects.spawn_dust(hit + Vector3(0, 2.0, 0), Vector3.UP * 2.0, 3.0)
 			for z in _zombies.zombies:
 				if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(hit) < 100.0:
@@ -1132,3 +1133,36 @@ func _spawn_rubble(pos: Vector3) -> void:
 		chunk.position = Vector3(randf_range(-4.0, 4.0), 0.25, randf_range(-4.0, 4.0))
 		chunk.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-0.4, 0.4))
 		rubble.add_child(chunk)
+
+
+func _spawn_crater(pos: Vector3) -> void:
+	# Voxel-style facade crater: dark broken hole with jagged chunks.
+	var crater := Node3D.new()
+	crater.position = Vector3(pos.x, randf_range(2.5, 6.5), pos.z)
+	add_child(crater)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.08, 0.07, 0.06)
+	dark.roughness = 1.0
+	var hole := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = randf_range(2.2, 3.4)
+	cyl.bottom_radius = cyl.top_radius
+	cyl.height = 0.6
+	cyl.radial_segments = 9
+	hole.mesh = cyl
+	hole.material_override = dark
+	hole.rotation.x = PI * 0.5
+	crater.add_child(hole)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.58, 0.52, 0.45)
+	for i in 10:
+		var chunk := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var sz := randf_range(0.5, 1.3)
+		bm.size = Vector3(sz, sz, sz * 0.6)
+		chunk.mesh = bm
+		chunk.material_override = mat
+		var a := float(i) / 10.0 * TAU
+		chunk.position = Vector3(cos(a) * cyl.top_radius, sin(a) * cyl.top_radius, 0.2)
+		chunk.rotation.z = a
+		crater.add_child(chunk)
