@@ -535,7 +535,11 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		var prism := PrismMesh.new()
 		prism.size = Vector3(bw + 0.4, 1.7, bd + 0.4)
 		roof.mesh = prism
-		roof.material_override = _mat(Color(0.42, 0.44, 0.46), 0.92)
+		var roof_mat := StandardMaterial3D.new()
+		roof_mat.albedo_texture = load("res://textures/roof_shingles.jpg")
+		roof_mat.uv1_scale = Vector3(bw / 6.0, 2.0, 1.0)
+		roof_mat.roughness = 0.92
+		roof.material_override = roof_mat
 		roof.position = Vector3(centre.x, bh + 1.15, centre.y)
 		roof.rotation.y = yaw
 		roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
