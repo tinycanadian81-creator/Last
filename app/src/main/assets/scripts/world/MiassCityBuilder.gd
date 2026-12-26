@@ -494,6 +494,9 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	var lit_xf: Array[Transform3D] = []
 	var fire_xf: Array[Transform3D] = []
 	var roof_xf: Array[Transform3D] = []
+	var ac_xf: Array[Transform3D] = []
+	var vent_xf: Array[Transform3D] = []
+	var pipe_xf: Array[Transform3D] = []
 	var overlay_map: Dictionary = {}
 	var built := 0
 
@@ -573,6 +576,17 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		overlay_map[b_id] = {"bal": b_bal, "dark": b_dark, "lit": b_lit, "fire": b_fire}
 		var rp := _local(centre, yaw, -bw * 0.28 if bi % 2 == 0 else bw * 0.28, -bd * 0.18)
 		roof_xf.append(Transform3D(basis, Vector3(rp.x, bh + 0.5, rp.y)))
+		# Micro-details: AC units, roof vents, downpipes, entrance canopy.
+		for aci in 4:
+			var ap := _local(centre, yaw, -bw * 0.35 + float(aci) * bw * 0.22, bd * 0.5 + 0.28)
+			ac_xf.append(Transform3D(basis, Vector3(ap.x, 2.6 + float((bi + aci) % maxi(1, floors - 1)) * 2.7, ap.y)))
+		var vp := _local(centre, yaw, bw * 0.3, bd * 0.2)
+		vent_xf.append(Transform3D(basis, Vector3(vp.x, bh + 2.2, vp.y)))
+		var pp := _local(centre, yaw, bw * 0.5 + 0.15, bd * 0.5 + 0.15)
+		pipe_xf.append(Transform3D(basis, Vector3(pp.x, bh * 0.5, pp.y)))
+		var ep := _local(centre, yaw, 0.0, bd * 0.5 + 0.7)
+		_add_box(group, Vector3(ep.x, 2.5, ep.y), Vector3(2.6, 0.14, 1.5), _mat(Color(0.40, 0.42, 0.44), 0.8), yaw, false)
+		_add_box(group, Vector3(ep.x, 1.15, ep.y - 0.55), Vector3(1.3, 2.3, 0.18), _mat(Color(0.25, 0.22, 0.20), 0.9), yaw, false)
 
 	var mm_bal := _make_mm(Vector3(2.0, 0.9, 0.85), mats["concrete"], balcony_xf, group)
 	var mat_w_dark := StandardMaterial3D.new()
@@ -592,6 +606,9 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	mat_w_fire.emission_energy_multiplier = 2.8
 	var mm_fire := _make_mm(Vector3(1.35, 1.45, 0.15), mat_w_fire, fire_xf, group)
 	_make_mm(Vector3(3.2, 1.0, 2.6), mats["concrete"], roof_xf, group)
+	_make_mm(Vector3(0.85, 0.6, 0.35), _mat(Color(0.82, 0.84, 0.85), 0.7), ac_xf, group)
+	_make_mm(Vector3(0.55, 1.1, 0.55), _mat(Color(0.55, 0.57, 0.58), 0.75), vent_xf, group)
+	_make_mm(Vector3(0.16, 9.0, 0.16), _mat(Color(0.45, 0.38, 0.32), 0.85), pipe_xf, group)
 	# voxel buildings removed: modelled blocks only
 	return built
 
@@ -805,6 +822,29 @@ static func _build_dk_square(group: Node3D, mats: Dictionary) -> void:
 			for px in [-2.3, 2.3]:
 				_add_box(group, Vector3(stop_x + px, 1.2, side * 11.2), Vector3(0.12, 2.4, 0.12), rail_mat, 0, false)
 			_add_box(group, Vector3(stop_x, 0.55, side * 11.0), Vector3(4.4, 0.1, 0.5), _mat(Color(0.45, 0.32, 0.20), 0.9), 0, false)
+	# red-white plant chimneys like the reference
+	for ch in [[-118.0, 58.0, 34.0], [-110.0, 62.0, 38.0], [-103.0, 56.0, 26.0]]:
+		for seg in 6:
+			var segm := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 1.5 - float(seg) * 0.12
+			cyl.bottom_radius = 1.62 - float(seg) * 0.12
+			cyl.height = float(ch[2]) / 6.0
+			segm.mesh = cyl
+			segm.material_override = _mat(Color(0.85, 0.25, 0.18) if seg % 2 == 0 else Color(0.92, 0.92, 0.90), 0.85)
+			segm.position = Vector3(float(ch[0]), float(ch[2]) / 12.0 + float(seg) * float(ch[2]) / 6.0, float(ch[1]))
+			group.add_child(segm)
+	# modern white residential blocks north of prospekt
+	for mb in [[-30.0, -52.0], [6.0, -56.0], [44.0, -54.0]]:
+		_add_box(group, Vector3(mb[0], 11, mb[1]), Vector3(30, 22, 13), _mat(Color(0.90, 0.90, 0.88), 0.8))
+		_add_box(group, Vector3(mb[0], 22.4, mb[1]), Vector3(30.6, 0.8, 13.6), _mat(Color(0.45, 0.46, 0.48), 0.9))
+		for wx in range(-12, 14, 4):
+			for wy in range(3, 21, 3):
+				_add_box(group, Vector3(mb[0] + float(wx), float(wy), mb[1] + 6.56), Vector3(2.2, 1.8, 0.12), _mat(Color(0.16, 0.22, 0.28), 0.3), 0, false)
+	# bollards + trash bins along prospekt
+	for bx in range(-120, 125, 12):
+		for side_v in [-1.0, 1.0]:
+			_add_box(group, Vector3(float(bx), 0.4, side_v * 9.4), Vector3(0.28, 0.8, 0.28), _mat(Color(0.35, 0.36, 0.38), 0.8), 0, false)
 	# crosswalks near DK
 	var cw_mat := _mat(Color(0.92, 0.92, 0.88), 0.9)
 	for cx in [64.0, 112.0]:
