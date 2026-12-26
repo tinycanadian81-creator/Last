@@ -909,6 +909,12 @@ func _process(delta: float) -> void:
 			_arty_timer = 0.55
 			var hit: Vector3 = _arty_queue.pop_front()
 			_effects.spawn_explosion(hit, 6.0)
+			# Building destruction: falling concrete debris, dust, rubble pile.
+			_effects.spawn_debris(hit + Vector3(0, 4.0, 0), Color(0.62, 0.58, 0.52), 14)
+			_effects.spawn_debris(hit + Vector3(0, 7.0, 0), Color(0.55, 0.42, 0.34), 10)
+			for d in 5:
+				_effects.spawn_dust(hit + Vector3(randf_range(-3.0, 3.0), 1.0 + float(d), randf_range(-3.0, 3.0)), Vector3.UP * 1.5, 2.6)
+			_spawn_rubble(hit)
 			_effects.spawn_dust(hit + Vector3(0, 2.0, 0), Vector3.UP * 2.0, 3.0)
 			for z in _zombies.zombies:
 				if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(hit) < 100.0:
@@ -1107,3 +1113,22 @@ func _build_menu_camp() -> void:
 	birds.volume_db = -14.0
 	add_child(birds)
 	birds.play()
+
+
+func _spawn_rubble(pos: Vector3) -> void:
+	var rubble := Node3D.new()
+	rubble.position = Vector3(pos.x, 0.0, pos.z)
+	add_child(rubble)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.50, 0.47, 0.43)
+	mat.roughness = 1.0
+	for i in 9:
+		var chunk := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var sz := randf_range(0.7, 2.2)
+		bm.size = Vector3(sz, sz * 0.45, sz * randf_range(0.6, 1.2))
+		chunk.mesh = bm
+		chunk.material_override = mat
+		chunk.position = Vector3(randf_range(-4.0, 4.0), 0.25, randf_range(-4.0, 4.0))
+		chunk.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-0.4, 0.4))
+		rubble.add_child(chunk)
