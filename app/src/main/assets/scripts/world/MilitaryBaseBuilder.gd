@@ -221,7 +221,8 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 				group.add_child(dash)
 				dx += 6.0
 	# Guardrails from the supplied model, both sides; gap at gas driveway
-	_build_guardrails(group, physics, -1372.0, -356.0, -8.6, -424.0, -396.0)
+	_build_guardrails(group, physics, -1372.0, -768.0, -8.6, 0.0, 0.0)
+	_build_guardrails(group, physics, -632.0, -356.0, -8.6, -424.0, -396.0) # no guardrail at Stary Sobor entrance
 	_build_guardrails(group, physics, -1372.0, -356.0, 8.6, 0.0, 0.0)
 	_build_guardrails(group, physics, -206.0, -148.0, -8.6, 0.0, 0.0)
 	_build_guardrails(group, physics, -206.0, -148.0, 8.6, 0.0, 0.0)

@@ -194,6 +194,8 @@ func resolve_circle(pos: Vector3, radius: float, speed_mag: float = 0.0, push_wr
 	_box_grid.query_radius(p.x, p.z, radius, hit_box_ids)
 	for bid in hit_box_ids:
 		var b: Dictionary = boxes[bid]
+		if bool(b.get("broken", false)):
+			continue
 		var res := _push_circle_out_of_box(p.x, p.z, radius, b["cx"], b["cz"], b["hw"], b["hd"])
 		if res["hit"]:
 			p.x = res["x"]

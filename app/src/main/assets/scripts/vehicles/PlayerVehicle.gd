@@ -129,7 +129,7 @@ func _setup_headlights() -> void:
 	var lamp_x := 0.92
 	var lamp_y := 1.42
 	if vehicle_id == "abrams":
-		front_z = -3.02; lamp_x = 1.02; lamp_y = 0.98
+		front_z = -2.52; lamp_x = 0.88; lamp_y = 0.84
 	elif vehicle_id == "tigr":
 		front_z = -2.48; lamp_x = 0.84; lamp_y = 1.14
 	elif vehicle_id == "ural":
