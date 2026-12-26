@@ -80,6 +80,7 @@ var _repair_pad_timer: float = 0.0
 var _repair_pad_banner_cd: float = 0.0
 
 func _ready() -> void:
+	Engine.max_fps = 60 # frame pacing: less heat on Adreno
 	var t0_ms := Time.get_ticks_msec()
 	var asset_reg := preload("res://scripts/core/AssetRegistry.gd")
 	asset_reg.reset_stats()
