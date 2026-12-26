@@ -194,6 +194,7 @@ func _initialize() -> void:
 
 	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
 
+	zombies.populate_initial_world(phys)
 	print("[SMOKE] Registered zombies: ", zombies.active_count)
 	if zombies.active_count < 1150:
 		printerr("[SMOKE] FAIL: Expected 1150+ zombies, got ", zombies.active_count)
