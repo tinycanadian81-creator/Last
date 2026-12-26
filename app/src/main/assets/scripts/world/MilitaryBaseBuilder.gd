@@ -257,6 +257,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		var hp: Array = house_spots[hi]
 		_build_village_house(group, physics, Vector3(hp[0], 0.0, hp[1]), hp[2], hi)
 	_build_stary_sobor(group, physics, mat_dirt)
+	_build_ural_ridge(group)
 	_scatter_grass(group)
 	_scatter_trees(group, physics)
 	_place_road_signs(group)
@@ -867,22 +868,16 @@ static func _build_stary_sobor(group: Node3D, physics: Node, mat_dirt: Material)
 		var rut := _box(Vector3(0.9, 0.02, 96.0), ProceduralTextures.make_material("dirt", Color(0.32, 0.26, 0.20), 0.95, 0.0, Vector2(1.0, 18.0)), false)
 		rut.position = Vector3(px, 0.065, -56.0)
 		group.add_child(rut)
-	var sign := Label3D.new()
-	sign.text = "СТАРЫЙ СОБОР"
-	sign.font_size = 96
-	sign.pixel_size = 0.012
-	sign.modulate = Color(0.92, 0.90, 0.84)
-	sign.outline_size = 12
-	sign.position = Vector3(-688.0, 2.6, -12.0)
-	sign.rotation.y = -0.5
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	group.add_child(sign)
 	var models := ["house_old1", "house_old2", "house_old3", "house_country"]
 	var spots := [
 		[-728.0, -84.0, 0.0], [-714.0, -84.0, 0.06], [-686.0, -84.0, -0.05], [-672.0, -84.0, 0.0],
 		[-728.0, -108.0, PI], [-714.0, -108.0, PI + 0.05], [-686.0, -108.0, PI - 0.04], [-672.0, -108.0, PI],
 		[-712.0, -52.0, PI * 0.5], [-712.0, -68.0, PI * 0.5], [-688.0, -60.0, -PI * 0.5], [-688.0, -76.0, -PI * 0.5],
-		[-700.0, -122.0, 0.0],
+		[-700.0, -122.0, 0.0], [-742.0, -84.0, 0.04], [-658.0, -84.0, -0.03],
+		[-742.0, -108.0, PI], [-658.0, -108.0, PI + 0.04], [-714.0, -122.0, 0.05],
+		[-686.0, -122.0, -0.04], [-728.0, -122.0, 0.0], [-672.0, -122.0, 0.03],
+		[-712.0, -36.0, PI * 0.5], [-688.0, -44.0, -PI * 0.5],
 	]
 	for i in spots.size():
 		var sp: Array = spots[i]
@@ -1010,13 +1005,12 @@ static func _place_road_signs(group: Node3D) -> void:
 		group.add_child(inst)
 		var label := Label3D.new()
 		label.text = spec[1]
-		label.font_size = 128
-		label.pixel_size = 0.006
+		label.font_size = 96
+		label.pixel_size = 0.0038
 		label.modulate = Color(0.08, 0.10, 0.14)
 		label.outline_size = 6
 		label.outline_modulate = Color(0.92, 0.92, 0.90)
-		label.position = (spec[0] as Vector3) + Vector3(0, 3.4, 0.4)
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.position = (spec[0] as Vector3) + Vector3(0, 2.55, 0.22)
 		group.add_child(label)
 
 static func _build_guardrails(group: Node3D, physics: Node, x0: float, x1: float, z: float, gap0: float, gap1: float) -> void:
@@ -1146,3 +1140,42 @@ static func _build_corpse(group: Node3D, pos: Vector3, yaw: float, variant: int)
 	pool.position = pos + Vector3(0.0, 0.07, 0.0)
 	pool.rotation.y = yaw
 	group.add_child(pool)
+
+
+static func _build_ural_ridge(group: Node3D) -> void:
+	# Ural ridge backdrop: rocky forested ranges north and south.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1917
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.36, 0.38, 0.36)
+	rock_mat.roughness = 0.95
+	var forest_mat := StandardMaterial3D.new()
+	forest_mat.albedo_color = Color(0.16, 0.26, 0.15)
+	forest_mat.roughness = 0.95
+	for side in [-1.0, 1.0]:
+		for i in 46:
+			var x := -1500.0 + i * 38.0 + rng.randf_range(-9.0, 9.0)
+			var h := rng.randf_range(26.0, 58.0)
+			var peak := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = rng.randf_range(2.0, 7.0)
+			cone.bottom_radius = rng.randf_range(34.0, 58.0)
+			cone.height = h
+			cone.radial_segments = 7
+			peak.mesh = cone
+			peak.material_override = rock_mat if i % 3 == 0 else forest_mat
+			peak.position = Vector3(x, h * 0.5 - 2.0, side * rng.randf_range(185.0, 235.0))
+			peak.rotation.y = rng.randf() * TAU
+			peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			group.add_child(peak)
+		# rocky outcrops nearer the road
+		for i in 26:
+			var rock := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			var sc := rng.randf_range(1.2, 3.6)
+			bm.size = Vector3(sc, sc * 0.62, sc * 0.8)
+			rock.mesh = bm
+			rock.material_override = rock_mat
+			rock.position = Vector3(rng.randf_range(-1420.0, 80.0), sc * 0.24, side * rng.randf_range(46.0, 120.0))
+			rock.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+			group.add_child(rock)

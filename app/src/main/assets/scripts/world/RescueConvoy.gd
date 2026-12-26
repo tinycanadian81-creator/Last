@@ -13,6 +13,29 @@ func _ready() -> void:
 	_make_site(Vector3(-272, 0, -20), Vector3(-272, 0, -6))
 
 func _make_site(center: Vector3, truck_pos: Vector3) -> void:
+	# Checkpoint ring + marker: drive here to start the evacuation.
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 5.6
+	torus.outer_radius = 6.2
+	ring.mesh = torus
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.25, 0.95, 0.45, 0.85)
+	rm.emission_enabled = true
+	rm.emission = Color(0.2, 0.9, 0.4)
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = rm
+	ring.position = center + Vector3(0, 0.25, 14)
+	add_child(ring)
+	var marker := Label3D.new()
+	marker.text = "ЭВАКУАЦИЯ\nвыжившие здесь"
+	marker.font_size = 96
+	marker.pixel_size = 0.008
+	marker.modulate = Color(0.55, 1.0, 0.65)
+	marker.outline_size = 10
+	marker.position = center + Vector3(0, 5.2, 14)
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(marker)
 	var site := {"center": center, "state": "waiting", "survivors": [], "guards": [], "boarded": 0, "truck": null, "gate_l": null, "gate_r": null, "shoot_cd": 0.0}
 	# chain-link perimeter 16x12 with gate gap on +z side
 	var fence_mat := StandardMaterial3D.new()
