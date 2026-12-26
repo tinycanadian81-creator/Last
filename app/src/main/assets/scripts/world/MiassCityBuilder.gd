@@ -521,7 +521,11 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		built += 1
 		# Modelled Stalin-era block like the DK district sketch:
 		# beige body, cornice, grey pitched roof, chimneys.
-		var body_mat := _mat(col, 0.88)
+		var body_mat := StandardMaterial3D.new()
+		body_mat.albedo_texture = load("res://textures/facade_stalin.jpg")
+		body_mat.albedo_color = col
+		body_mat.roughness = 0.88
+		body_mat.uv1_scale = Vector3(maxf(1.0, bw / 22.0), maxf(1.0, bh / 13.5), 1.0)
 		_add_box(group, Vector3(centre.x, bh * 0.5, centre.y), Vector3(bw, bh, bd), body_mat, yaw)
 		_add_box(group, Vector3(centre.x, bh + 0.18, centre.y), Vector3(bw + 0.5, 0.36, bd + 0.5), _mat(Color(0.94, 0.90, 0.82), 0.85), yaw)
 		var roof := MeshInstance3D.new()
