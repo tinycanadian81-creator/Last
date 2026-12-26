@@ -278,9 +278,13 @@ func _haptic_pulse(ms: int = 16) -> void:
 func _draw() -> void:
 	if not visible or _control_scheme != "joystick":
 		return
-	draw_circle(_joy_center, _joy_radius, Color(0.06, 0.09, 0.13, 0.56))
-	draw_arc(_joy_center, _joy_radius, 0.0, TAU, 36, Color(0.95, 0.72, 0.24, 0.85), 2.5)
-	draw_circle(_joy_center + _joy_knob_off, _joy_radius * 0.38, Color(0.95, 0.72, 0.24, 0.78))
+	var base_tex: Texture2D = load("res://textures/ui/joystick_base.png")
+	var knob_tex: Texture2D = load("res://textures/ui/joystick_knob.png")
+	if base_tex != null:
+		draw_texture_rect(base_tex, Rect2(_joy_center - Vector2(_joy_radius, _joy_radius), Vector2(_joy_radius, _joy_radius) * 2.0), false, Color(1, 1, 1, 0.92))
+	if knob_tex != null:
+		var kr := _joy_radius * 0.42
+		draw_texture_rect(knob_tex, Rect2(_joy_center + _joy_knob_off - Vector2(kr, kr), Vector2(kr, kr) * 2.0), false, Color(1, 1, 1, 0.96))
 
 func _sync_drive_axes() -> void:
 	drive_steer = (1.0 if _right_held else 0.0) - (1.0 if _left_held else 0.0)
