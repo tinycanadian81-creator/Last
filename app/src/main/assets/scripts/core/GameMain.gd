@@ -319,7 +319,10 @@ func _setup_lighting_and_env() -> void:
 
 func _setup_ui(world_data: Dictionary) -> void:
 	_hud = GameHud.new()
-	add_child(_hud)
+	var hud_layer := CanvasLayer.new()
+	hud_layer.layer = 12 # above RESTAND grade: UI stays sharp
+	add_child(hud_layer)
+	hud_layer.add_child(_hud)
 	_hud.visible = false
 	_hud.toggle_sound_pressed.connect(func():
 		_audio.set_muted(not _audio.muted)

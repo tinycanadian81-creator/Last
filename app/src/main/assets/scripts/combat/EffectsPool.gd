@@ -247,7 +247,7 @@ func spawn_muzzle_flash(pos: Vector3, dir: Vector3, sz: float = 1.0) -> void:
 		# Fireball at the muzzle + smoke ring + ground dust blast.
 		if _burst_fires.size() < 12:
 			_burst_fires.append({"pos": pos + dir * 0.9, "scale": sz * 0.85, "life": 0.22, "max_life": 0.22, "phase": randf() * 9.0})
-		for k in 5:
+		for k in 3:
 			var side := Vector3(randf_range(-1, 1), randf_range(-0.25, 0.6), randf_range(-1, 1))
 			spawn_smoke(pos + dir * 0.6, dir * randf_range(5.0, 9.0) * sz + side * 1.6, Color(0.62, 0.60, 0.56), 0.85 * sz, 1.15)
 		spawn_dust(Vector3(pos.x, 0.35, pos.z) + dir * 2.2, dir * 4.5, sz * 1.1)
@@ -256,11 +256,11 @@ func spawn_muzzle_smoke(pos: Vector3, dir: Vector3, scale_v: float = 1.0) -> voi
 	spawn_smoke(pos + dir * 0.2, dir * (3.5 * scale_v) + Vector3(0.0, 1.4, 0.0), Color(0.56, 0.56, 0.54), 0.52 * scale_v, 0.62)
 
 func spawn_explosion(pos: Vector3, radius: float = 3.0) -> void:
-	var spark_cnt := maxi(6, int(round(14.0 * _particle_scale)))
+	var spark_cnt := maxi(4, int(round(8.0 * _particle_scale)))
 	for k in spark_cnt:
 		var dir := Vector3(randf_range(-1.0, 1.0), randf_range(0.3, 1.4), randf_range(-1.0, 1.0)).normalized()
 		_spawn_spark(pos + Vector3(0, 0.4, 0), dir * randf_range(10.0, 24.0), 0.32, 0.32)
-	var smoke_cnt := maxi(3, int(round(6.0 * _particle_scale)))
+	var smoke_cnt := maxi(2, int(round(4.0 * _particle_scale)))
 	for k in smoke_cnt:
 		var off := Vector3(randf_range(-1.1, 1.1), 0.3 + randf() * 0.6, randf_range(-1.1, 1.1))
 		spawn_smoke(pos + off, Vector3(off.x * 1.4, 3.2 + randf() * 2.0, off.z * 1.4), Color(0.18, 0.18, 0.20), 1.15 * (radius / 2.8), 1.35)

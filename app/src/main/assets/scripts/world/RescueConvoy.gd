@@ -168,7 +168,7 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 		elif state == "boarding":
 			var truck: Node3D = site["truck"]
 			site["phase_t"] = float(site["phase_t"]) + dt
-			_animate_flap(site, minf(1.0, float(site["phase_t"]) / 1.6))
+			pass # tent static
 			for gi in site["guards"].size():
 				var gsv = site["guards"][gi]
 				gsv.visible = true
@@ -213,8 +213,8 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 				site["phase_t"] = 0.0
 		elif state == "closing":
 			site["phase_t"] = float(site["phase_t"]) + dt
-			_animate_flap(site, 1.0 - minf(1.0, float(site["phase_t"]) / 1.6))
-			if float(site["phase_t"]) >= 1.6:
+			pass # tent static
+			if float(site["phase_t"]) >= 0.6:
 				site["state"] = "leaving"
 		elif state == "leaving":
 			var truck: Node3D = site["truck"]

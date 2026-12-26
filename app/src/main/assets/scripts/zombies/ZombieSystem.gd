@@ -255,15 +255,15 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 	# Crowd dust: shuffling horde raises dust around the player squad.
 	_dust_timer -= dt
 	if _dust_timer <= 0.0 and effects != null and player != null:
-		_dust_timer = 0.16
+		_dust_timer = 0.30
 		var near := 0
 		for z in zombies:
 			if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(player.position) < 3600.0:
 				near += 1
-				if near % 14 == 0:
+				if near % 24 == 0:
 					effects.spawn_dust((z["pos"] as Vector3) + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)), Vector3(randf_range(-0.4, 0.4), 0.5, randf_range(-0.4, 0.4)), 1.25)
 		if near > 60:
-			_dust_timer = 0.09
+			_dust_timer = 0.18
 	if player == null:
 		return
 	_last_effects = effects
