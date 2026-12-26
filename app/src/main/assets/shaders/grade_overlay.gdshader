@@ -22,6 +22,15 @@ void fragment() {
 		col = mix(col, col * vec3(1.04, 0.98, 0.92), 0.35);
 		COLOR = vec4(col * (1.0 - vig) + grain, 1.0);
 	} else {
-		COLOR = vec4(vec3(grain), vig);
+		// CAS-like sharpening upscaler: adaptive render scale stays crisp.
+		vec2 res = vec2(textureSize(screen_texture, 0));
+		vec2 px = 1.0 / res;
+		vec3 c = texture(screen_texture, SCREEN_UV).rgb;
+		vec3 blur = (texture(screen_texture, SCREEN_UV + vec2(px.x, 0.0)).rgb
+			+ texture(screen_texture, SCREEN_UV - vec2(px.x, 0.0)).rgb
+			+ texture(screen_texture, SCREEN_UV + vec2(0.0, px.y)).rgb
+			+ texture(screen_texture, SCREEN_UV - vec2(0.0, px.y)).rgb) * 0.25;
+		vec3 col = c + (c - blur) * 0.55;
+		COLOR = vec4(col * (1.0 - vig) + grain, 1.0);
 	}
 }
