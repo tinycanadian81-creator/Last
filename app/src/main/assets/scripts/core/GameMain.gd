@@ -346,6 +346,12 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_hud.airstrike_pressed.connect(func():
 		if _heli.call_airstrike(_player.position):
 			_hud.show_banner("Ми-24 вылетел в квадрат атаки!")
+		# Artillery support from base: barrage ahead of the vehicle.
+		var fwd := -_player.global_transform.basis.z
+		var target: Vector3 = _player.position + fwd * 45.0
+		for i in 8:
+			_arty_queue.append(target + Vector3(randf_range(-14.0, 14.0), 0, randf_range(-14.0, 14.0)))
+		_hud.show_banner("АРТИЛЛЕРИЯ: батарея с базы, огонь по квадрату!", 3.5)
 	)
 	_hud.tigr_support_pressed.connect(func():
 		_tigr_sup.dispatch_reinforcement(Vector3(-1365.0, 0.0, 0.0), _player.position + Vector3(-12.0, 0.0, 6.0))
@@ -897,6 +903,16 @@ func _process(delta: float) -> void:
 		_foliage.tick(_time)
 		return
 
+	if not _arty_queue.is_empty():
+		_arty_timer -= dt
+		if _arty_timer <= 0.0:
+			_arty_timer = 0.55
+			var hit: Vector3 = _arty_queue.pop_front()
+			_effects.spawn_explosion(hit, 6.0)
+			_effects.spawn_dust(hit + Vector3(0, 2.0, 0), Vector3.UP * 2.0, 3.0)
+			for z in _zombies.zombies:
+				if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(hit) < 100.0:
+					_zombies.damage_zombie(z, 220.0, _effects, _audio, false, Vector3.UP, "shell_120mm")
 	_radio_timer -= dt
 	if _radio_timer <= 0.0:
 		_radio_timer = 55.0
@@ -1041,6 +1057,8 @@ func _update_vehicle_blob_shadows() -> void:
 var _menu_camp_built: bool = false
 var _radio_timer: float = 35.0
 var _radio_idx: int = 0
+var _arty_queue: Array = []
+var _arty_timer: float = 0.0
 func _build_menu_camp() -> void:
 	if _menu_camp_built:
 		return
