@@ -257,6 +257,8 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		var hp: Array = house_spots[hi]
 		_build_village_house(group, physics, Vector3(hp[0], 0.0, hp[1]), hp[2], hi)
 	_build_stary_sobor(group, physics, mat_dirt)
+	_build_village_gas(group, physics, mat_dirt)
+	_build_po2_fence(group, physics)
 	_build_ural_ridge(group)
 	_build_roadside_houses(group, physics, effects)
 	_scatter_grass(group)
@@ -1222,3 +1224,47 @@ static func _build_roadside_houses(group: Node3D, physics: Node, effects: Node) 
 					_build_corpse(group, Vector3(x + 2.2, 0, z - side * 5.2), rng.randf() * TAU, idx % 12)
 				idx += 1
 			x += rng.randf_range(78.0, 118.0)
+
+
+static func _build_village_gas(group: Node3D, physics: Node, mat_dirt: Material) -> void:
+	# Soviet gas station at Stary Sobor with semicircular dirt entrance.
+	var disc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 17.0
+	cyl.bottom_radius = 17.0
+	cyl.height = 0.14
+	cyl.radial_segments = 28
+	disc.mesh = cyl
+	disc.material_override = mat_dirt
+	disc.position = Vector3(-655.0, 0.07, -62.0)
+	group.add_child(disc)
+	var scene: PackedScene = load("res://models/props/gas_station_soviet.glb")
+	if scene != null:
+		var inst: Node3D = scene.instantiate()
+		inst.position = Vector3(-655.0, 0.0, -68.0)
+		inst.scale = Vector3.ONE * 2.6
+		inst.rotation.y = PI
+		group.add_child(inst)
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			(mi as MeshInstance3D).visibility_range_end = 300.0
+	if physics != null:
+		physics.register_box(-655.0, -68.0, 9.0, 6.0, 7.0)
+
+static func _build_po2_fence(group: Node3D, physics: Node) -> void:
+	# Supplied PO-2 concrete fence panels along the base east perimeter.
+	var scene: PackedScene = load("res://models/props/fence_po2.glb")
+	if scene == null:
+		return
+	for i in 34:
+		var z := -68.0 + float(i) * 2.9
+		if z > -6.0 and z < 8.0:
+			continue # gate opening
+		var inst: Node3D = scene.instantiate()
+		inst.position = Vector3(-1374.5, 1.55, z)
+		inst.scale = Vector3(2.2, 2.2, 2.05)
+		inst.rotation.y = PI * 0.5
+		group.add_child(inst)
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			(mi as MeshInstance3D).visibility_range_end = 260.0
