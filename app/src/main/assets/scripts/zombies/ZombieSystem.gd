@@ -251,7 +251,23 @@ func _sync_stats() -> void:
 	boss_killed = _damage.boss_killed
 
 var _dust_timer: float = 0.0
+var _director_timer: float = 4.0
 func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node, effects: Node, audio: Node) -> void:
+	# Spawn director (Zombie Driver logic): budget of active zombies,
+	# reinforcements run out of buildings around the player.
+	_director_timer -= dt
+	if _director_timer <= 0.0 and player != null:
+		_director_timer = 5.0
+		var near_active := 0
+		for z in zombies:
+			if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(player.position) < 8100.0:
+				near_active += 1
+		if near_active < 320:
+			for i in 14:
+				var ang := randf() * TAU
+				var dist := randf_range(48.0, 72.0)
+				var sp: Vector3 = player.position + Vector3(cos(ang) * dist, 0, sin(ang) * dist)
+				spawn_zombie(sp, "runner" if i % 4 == 0 else "slow", "city")
 	# Crowd dust: shuffling horde raises dust around the player squad.
 	_dust_timer -= dt
 	if _dust_timer <= 0.0 and effects != null and player != null:
