@@ -353,11 +353,11 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 		body_pivot.position.y = susp_heave
 
 	var wheel_roll_delta := -(speed * dt) / 0.56
+	if vehicle_id == "abrams": # T-72: scroll track/wheel texture
+		for tm in model_refs.get("track_mats", []):
+			(tm as StandardMaterial3D).uv1_offset.y += wheel_roll_delta * 0.045
 	for w in model_refs.get("wheels", []):
-		if vehicle_id == "abrams": # T-72 model space: axle is local Y
-			(w as Node3D).rotation.y += wheel_roll_delta
-		else:
-			(w as Node3D).rotation.x += wheel_roll_delta
+		(w as Node3D).rotation.x += wheel_roll_delta
 	for sp in model_refs.get("steer_pivots", []):
 		(sp as Node3D).rotation.y = steer_angle
 

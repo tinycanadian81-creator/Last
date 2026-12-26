@@ -26,6 +26,7 @@ static func build() -> Dictionary:
 	var scene: PackedScene = load("res://models/vehicles/t72.glb")
 	var inst: Node3D = scene.instantiate()
 	inner.add_child(inst)
+	var track_mats: Array = []
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# Supplied GLB materials import with alpha blend -> ghost tank.
@@ -42,6 +43,9 @@ static func build() -> Dictionary:
 					dup.alpha_scissor_threshold = 0.0
 					dup.flags_transparent = false
 					(mi as MeshInstance3D).set_surface_override_material(si, dup)
+					if dup.resource_name.contains("track") or dup.resource_name.contains("wheel"):
+						dup.texture_repeat = BaseMaterial3D.TEXTURE_REPEAT_ENABLED
+						track_mats.append(dup)
 	var turret := inst.find_child("turret", true, false) as Node3D
 	var weapon := inst.find_child("weapon", true, false) as Node3D
 	var muzzle := Node3D.new()
@@ -70,5 +74,6 @@ static func build() -> Dictionary:
 		"wheels": [], # wheel nodes share origin 0: spinning flings tracks
 		"steer_pivots": [],
 		"exhausts": [exhaust],
+		"track_mats": track_mats,
 		"seats": [],
 	}
