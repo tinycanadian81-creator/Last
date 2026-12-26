@@ -244,6 +244,13 @@ func spawn_muzzle_flash(pos: Vector3, dir: Vector3, sz: float = 1.0) -> void:
 		_spawn_spark(pos, (dir + spread).normalized() * randf_range(12.0, 26.0) * sz, sz * 0.22, 0.11)
 	if sz >= 1.1:
 		trigger_flash(pos + dir * 0.5, 2.8 if sz < 1.8 else 4.2, 16.0 if sz < 1.8 else 24.0)
+		# Fireball at the muzzle + smoke ring + ground dust blast.
+		if _burst_fires.size() < 12:
+			_burst_fires.append({"pos": pos + dir * 0.9, "scale": sz * 0.85, "life": 0.22, "max_life": 0.22, "phase": randf() * 9.0})
+		for k in 5:
+			var side := Vector3(randf_range(-1, 1), randf_range(-0.25, 0.6), randf_range(-1, 1))
+			spawn_smoke(pos + dir * 0.6, dir * randf_range(5.0, 9.0) * sz + side * 1.6, Color(0.62, 0.60, 0.56), 0.85 * sz, 1.15)
+		spawn_dust(Vector3(pos.x, 0.35, pos.z) + dir * 2.2, dir * 4.5, sz * 1.1)
 
 func spawn_muzzle_smoke(pos: Vector3, dir: Vector3, scale_v: float = 1.0) -> void:
 	spawn_smoke(pos + dir * 0.2, dir * (3.5 * scale_v) + Vector3(0.0, 1.4, 0.0), Color(0.56, 0.56, 0.54), 0.52 * scale_v, 0.62)
