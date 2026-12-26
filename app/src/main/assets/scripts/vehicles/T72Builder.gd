@@ -11,11 +11,13 @@ static func build() -> Dictionary:
 	root.name = "T72Ural_Model"
 	var body_pivot := Node3D.new()
 	body_pivot.name = "BodyPivot"
+	body_pivot.rotation.y = -PI * 0.5
 	root.add_child(body_pivot)
 	var inner := Node3D.new()
-	inner.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	# Model axes X fwd / Y width / Z up -> Godot -Z fwd / X width / Y up.
+	inner.transform.basis = Basis(Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0))
 	var yaw_node := Node3D.new()
-	yaw_node.rotation_degrees = Vector3(0.0, 90.0, 0.0)
+	yaw_node.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	yaw_node.add_child(inner)
 	yaw_node.scale = Vector3(0.74, 0.62, 0.74)
 	body_pivot.add_child(yaw_node)
@@ -35,6 +37,8 @@ static func build() -> Dictionary:
 					dup.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 					dup.albedo_color.a = 1.0
 					dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+					dup.alpha_scissor_threshold = 0.0
+					dup.flags_transparent = false
 					(mi as MeshInstance3D).set_surface_override_material(si, dup)
 	var turret := inst.find_child("turret", true, false) as Node3D
 	var weapon := inst.find_child("weapon", true, false) as Node3D
