@@ -69,8 +69,8 @@ static func create_for(id: String) -> VehicleData:
 		v.max_hp = 185.0
 		v.armor = 0.56
 		v.max_ammo = 32
-		v.reload_sec = 2.6
-		v.fire_rate = 0.46
+		v.reload_sec = 7.0 # real T-72 autoloader cycle ~6.5-8 s
+		v.fire_rate = 7.0
 		v.shell_speed = 70.0
 		v.shell_dmg = 105.0
 		v.blast_r = 5.4

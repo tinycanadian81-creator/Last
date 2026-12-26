@@ -129,7 +129,7 @@ func _setup_headlights() -> void:
 	var lamp_x := 0.92
 	var lamp_y := 1.42
 	if vehicle_id == "abrams":
-		front_z = -3.35; lamp_x = 1.15; lamp_y = 1.28
+		front_z = -3.02; lamp_x = 1.02; lamp_y = 0.98
 	elif vehicle_id == "tigr":
 		front_z = -2.48; lamp_x = 0.84; lamp_y = 1.14
 	elif vehicle_id == "ural":
@@ -355,7 +355,7 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 	var wheel_roll_delta := -(speed * dt) / 0.56
 	if vehicle_id == "abrams": # T-72: scroll track/wheel texture
 		for tm in model_refs.get("track_mats", []):
-			(tm as StandardMaterial3D).uv1_offset.y += wheel_roll_delta * 0.045
+			(tm as StandardMaterial3D).uv1_offset.x += wheel_roll_delta * 0.14
 	for w in model_refs.get("wheels", []):
 		(w as Node3D).rotation.x += wheel_roll_delta
 	for sp in model_refs.get("steer_pivots", []):
