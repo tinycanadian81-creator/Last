@@ -592,7 +592,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		_add_box(group, Vector3(ep.x, 2.5, ep.y), Vector3(2.6, 0.14, 1.5), _mat(Color(0.40, 0.42, 0.44), 0.8), yaw, false)
 		_add_box(group, Vector3(ep.x, 1.15, ep.y - 0.55), Vector3(1.3, 2.3, 0.18), _mat(Color(0.25, 0.22, 0.20), 0.9), yaw, false)
 
-	var mm_bal := _make_mm(Vector3(2.0, 0.9, 0.85), mats["concrete"], balcony_xf, group)
+	var mm_bal := _make_mm(Vector3(2.0, 0.9, 0.85), _mat(Color(0.38, 0.36, 0.34), 0.95), balcony_xf, group)
 	var mat_w_dark := StandardMaterial3D.new()
 	mat_w_dark.albedo_color = Color(0.08, 0.11, 0.14)
 	mat_w_dark.roughness = 0.25
