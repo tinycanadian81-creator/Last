@@ -330,7 +330,7 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], p_
 func _apply_arm_reach(pool_item: Dictionary, gn: Node3D, want_anim: String, t: float, phase: float) -> void:
 	# Procedural arm override on top of Take 001: arms stretch toward the
 	# vehicle while reaching, and chop down alternately while attacking.
-	if want_anim != "reach" and want_anim != "attack":
+	if want_anim == "idle":
 		return
 	var skel: Skeleton3D = pool_item.get("skel", null)
 	if skel == null or not is_instance_valid(skel):
@@ -355,7 +355,7 @@ func _apply_arm_reach(pool_item: Dictionary, gn: Node3D, want_anim: String, t: f
 		var chop := 0.0
 		if want_anim == "attack":
 			chop = sin(t * 9.0 + phase * 7.0 + (0.0 if is_left else PI)) * 0.85
-		var reach := -1.85 + chop
+		var reach := (-1.85 if want_anim in ["reach", "attack"] else -1.35) + chop
 		var cur := skel.get_bone_pose_rotation(bi)
 		var extra := Quaternion(Vector3.RIGHT, reach)
 		skel.set_bone_pose_rotation(bi, cur * extra)
