@@ -778,6 +778,8 @@ func _begin_game(v_id: String, world_data: Dictionary, mission_id: String = "") 
 	_touch_ui.visible = true
 	_loading_mission = false
 	_playing = true
+	var chapters := {"base_breakout": "ГЛАВА 1. Трасса молчит с трёх ночи.", "village_defense": "ГЛАВА 2. Старый собор. Выжившие за сеткой.", "mashgorodok": "ГЛАВА 3. Машгородок. Аня в «Медео».", "factory": "ГЛАВА 4. Завод. Там собирали не грузовики.", "dk_final": "ГЛАВА 5. Дворец автомобилестроителей. Финал."}
+	_hud.show_banner(String(chapters.get(_active_mission_id, "Миасс ждёт.")), 5.0)
 	print("[DIAG][M2] begin_game stage=playing mission=%s zombies=%d rts_stats=%s" % [target_mid, int(_zombies.active_count), str(_rts_core.get_stats()) if _rts_core != null else "null"])
 
 func _show_mission_result(mission_id: String, victory: bool, failure_reason: String = "") -> void:
