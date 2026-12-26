@@ -1203,7 +1203,7 @@ static func _build_roadside_houses(group: Node3D, physics: Node, effects: Node) 
 		var x := -1310.0
 		while x < -390.0:
 			if absf(x + 700.0) > 70.0 and absf(x + 410.0) > 45.0:
-				var z := side * rng.randf_range(19.0, 27.0)
+				var z: float = side * rng.randf_range(19.0, 27.0)
 				var yaw := PI if side < 0.0 else 0.0
 				_place_house_model(group, physics, models[idx % models.size()], Vector3(x, 0, z), yaw + rng.randf_range(-0.08, 0.08), 1.1)
 				# open door: dark doorway facing the road
