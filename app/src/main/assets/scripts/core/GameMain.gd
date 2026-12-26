@@ -60,6 +60,7 @@ var _button_mirror: bool = false
 var _pixel_size: float = 0.0
 var _grade_mat: ShaderMaterial = null
 var _rescue: Node = null
+var _cutscene: Node = null
 var _control_scheme: String = "arrows"
 var _haptics_enabled: bool = true
 var _hud_opacity: float = 0.94
@@ -129,6 +130,8 @@ func _ready() -> void:
 	_world_root.add_child(_zombies)
 
 	_player = PlayerVehicle.new()
+	_cutscene = IntroCutscene.new()
+	add_child(_cutscene)
 	_rescue = RescueConvoy.new()
 	_world_root.add_child(_rescue)
 	_world_root.add_child(_player)
@@ -386,7 +389,9 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_menu_layer.add_child(_main_menu)
 	_main_menu.start_campaign.connect(func(v_id: String):
 		_audio.play_ui_click()
-		_begin_game(v_id, world_data)
+		_main_menu.visible = false
+		_cutscene.play(_cam)
+		_cutscene.finished.connect(func(): _begin_game(v_id, world_data), CONNECT_ONE_SHOT)
 	)
 	_main_menu.open_settings.connect(func():
 		_audio.play_ui_click()
@@ -858,8 +863,9 @@ func _process(delta: float) -> void:
 			return
 		if _base_life != null:
 			_base_life.tick(dt, _player.position if _player != null else Vector3(99999.0, 0.0, 99999.0))
-		_cam.orbit_yaw = 1.85 + sin(_time * 0.07) * 0.35
-		_cam.tick(dt, Vector3(64.0, 0.0, 4.0))
+		if _cutscene == null or not _cutscene.visible:
+			_cam.orbit_yaw = 1.85 + sin(_time * 0.07) * 0.35
+			_cam.tick(dt, Vector3(64.0, 0.0, 4.0))
 		_zombies.tick(dt, _time, _player, _infantry, _physics, _effects, _audio)
 		_effects.player_pos = _player.position
 		_effects.tick(dt, _time, _cam.position)

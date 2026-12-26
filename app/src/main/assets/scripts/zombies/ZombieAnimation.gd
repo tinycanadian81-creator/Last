@@ -26,6 +26,11 @@ static func make_pack_zombie(idx: int) -> Node3D:
 	var inner: Node3D = _pack_scene(idx).instantiate()
 	inner.rotation.y = PI # pack models face +Z; game forward is -Z
 	holder.add_child(inner)
+	# Riot/spetsnaz shields float in the air in this pack: hide the
+	# details node that carries them.
+	if idx % PACK_FILES.size() in [4, 10, 11]:
+		for n in inner.find_children("*details_node*", "Node3D", true, false):
+			(n as Node3D).visible = false
 	for mi in inner.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		(mi as MeshInstance3D).visibility_range_end = 130.0

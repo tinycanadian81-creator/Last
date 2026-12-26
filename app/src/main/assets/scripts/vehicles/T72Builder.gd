@@ -24,6 +24,18 @@ static func build() -> Dictionary:
 	inner.add_child(inst)
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# Supplied GLB materials import with alpha blend -> ghost tank.
+		# Force every surface opaque.
+		var mesh := (mi as MeshInstance3D).mesh
+		if mesh != null:
+			for si in mesh.get_surface_count():
+				var m := mesh.surface_get_material(si)
+				if m is StandardMaterial3D:
+					var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+					dup.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					dup.albedo_color.a = 1.0
+					dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+					(mi as MeshInstance3D).set_surface_override_material(si, dup)
 	var turret := inst.find_child("turret", true, false) as Node3D
 	var weapon := inst.find_child("weapon", true, false) as Node3D
 	var muzzle := Node3D.new()
