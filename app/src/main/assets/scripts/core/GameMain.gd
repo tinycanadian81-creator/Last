@@ -714,7 +714,6 @@ func _start_preview_mode(world_data: Dictionary) -> void:
 	_weather.set_weather("clear")
 	_civ_group.setup(world_data.get("evac_pos", Vector3(-272.0, 0.0, -12.5)))
 	_fac_group.setup(world_data.get("factory_pickup", Vector3(-72.0, 0.0, 0.0)))
-	_zombies.populate_initial_world(_physics)
 	_cam.zoom_dist = 21.0
 	_cam.orbit_yaw = 1.85
 	_cam.orbit_pitch = 0.42
@@ -887,7 +886,6 @@ func _process(delta: float) -> void:
 		if _cutscene == null or not _cutscene.visible:
 			_cam.orbit_yaw = 1.85 + sin(_time * 0.07) * 0.35
 			_cam.tick(dt, Vector3(-1345.0, 0.0, 62.0))
-		_zombies.tick(dt, _time, _player, _infantry, _physics, _effects, _audio)
 		_effects.player_pos = _player.position
 		_effects.tick(dt, _time, _cam.position)
 		_weather.tick(dt, _cam.position)
@@ -1066,7 +1064,13 @@ func _build_menu_camp() -> void:
 		logm.rotation = Vector3(PI * 0.5, 0, a)
 		camp.add_child(logm)
 	if _effects != null:
-		_effects.add_ambient_fire(Vector3(-1340.8, 0.25, 64.8), 1.0)
+		_effects.add_ambient_fire(Vector3(-1340.8, 0.25, 64.8), 1.6)
+	var fire_light := OmniLight3D.new()
+	fire_light.position = Vector3(4.2, 1.2, 2.8)
+	fire_light.light_color = Color(1.0, 0.55, 0.22)
+	fire_light.light_energy = 2.2
+	fire_light.omni_range = 14.0
+	camp.add_child(fire_light)
 	var birds := AudioStreamPlayer.new()
 	var stream: AudioStream = load("res://audio/birds.ogg")
 	if stream is AudioStreamOggVorbis:

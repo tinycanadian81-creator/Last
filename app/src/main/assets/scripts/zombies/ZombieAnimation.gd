@@ -319,7 +319,7 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], p_
 			if not ap.is_playing() or String(pool_item.get("cur_anim", "")) == "":
 				ap.play("Take 001")
 				ap.seek(fmod(float(z["phase"]) * 1.37, 7.0), true)
-			ap.speed_scale = 2.1 if want_anim == "attack" else (1.7 if want_anim == "reach" else (1.55 if want_anim == "run" else (0.55 if want_anim == "idle" else 1.05)))
+			ap.speed_scale = (2.1 if want_anim == "attack" else (1.7 if want_anim == "reach" else (1.55 if want_anim == "run" else (0.55 if want_anim == "idle" else 1.05)))) * (0.85 + fposmod(float(z["phase"]) * 0.37, 0.4))
 			_apply_arm_reach(pool_item, gn, want_anim, t, float(z["phase"]))
 		pool_item["cur_anim"] = want_anim
 		hide_lod_instance(z)

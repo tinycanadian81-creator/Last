@@ -125,6 +125,9 @@ func _ensure_ural_turret(refs: Dictionary) -> void:
 
 func _setup_headlights() -> void:
 	_headlight_lenses.clear()
+	if vehicle_id == "abrams": # T-72: no headlights per owner request
+		_headlight = null
+		return
 	var front_z := -3.05
 	var lamp_x := 0.92
 	var lamp_y := 1.42
