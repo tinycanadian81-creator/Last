@@ -36,7 +36,7 @@ func _make_site(center: Vector3, truck_pos: Vector3) -> void:
 	marker.position = center + Vector3(0, 5.2, 14)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(marker)
-	var site := {"center": center, "state": "waiting", "survivors": [], "guards": [], "boarded": 0, "truck": null, "gate_l": null, "gate_r": null, "shoot_cd": 0.0}
+	var site := {"center": center, "state": "waiting", "survivors": [], "guards": [], "boarded": 0, "truck": null, "gate_l": null, "gate_r": null, "shoot_cd": 0.0, "flap": null, "wheels": [], "phase_t": 0.0, "guard_posts": []}
 	# chain-link perimeter 16x12 with gate gap on +z side
 	var fence_mat := StandardMaterial3D.new()
 	fence_mat.albedo_texture = load("res://textures/chainlink.png")
@@ -80,6 +80,40 @@ func _make_site(center: Vector3, truck_pos: Vector3) -> void:
 	truck.rotation.y = PI * 0.5
 	add_child(truck)
 	site["truck"] = truck
+	# Detailed running gear: spinning wheels + canvas flap over the bed.
+	var tire_mat := StandardMaterial3D.new()
+	tire_mat.albedo_color = Color(0.08, 0.08, 0.09)
+	tire_mat.roughness = 0.95
+	var hub_mat := StandardMaterial3D.new()
+	hub_mat.albedo_color = Color(0.30, 0.34, 0.24)
+	for wz in [-2.65, 1.15, 2.65]:
+		for wx in [-1.18, 1.18]:
+			var wheel := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.55
+			cyl.bottom_radius = 0.55
+			cyl.height = 0.38
+			cyl.radial_segments = 18
+			wheel.mesh = cyl
+			wheel.material_override = tire_mat
+			wheel.position = Vector3(wx, 0.55, wz)
+			wheel.rotation.z = PI * 0.5
+			truck.add_child(wheel)
+			site["wheels"].append(wheel)
+	var flap_pivot := Node3D.new()
+	flap_pivot.position = Vector3(0, 2.95, 0.7)
+	truck.add_child(flap_pivot)
+	var canvas := MeshInstance3D.new()
+	var cb := BoxMesh.new()
+	cb.size = Vector3(2.45, 0.08, 3.3)
+	canvas.mesh = cb
+	var canvas_mat := StandardMaterial3D.new()
+	canvas_mat.albedo_color = Color(0.32, 0.36, 0.26)
+	canvas_mat.roughness = 0.95
+	canvas.material_override = canvas_mat
+	canvas.position = Vector3(0, 0, 1.65)
+	flap_pivot.add_child(canvas)
+	site["flap"] = flap_pivot
 	# survivors: civilian pack variants, healthy tint, animated
 	for i in 6:
 		var holder := ZombieAnimation.make_pack_zombie(5 + (i % 5))
@@ -95,7 +129,9 @@ func _make_site(center: Vector3, truck_pos: Vector3) -> void:
 	# guard soldiers by the gate
 	for i in 4:
 		var sv = SoldierVisual.new()
-		sv.position = center + Vector3(-6.0 + float(i) * 4.0, 0, 8.5)
+		sv.position = truck_pos + Vector3(0, 0.4, 0)
+		sv.visible = false
+		site["guard_posts"].append(center + Vector3(-6.0 + float(i) * 4.0, 0, 8.5))
 		sv.rotation.y = PI
 		add_child(sv)
 		site["guards"].append(sv)
@@ -119,6 +155,19 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 						(s["ap"] as AnimationPlayer).speed_scale = 1.7
 		elif state == "boarding":
 			var truck: Node3D = site["truck"]
+			site["phase_t"] = float(site["phase_t"]) + dt
+			var flap: Node3D = site["flap"]
+			flap.rotation.x = -minf(1.0, float(site["phase_t"]) / 1.1) * 1.85
+			for gi in site["guards"].size():
+				var gsv = site["guards"][gi]
+				gsv.visible = true
+				var post: Vector3 = site["guard_posts"][gi]
+				var gto: Vector3 = post - gsv.position
+				gto.y = 0
+				if gto.length() > 0.4:
+					gsv.position += gto.normalized() * dt * 4.2
+					gsv.rotation.y = atan2(gto.x, gto.z)
+					gsv.set_pose("run")
 			var target := truck.position + Vector3(0, 0, 2.5)
 			var all_done := true
 			for s in site["survivors"]:
@@ -149,11 +198,22 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 					if audio != null:
 						audio.play_sfx("ak") if audio.has_method("play_sfx") else null
 			if all_done:
+				site["state"] = "closing"
+				site["phase_t"] = 0.0
+		elif state == "closing":
+			site["phase_t"] = float(site["phase_t"]) + dt
+			var flap2: Node3D = site["flap"]
+			flap2.rotation.x = -(1.0 - minf(1.0, float(site["phase_t"]) / 1.2)) * 1.85
+			if float(site["phase_t"]) >= 1.2:
 				site["state"] = "leaving"
 		elif state == "leaving":
 			var truck: Node3D = site["truck"]
 			truck.position.x += dt * 9.0
 			truck.rotation.y = PI * 0.5
+			truck.position.y = absf(sin(_time * 9.0)) * 0.05
+			truck.rotation.z = sin(_time * 7.0) * 0.012
+			for wheel in site["wheels"]:
+				(wheel as Node3D).rotate_object_local(Vector3.UP, dt * 16.0)
 			if truck.position.x > center.x + 260.0:
 				site["state"] = "gone"
 				truck.visible = false
