@@ -47,7 +47,7 @@ static func pack_animation_player(holder: Node3D) -> AnimationPlayer:
 	return holder.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 const MAX_POOL_SLOTS := 32
-const ENTER_DIST2 := 1296.0 # 36m
+const ENTER_DIST2 := 900.0 # 30m
 const EXIT_DIST2 := 1936.0  # 44m
 const BLOB_SLOT_START := 3  # Slots 0..2 reserved for Player & support Tigrs
 const BOSS_BLOB_SLOT := 35

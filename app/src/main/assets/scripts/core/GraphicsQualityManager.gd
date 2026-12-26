@@ -51,14 +51,14 @@ static func get_config(preset: String) -> Dictionary:
 			return {
 				"id": "medium",
 				"shadows": true,
-				"shadow_dist": 60.0,
+				"shadow_dist": 45.0,
 				"wet_roads": true,
 				"render_scale": 0.82,
 				"fog_mult": 1.0,
 				"headlight_enabled": true,
 				"flash_light_enabled": true,
 				"foliage_wind": 0.22,
-				"particle_scale": 0.8,
+				"particle_scale": 0.65,
 			}
 
 static func apply(preset: String, viewport: Viewport, sun: DirectionalLight3D, weather: Node, foliage: Node, effects: Node, player: Node) -> Dictionary:
