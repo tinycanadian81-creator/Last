@@ -24,7 +24,7 @@ const DEFAULT_PITCH := 0.815
 var _last_tap_msec: int = 0
 
 func _ready() -> void:
-	fov = 44.0
+	fov = 38.0
 	near = 0.8
 	far = 380.0
 	_cur_zoom = zoom_dist

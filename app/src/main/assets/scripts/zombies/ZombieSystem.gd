@@ -262,7 +262,7 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		for z in zombies:
 			if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(player.position) < 8100.0:
 				near_active += 1
-		if near_active < 260:
+		if near_active < 400:
 			for i in 20: # spawner_zombie_limit=20 like Zombie Driver
 				var ang := randf() * TAU
 				var dist := randf_range(48.0, 72.0)
