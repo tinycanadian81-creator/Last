@@ -47,6 +47,8 @@ const HIDDEN_NODES: Array[String] = [
 	"Barrier_Arm",
 	"TigrM_Gate",
 	"TigrM_Gate_Turret",
+	"TigrM_HQ",
+	"TigrM_HQ_Turret",
 	"Mi24",
 	"Mi24_Rotor",
 	"Mi24_TailRotor",
