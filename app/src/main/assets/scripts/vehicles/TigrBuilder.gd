@@ -221,6 +221,13 @@ static func build(variant: String = "gun_support") -> Dictionary:
 	for ch in body_pivot.get_children():
 		if ch != turret:
 			(ch as Node3D).visible = false
+	if turret != null:
+		var gunner_scene: PackedScene = load("res://models/soldier2/rifleman.glb")
+		if gunner_scene != null:
+			var gunner := gunner_scene.instantiate() as Node3D
+			gunner.scale = Vector3.ONE * 0.01
+			gunner.position = Vector3(0.0, -1.05, 0.15)
+			turret.add_child(gunner)
 	var glb_scene: PackedScene = load("res://models/tigr/tigr.glb")
 	if glb_scene != null:
 		var glb := glb_scene.instantiate() as Node3D

@@ -97,18 +97,17 @@ func _init() -> void:
 	_update_rifle_transform()
 
 static var _fbx_scene: PackedScene = null
+static var _variant_counter: int = 0
 static var _soldier_mats: Dictionary = {}
 func _make_fbx_soldier() -> Node3D:
-	if _fbx_scene == null:
-		_fbx_scene = load("res://models/soldier/Soldier.fbx")
-	if _fbx_scene == null:
+	_variant_counter += 1
+	var path := "res://models/soldier2/vdv.glb" if _variant_counter % 2 == 0 else "res://models/soldier2/rifleman.glb"
+	var scene: PackedScene = load(path)
+	if scene == null:
 		return null
-	var inst := _fbx_scene.instantiate() as Node3D
-	for junk in ["Sun", "Plane", "Camera"]:
-		var j := inst.get_node_or_null(junk)
-		if j != null:
-			j.queue_free()
-	_apply_soldier_textures(inst)
+	var inst := scene.instantiate() as Node3D
+	inst.scale = Vector3.ONE * 0.01
+	_configure_meshes(inst)
 	return inst
 
 func _apply_soldier_textures(node: Node) -> void:
