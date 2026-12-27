@@ -933,9 +933,18 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 		_add_box(group, sp + Vector3(4,0.6,0), Vector3(2.4,1.2,1.6), mats["concrete"], 0.0)
 		_add_box(group, sp + Vector3(-4,0.6,2), Vector3(1.2,1.2,1.2), mats["concrete"], 0.0)
 	# Real GIS buildings/roads (OSM export, mayor office origin).
-	for b in MiassGisData.BUILDINGS:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var unit := BoxMesh.new(); unit.size = Vector3.ONE; mm.mesh = unit
+	mm.instance_count = MiassGisData.BUILDINGS.size()
+	for i in MiassGisData.BUILDINGS.size():
+		var b: Array = MiassGisData.BUILDINGS[i]
 		var h := float(b[4]) * 3.0
-		_add_box(group, Vector3(float(b[0]), h * 0.5, float(b[1])), Vector3(float(b[2]), h, float(b[3])), mats["concrete"], 0.0)
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(float(b[2]), h, float(b[3]))), Vector3(float(b[0]), h * 0.5, float(b[1]))))
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = mats["concrete"]
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mmi.visibility_range_end = 340.0
+	group.add_child(mmi)
 	for r in MiassGisData.ROADS:
 		var a := Vector2(float(r[0]), float(r[1])); var c := Vector2(float(r[2]), float(r[3]))
 		var mid := (a + c) * 0.5; var length := a.distance_to(c)
