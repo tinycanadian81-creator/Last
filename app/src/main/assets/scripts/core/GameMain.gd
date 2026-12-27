@@ -276,13 +276,13 @@ func _setup_lighting_and_env() -> void:
 	# medium-preset range instead of 1024 over 135 m — roughly 2.8x denser
 	# texels where the camera actually looks (zoom 20-54 m), which removes
 	# the blocky zombie/vehicle shadow edges without a bigger map.
-	_sun.shadow_bias = 0.06
-	_sun.shadow_normal_bias = 0.6
+	_sun.shadow_bias = 0.05
+	_sun.shadow_normal_bias = 1.5
 	_sun.shadow_blur = 1.6
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_sun.directional_shadow_split_1 = 0.14
 	_sun.directional_shadow_blend_splits = true
-	_sun.directional_shadow_max_distance = 95.0
+	_sun.directional_shadow_max_distance = 135.0
 	_sun.light_energy = 1.05
 	_sun.light_color = Color(1.0, 0.94, 0.84)
 	add_child(_sun)
@@ -309,6 +309,8 @@ func _setup_lighting_and_env() -> void:
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.46, 0.52, 0.58)
 	e.fog_density = 0.0014
+	e.fog_depth_begin = 170.0
+	e.fog_depth_end = 340.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = 0.92
 	# RESTAND grade: desaturated, contrasty, slightly dark
