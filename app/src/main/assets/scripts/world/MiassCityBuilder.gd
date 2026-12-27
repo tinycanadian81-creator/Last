@@ -148,6 +148,7 @@ static func build(world_root: Node3D, voxel_sys: Node, physics: Node, foliage: N
 	_build_street_furniture(group, foliage, mats)
 	_build_courtyards_garages(group, physics, mats)
 	_build_river_bridge(group, physics, mats)
+	_build_east_district(group, physics, mats)
 
 	# Landmark windows in two batched draw calls.
 	var mat_w_dark := StandardMaterial3D.new()
@@ -908,3 +909,24 @@ static func _build_river_bridge(group: Node3D, physics: Node, mats: Dictionary) 
 		_add_box(group, Vector3(178.0, 2.0, rz), Vector3(56.0, 0.9, 0.25), mats["metal"], 0.0)
 	for px in [162.0, 178.0, 194.0]:
 		_add_box(group, Vector3(px, 0.2, 0), Vector3(2.4, 2.4, 10.0), mats["concrete"], 0.0)
+
+static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary) -> void:
+	# East bank of Miass (GIS-inspired): administration (merya) + city hospital.
+	_add_box(group, Vector3(280.0, 0.05, 0), Vector3(170.0, 0.1, 220.0), mats["grass"], 0.0)
+	_add_box(group, Vector3(280.0, 0.12, 0), Vector3(170.0, 0.12, 13.0), mats["asphalt"], 0.0)
+	# Mayor office: columns + flag + square.
+	_add_box(group, Vector3(260.0, 6.0, -38.0), Vector3(44.0, 12.0, 16.0), mats["concrete"], 0.0)
+	for i in 8:
+		_add_box(group, Vector3(242.0 + i * 5.2, 5.0, -28.5), Vector3(1.1, 10.0, 1.1), mats["concrete"], 0.0)
+	_add_box(group, Vector3(260.0, 12.6, -38.0), Vector3(46.0, 1.2, 18.0), mats["metal"], 0.0)
+	_add_box(group, Vector3(260.0, 0.15, -20.0), Vector3(50.0, 0.15, 16.0), mats["asphalt"], 0.0)
+	if physics != null: physics.register_box(260.0, -38.0, 44.0, 16.0, 12.0)
+	# City hospital: white block, red cross sign.
+	_add_box(group, Vector3(300.0, 7.5, 42.0), Vector3(52.0, 15.0, 18.0), mats["concrete"], 0.0)
+	_add_box(group, Vector3(300.0, 15.6, 42.0), Vector3(54.0, 1.2, 20.0), mats["metal"], 0.0)
+	if physics != null: physics.register_box(300.0, 42.0, 52.0, 18.0, 15.0)
+	# Residential blocks east.
+	for bx in [240.0, 285.0, 330.0]:
+		for bz in [-75.0, 80.0]:
+			_add_box(group, Vector3(bx, 7.0, bz), Vector3(34.0, 14.0, 15.0), mats["concrete"], 0.0)
+			if physics != null: physics.register_box(bx, bz, 34.0, 15.0, 14.0)
