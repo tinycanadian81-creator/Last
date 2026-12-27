@@ -291,8 +291,12 @@ func update_tier0_pool(zombies: Array[Dictionary], nearby: Array[Dictionary], p_
 		var zpos: Vector3 = z["pos"]
 		var arch := CombatCls.get_archetype(String(z["kind"]))
 		gn.visible = true
-		gn.position = Vector3(zpos.x, 0.0, zpos.z)
-		gn.rotation.y = float(z["yaw"])
+		# Zombie shamble (reference walk): body sway, lurch, head-side tilt.
+		var ph := float(z["phase"])
+		gn.position = Vector3(zpos.x, absf(sin(t * 3.1 + ph * 9.0)) * 0.06, zpos.z)
+		gn.rotation.y = float(z["yaw"]) + sin(t * 1.7 + ph * 5.0) * 0.08
+		gn.rotation.z = sin(t * 3.1 + ph * 9.0) * 0.10
+		gn.rotation.x = 0.12 + sin(t * 2.3 + ph * 7.0) * 0.05
 		var sc: Vector3 = arch["scale"]
 		var hit_f := float(z["hit_flash"])
 		if hit_f > 0.0:

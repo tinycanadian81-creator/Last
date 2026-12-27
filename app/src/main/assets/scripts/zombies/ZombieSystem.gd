@@ -267,6 +267,9 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 				var ang := randf() * TAU
 				var dist := randf_range(48.0, 72.0)
 				var sp: Vector3 = player.position + Vector3(cos(ang) * dist, 0, sin(ang) * dist)
+				# Keep spawns at least 200m east of the base.
+				if sp.x < -1200.0:
+					sp.x = -1200.0 + randf_range(0.0, 40.0)
 				spawn_zombie(sp, "runner" if i % 4 == 0 else "slow", "city")
 	# Crowd dust: shuffling horde raises dust around the player squad.
 	_dust_timer -= dt
