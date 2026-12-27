@@ -992,7 +992,10 @@ func _process(delta: float) -> void:
 	_occlusion.tick(dt, _cam.position, _player.position, _voxels)
 
 	_mission.tick(dt, _time, _player, _zombies, _civ_group, _fac_group, _cmd_tigr, _physics)
-	_hud.update_hud(_player, _zombies, _infantry, _heli, _tigr_sup, _cam.zoom_dist, _audio.muted)
+	_hud_timer -= dt
+	if _hud_timer <= 0.0:
+		_hud_timer = 0.1
+		_hud.update_hud(_player, _zombies, _infantry, _heli, _tigr_sup, _cam.zoom_dist, _audio.muted)
 	_tactical_ui_timer -= dt
 	if _tactical_ui_timer <= 0.0:
 		_tactical_ui_timer = 0.08
@@ -1067,6 +1070,7 @@ func _update_vehicle_blob_shadows() -> void:
 
 
 var _menu_camp_built: bool = false
+var _hud_timer := 0.0
 var _radio_timer: float = 35.0
 var _radio_idx: int = 0
 var _arty_queue: Array = []

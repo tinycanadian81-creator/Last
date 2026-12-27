@@ -99,7 +99,8 @@ func finalize_mesh() -> void:
 	_mmi = MultiMeshInstance3D.new()
 	_mmi.multimesh = mm
 	_mmi.material_override = mat
-	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mmi.visibility_range_end = 240.0
 	_mmi.custom_aabb = AABB(Vector3(-170.0, -2.0, -130.0), Vector3(340.0, 40.0, 260.0))
 	add_child(_mmi)
 

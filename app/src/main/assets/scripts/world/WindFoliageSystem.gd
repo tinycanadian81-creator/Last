@@ -204,8 +204,12 @@ func add_tree(pos: Vector3, species: int = 0) -> void:
 
 	_trees.append({"node": tree_node, "crown": crown, "pos": pos, "alive": true, "phase": randf() * TAU})
 
+var _tick_n := 0
 func tick(time_sec: float) -> void:
-	# Grass now animates purely on GPU via grass_wind.gdshader (zero CPU loop).
+	# Perf: tree crowns sway on alternate frames.
+	_tick_n += 1
+	if _tick_n % 2 != 0:
+		return
 	for tr in _trees:
 		if not tr["alive"]:
 			continue
