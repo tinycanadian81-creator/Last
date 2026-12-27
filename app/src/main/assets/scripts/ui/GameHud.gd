@@ -6,6 +6,7 @@ signal pause_pressed()
 signal repair_pressed()
 signal disembark_pressed()
 signal airstrike_pressed()
+signal artillery_pressed()
 signal tigr_support_pressed()
 signal zoom_delta_pressed(delta: float)
 
@@ -166,6 +167,9 @@ func _ready() -> void:
 	_btn_air = Button.new(); _btn_air.text = "МИ-24"; _btn_air.custom_minimum_size = Vector2(92, 48)
 	_btn_air.pressed.connect(func(): airstrike_pressed.emit())
 	tac_box.add_child(_btn_air)
+	var btn_arty := Button.new(); btn_arty.text = "АРТА"; btn_arty.custom_minimum_size = Vector2(92, 48)
+	btn_arty.pressed.connect(func(): artillery_pressed.emit())
+	tac_box.add_child(btn_arty)
 	_air_cd_bar = ProgressBar.new()
 	_air_cd_bar.min_value = 0.0; _air_cd_bar.max_value = 30.0; _air_cd_bar.value = 0.0
 	_air_cd_bar.show_percentage = false
