@@ -116,6 +116,10 @@ func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physi
 	position = next_pos
 	rotation.y = yaw
 
+	var bp: Node3D = model_refs.get("body_pivot", null)
+	if bp != null:
+		bp.position.y = sin(Time.get_ticks_msec() * 0.012) * 0.03 * clampf(speed / 8.0, 0.0, 1.0)
+		bp.rotation.z = sin(Time.get_ticks_msec() * 0.009) * 0.015 * clampf(speed / 8.0, 0.0, 1.0)
 	var w_roll := -(speed * dt) / 0.56
 	for w in model_refs.get("wheels", []):
 		(w as Node3D).rotation.x += w_roll

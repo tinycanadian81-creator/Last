@@ -217,6 +217,17 @@ static func build(variant: String = "gun_support") -> Dictionary:
 			if wz < 0.0:
 				steer_pivots.append(steer)
 
+	# GLB Tigr body (Sasha's model), procedural turret/wheels kept for anim.
+	for ch in body_pivot.get_children():
+		if ch != turret:
+			(ch as Node3D).visible = false
+	var glb_scene: PackedScene = load("res://models/tigr/tigr.glb")
+	if glb_scene != null:
+		var glb := glb_scene.instantiate() as Node3D
+		glb.scale = Vector3.ONE * 0.016
+		glb.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		glb.position = Vector3(1.28, 0.0, 0.1)
+		body_pivot.add_child(glb)
 	return {
 		"root": root,
 		"body_pivot": body_pivot,
