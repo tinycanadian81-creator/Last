@@ -26,6 +26,16 @@ var _line_timer: float = 0.0
 var _panels: Dictionary = {}
 var _bars: Array = []
 var _faces: Array = []
+var _lines: Array = LINES
+var _cam_from := Vector3(-1180.0, 42.0, 55.0)
+var _cam_to := Vector3(-1392.0, 9.0, 16.0)
+var _cam_look := Vector3(-1406.0, 1.6, 1.0)
+const CHAPTERS := {
+	"village_evac": [["ch2_volkov1", "Майор Волков (рация)", "Экипаж, в Старом соборе живые. Прикрыть эвакуацию. Урал колонной, вы — щит."], ["ch2_serega1", "Серёга", "Щит — это мы любим. Особенно когда по щиту стучат."], ["ch2_anya1", "Аня (помехи)", "База, это Машгородок. Мы в «Медео», нас семнадцать. Двери держатся."], ["ch2_volkov2", "Майор Волков", "Аня, держитесь. Сначала деревня — потом вы. Обещаю."], ["ch2_serega2", "Серёга", "Слышал, командир? Обещал. Теперь не имеем права облажаться."], ["ch2_volkov3", "Майор Волков", "Вперёд. За вами люди, а не груз."]],
+	"outpost_hold": [["ch3_sokol1", "Сокол (рация)", "База, я Сокол. Вижу экипаж, вижу «Медео». Прикрою."], ["ch3_anya1", "Аня", "Мы на втором этаже. Дети спят. Не дайте им проснуться от этого."], ["ch3_serega1", "Серёга", "Ань, мы тихо подъедем. Ну, как БТР умеет. С музыкой."], ["ch3_volkov1", "Майор Волков", "Расчистить вход и удержать проспект, пока люди выходят."], ["ch3_sokol2", "Сокол", "Работаю по северной волне. Экипаж, не стой подо мной."], ["ch3_anya2", "Аня", "Спасибо, что пришли. Правда."]],
+	"factory_raid": [["ch4_volkov1", "Майор Волков", "Вспышка была здесь, в закрытом цехе, в три семнадцать."], ["ch4_serega1", "Серёга", "Я знаю этот тон. Серёга, пересаживайся."], ["ch4_volkov2", "Майор Волков", "Т-72 «Урал». Семь секунд перезарядка — считай вслух."], ["ch4_serega2", "Серёга", "Тесно. Пахнет соляркой и историей. Пушка заряжена."], ["ch4_anya1", "Аня (рация)", "В цехе не должно быть связи, но я слышу сигнал. Как метроном."], ["ch4_volkov3", "Майор Волков", "Вот и ответ. Вперёд."]],
+	"boss_assault": [["ch5_sokol1", "Сокол", "Площадь чистая… нет. Один контакт. Он ждёт."], ["ch5_serega1", "Серёга", "Он в броне, как наш танк. И он нас узнал."], ["ch5_volkov1", "Майор Волков", "Это последний. Артиллерия базы — восемь снарядов по вашей кнопке."], ["ch5_anya1", "Аня", "Люди у фонтана, мы за вами. Город сегодня проснётся."], ["ch5_serega2", "Серёга", "Семь секунд, восемь снарядов и один злой спецназовец."], ["ch5_volkov2", "Майор Волков", "Воскресенье, Серёга. Сделайте его тихим."]],
+}
 
 func _ready() -> void:
 	layer = 40
@@ -106,6 +116,18 @@ func _ready() -> void:
 		_bars.append(bar)
 		_faces.append(face)
 
+func play_chapter(cam: Camera3D, mission_id: String) -> void:
+	if CHAPTERS.has(mission_id):
+		_lines = CHAPTERS[mission_id]
+		var spots := {"village_evac": [Vector3(-760, 35, -20), Vector3(-700, 10, -60), Vector3(-700, 1.6, -84)], "outpost_hold": [Vector3(-330, 35, 40), Vector3(-280, 10, 8), Vector3(-272, 1.6, -20)], "factory_raid": [Vector3(-150, 35, 40), Vector3(-95, 10, 14), Vector3(-85, 2, 20)], "boss_assault": [Vector3(30, 35, 45), Vector3(75, 10, 16), Vector3(88, 2, 12)]}
+		var sp: Array = spots[mission_id]
+		_cam_from = sp[0]
+		_cam_to = sp[1]
+		_cam_look = sp[2]
+	else:
+		_lines = LINES
+	play(cam)
+
 func play(cam: Camera3D) -> void:
 	_cam = cam
 	_t = 0.0
@@ -128,7 +150,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	for i in _bars.size():
 		var keys := ["volkov", "serega", "anya"]
-		var speaking: bool = _line_idx >= 0 and _line_idx < LINES.size() and String(LINES[_line_idx][0]).begins_with(keys[i])
+		var speaking: bool = _line_idx >= 0 and _line_idx < _lines.size() and String(_lines[_line_idx][0]).begins_with(keys[i])
 		(_bars[i] as Control).custom_minimum_size.x = (60.0 + 55.0 * absf(sin(_t * 11.0 + float(i) * 2.0))) if speaking else 10.0
 		# Animated face: blinking eyes, talking mouth.
 		# Portrait animation: talking head bob + blink dip.
@@ -141,19 +163,19 @@ func _process(dt: float) -> void:
 	# over the gate to the parked vehicle.
 	var k := clampf(_t / 34.0, 0.0, 1.0)
 	var ease := k * k * (3.0 - 2.0 * k)
-	var from := Vector3(-1180.0, 42.0, 55.0)
-	var to := Vector3(-1392.0, 9.0, 16.0)
+	var from := _cam_from
+	var to := _cam_to
 	if _cam != null:
 		_cam.global_position = from.lerp(to, ease)
-		var look := Vector3(-1406.0, 1.6, 1.0)
+		var look := _cam_look
 		_cam.look_at(look, Vector3.UP)
 	_line_timer -= dt
 	if _line_timer <= 0.0:
 		_line_idx += 1
-		if _line_idx >= LINES.size():
+		if _line_idx >= _lines.size():
 			_finish()
 			return
-		var line: Array = LINES[_line_idx]
+		var line: Array = _lines[_line_idx]
 		for key in _panels:
 			var active: bool = String(line[0]).begins_with(key)
 			(_panels[key] as Control).modulate = Color(1.25, 1.25, 1.25) if active else Color(0.55, 0.55, 0.58)

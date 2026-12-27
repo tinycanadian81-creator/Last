@@ -452,7 +452,9 @@ func _setup_ui(world_data: Dictionary) -> void:
 	_mission_select_ui.closed.connect(func(): _audio.play_ui_click())
 	_mission_select_ui.mission_selected.connect(func(mid: String):
 		_active_mission_id = mid
-		_begin_game(_selected_vehicle, world_data, mid)
+		_main_menu.visible = false
+		_cutscene.play_chapter(_cam, mid)
+		_cutscene.finished.connect(func(): _begin_game(_selected_vehicle, world_data, mid), CONNECT_ONE_SHOT)
 	)
 	_main_menu.open_missions.connect(func():
 		_audio.play_ui_click()
