@@ -25,6 +25,7 @@ var _active: bool = false
 var _line_timer: float = 0.0
 var _panels: Dictionary = {}
 var _bars: Array = []
+var _faces: Array = []
 
 func _ready() -> void:
 	layer = 40
@@ -87,8 +88,8 @@ func _ready() -> void:
 		var vb := VBoxContainer.new()
 		panel.add_child(vb)
 		var face := Label.new()
-		face.text = c[2]
-		face.add_theme_font_size_override("font_size", 64)
+		face.text = "◉  ◉\n  ▬"
+		face.add_theme_font_size_override("font_size", 34)
 		face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(face)
 		var nm := Label.new()
@@ -102,6 +103,7 @@ func _ready() -> void:
 		vb.add_child(bar)
 		_panels[c[0]] = panel
 		_bars.append(bar)
+		_faces.append(face)
 
 func play(cam: Camera3D) -> void:
 	_cam = cam
@@ -127,6 +129,13 @@ func _process(dt: float) -> void:
 		var keys := ["volkov", "serega", "anya"]
 		var speaking: bool = _line_idx >= 0 and _line_idx < LINES.size() and String(LINES[_line_idx][0]).begins_with(keys[i])
 		(_bars[i] as Control).custom_minimum_size.x = (60.0 + 55.0 * absf(sin(_t * 11.0 + float(i) * 2.0))) if speaking else 10.0
+		# Animated face: blinking eyes, talking mouth.
+		var blink: bool = fposmod(_t * 0.7 + float(i) * 1.3, 3.0) < 0.12
+		var eyes := "—  —" if blink else "◉  ◉"
+		var mouth := "▬"
+		if speaking:
+			mouth = ["○", "◯", "▬", "◡"][int(_t * 9.0 + float(i)) % 4]
+		(_faces[i] as Label).text = eyes + "\n  " + mouth
 	# Camera flight: from the highway east of the base, sweeping in
 	# over the gate to the parked vehicle.
 	var k := clampf(_t / 34.0, 0.0, 1.0)
