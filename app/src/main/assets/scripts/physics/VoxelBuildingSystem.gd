@@ -91,7 +91,7 @@ func finalize_mesh() -> void:
 	bm.size = Vector3.ONE
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	var facade_tex: Texture2D = load("res://textures/facade_panel.jpg")
+	var facade_tex: Texture2D = load("res://textures/facade_khrush.jpg")
 	if facade_tex != null:
 		mat.albedo_texture = facade_tex
 		mat.uv1_triplanar = true

@@ -1232,29 +1232,7 @@ static func _build_roadside_houses(group: Node3D, physics: Node, effects: Node) 
 
 
 static func _build_village_gas(group: Node3D, physics: Node, mat_dirt: Material) -> void:
-	# Soviet gas station at Stary Sobor with semicircular dirt entrance.
-	var disc := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 17.0
-	cyl.bottom_radius = 17.0
-	cyl.height = 0.14
-	cyl.radial_segments = 28
-	disc.mesh = cyl
-	disc.material_override = mat_dirt
-	disc.position = Vector3(-655.0, 0.07, -62.0)
-	group.add_child(disc)
-	var scene: PackedScene = load("res://models/props/gas_station_soviet.glb")
-	if scene != null:
-		var inst: Node3D = scene.instantiate()
-		inst.position = Vector3(-655.0, 0.0, -68.0)
-		inst.scale = Vector3.ONE * 2.6
-		inst.rotation.y = PI
-		group.add_child(inst)
-		for mi in inst.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			(mi as MeshInstance3D).visibility_range_end = 300.0
-	if physics != null:
-		physics.register_box(-655.0, -68.0, 9.0, 6.0, 7.0)
+	pass # soviet gas station removed by Sasha
 
 static func _build_po2_fence(group: Node3D, physics: Node) -> void:
 	# Supplied PO-2 concrete fence panels along the base east perimeter.

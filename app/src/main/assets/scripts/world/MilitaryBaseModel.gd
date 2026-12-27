@@ -138,7 +138,7 @@ static func duplicate_reference_node(node_name: String) -> Node3D:
 	var template := _get_template_root()
 	if template == null:
 		return null
-	var source := template.get_node_or_null(node_name) as Node3D
+	var source := template.find_child(node_name, true, false) as Node3D
 	if source == null:
 		push_error("MilitaryBaseModel: reference node not found: %s" % node_name)
 		return null
@@ -150,7 +150,7 @@ static func reference_node_transform(node_name: String) -> Transform3D:
 	var template := _get_template_root()
 	if template == null:
 		return Transform3D.IDENTITY
-	var source := template.get_node_or_null(node_name) as Node3D
+	var source := template.find_child(node_name, true, false) as Node3D
 	return source.transform if source != null else Transform3D.IDENTITY
 
 static func local_to_world(local_x: float, local_z: float) -> Vector2:
