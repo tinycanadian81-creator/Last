@@ -146,6 +146,8 @@ static func build(world_root: Node3D, voxel_sys: Node, physics: Node, foliage: N
 	var housing_count := _build_residential(group, voxel_sys, effects, mats, physics)
 	_place_shops(group, physics)
 	_build_street_furniture(group, foliage, mats)
+	_build_courtyards_garages(group, physics, mats)
+	_build_river_bridge(group, physics, mats)
 
 	# Landmark windows in two batched draw calls.
 	var mat_w_dark := StandardMaterial3D.new()
@@ -864,3 +866,45 @@ static func _build_dk_square(group: Node3D, mats: Dictionary) -> void:
 	for cx in [64.0, 112.0]:
 		for i in 7:
 			_add_box(group, Vector3(cx, 0.08, -7.5 + float(i) * 2.5), Vector3(3.2, 0.04, 1.1), cw_mat, 0, false)
+
+static func _build_courtyards_garages(group: Node3D, physics: Node, mats: Dictionary) -> void:
+	# Russian courtyards: garage rows, playgrounds behind the blocks.
+	var garage_xf: Array[Transform3D] = []
+	for row_z in [-42.0, 42.0, -68.0, 68.0]:
+		for i in 14:
+			var gx := -120.0 + float(i) * 17.0
+			if absf(gx - 88.0) < 20.0:
+				continue
+			garage_xf.append(Transform3D(Basis(), Vector3(gx, 1.25, row_z)))
+			if physics != null:
+				physics.register_box(gx, row_z, 2.6, 1.8, 2.5)
+	_make_mm(Vector3(5.2, 2.5, 3.6), mats["metal"], garage_xf, group)
+	# Playground frames in courtyards.
+	for spot in [Vector3(-60, 0, 30), Vector3(0, 0, -30), Vector3(60, 0, 30), Vector3(-100, 0, -30)]:
+		_add_box(group, spot + Vector3(0, 1.1, 0), Vector3(4.5, 0.15, 0.15), mats["orange"], 0.0)
+		_add_box(group, spot + Vector3(-2.1, 0.55, 0), Vector3(0.15, 1.1, 0.15), mats["dark"], 0.0)
+		_add_box(group, spot + Vector3(2.1, 0.55, 0), Vector3(0.15, 1.1, 0.15), mats["dark"], 0.0)
+
+static func _build_river_bridge(group: Node3D, physics: Node, mats: Dictionary) -> void:
+	# Miass river east of the district, road continues over a bridge.
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(46.0, 380.0)
+	water.mesh = plane
+	var sh := Shader.new()
+	sh.code = "shader_type spatial; render_mode blend_mix, depth_draw_alpha_prepass; void fragment(){ float w = sin(UV.x*90.0 + TIME*1.6)*0.5 + sin(UV.y*160.0 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	water.material_override = sm
+	water.position = Vector3(178.0, -0.6, 0.0)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	group.add_child(water)
+	# Banks.
+	_add_box(group, Vector3(153.0, 0.4, 0), Vector3(6.0, 1.6, 380.0), mats["grass"], 0.0)
+	_add_box(group, Vector3(203.0, 0.4, 0), Vector3(6.0, 1.6, 380.0), mats["grass"], 0.0)
+	# Bridge deck + rails + piers, prospekt continues east.
+	_add_box(group, Vector3(178.0, 1.15, 0), Vector3(56.0, 0.5, 13.0), mats["asphalt"], 0.0)
+	for rz in [-6.2, 6.2]:
+		_add_box(group, Vector3(178.0, 2.0, rz), Vector3(56.0, 0.9, 0.25), mats["metal"], 0.0)
+	for px in [162.0, 178.0, 194.0]:
+		_add_box(group, Vector3(px, 0.2, 0), Vector3(2.4, 2.4, 10.0), mats["concrete"], 0.0)
