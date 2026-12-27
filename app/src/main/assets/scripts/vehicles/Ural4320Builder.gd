@@ -111,6 +111,12 @@ static func build() -> Dictionary:
 	exhaust.position = Vector3(-0.95, 0.62, 2.9)
 	body_pivot.add_child(exhaust)
 
+	for ch in body_pivot.get_children():
+		(ch as Node3D).visible = false
+	var truck := MilitaryBaseModel.duplicate_reference_node("Truck_1")
+	if truck != null:
+		truck.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+		body_pivot.add_child(truck)
 	return {
 		"root": root,
 		"body_pivot": body_pivot,

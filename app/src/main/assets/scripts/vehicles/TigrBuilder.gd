@@ -232,8 +232,8 @@ static func build(variant: String = "gun_support") -> Dictionary:
 	if glb_scene != null:
 		var glb := glb_scene.instantiate() as Node3D
 		glb.scale = Vector3.ONE * 0.016
-		glb.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-		glb.position = Vector3(1.28, 0.0, 0.1)
+		glb.rotation_degrees = Vector3(90.0, 0.0, 180.0)
+		glb.position = Vector3(-1.28, 1.44, -0.1)
 		body_pivot.add_child(glb)
 	return {
 		"root": root,
