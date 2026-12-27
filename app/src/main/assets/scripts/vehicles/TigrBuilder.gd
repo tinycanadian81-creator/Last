@@ -231,9 +231,7 @@ static func build(variant: String = "gun_support") -> Dictionary:
 	var glb_scene: PackedScene = load("res://models/tigr/tigr.glb")
 	if glb_scene != null:
 		var glb := glb_scene.instantiate() as Node3D
-		glb.scale = Vector3.ONE * 0.016
-		glb.rotation_degrees = Vector3(90.0, 0.0, 180.0)
-		glb.position = Vector3(-1.28, 1.44, -0.1)
+		glb.transform = Transform3D(Basis(Vector3(0.016, 0, 0), Vector3(0, 0, -0.016), Vector3(0, 0.016, 0)), Vector3(1.28, 0.0, 0.1))
 		body_pivot.add_child(glb)
 	return {
 		"root": root,
