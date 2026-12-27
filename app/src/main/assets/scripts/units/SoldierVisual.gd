@@ -189,14 +189,14 @@ func _update_rifle_transform() -> void:
 		var y := 1.02 if kneeling else 1.30
 		rifle.transform = Transform3D(
 			Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, 0.02),
-			Vector3(0.17, y, -0.36))
-		_muzzle.position = Vector3(0.17, y + 0.03, -0.94)
+			Vector3(0.24, y - 0.08, -0.20))
+		_muzzle.position = Vector3(0.24, y - 0.05, -0.78)
 	else: # low-ready while moving
 		var y := 1.04 if current_pose == "kneel" else 1.16
 		rifle.transform = Transform3D(
 			Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -0.16),
-			Vector3(0.17, y, -0.34))
-		_muzzle.position = Vector3(0.17, y + 0.08, -0.92)
+			Vector3(0.24, y - 0.10, -0.18))
+		_muzzle.position = Vector3(0.24, y - 0.02, -0.76)
 
 func play_recoil() -> void:
 	_recoil = 1.0
