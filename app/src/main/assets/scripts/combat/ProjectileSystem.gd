@@ -42,6 +42,16 @@ func spawn(origin: Vector3, dir: Vector3, speed: float, dmg: float, splash_r: fl
 			}
 			return
 
+var _voxel_hit_pos := Vector3.ZERO
+func _voxel_segment_hit(voxel_sys: Node, a: Vector3, b: Vector3) -> bool:
+	var steps := maxi(1, int(a.distance_to(b) / 1.2))
+	for s_i in range(1, steps + 1):
+		var pt := a.lerp(b, float(s_i) / float(steps))
+		if voxel_sys.hit_test_point(pt):
+			_voxel_hit_pos = pt
+			return true
+	return false
+
 func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: Node, world_physics: Node = null) -> int:
 	var kills := 0
 	var mm := _mmi.multimesh
@@ -71,8 +81,9 @@ func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: No
 		if next_pos.y <= 0.15:
 			hit = true
 			hit_pos.y = 0.2
-		elif voxel_sys != null and voxel_sys.hit_test_point(next_pos):
+		elif voxel_sys != null and _voxel_segment_hit(voxel_sys, prev_pos, next_pos):
 			hit = true
+			hit_pos = _voxel_hit_pos
 		elif bool(static_hit.get("hit", false)):
 			# Static walls/buildings (incl. the reference base perimeter):
 			# projectiles no longer fly through them to hit zombies behind.
@@ -98,7 +109,7 @@ func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: No
 				if audio != null:
 					audio.play_explosion(sr > 3.5)
 				if voxel_sys != null:
-					voxel_sys.carve_crater(hit_pos, sr * 1.7, effects) # cannon shells tear whole voxel chunks out
+					voxel_sys.carve_crater(hit_pos, maxf(sr * 1.9, 3.2), effects) # cannon shells tear whole voxel chunks out
 				if zombie_sys != null:
 					if zombie_sys.has_method("notify_noise"):
 						zombie_sys.notify_noise(hit_pos, 110.0 if sr > 3.5 else 82.0, 2.0, "explosion")
