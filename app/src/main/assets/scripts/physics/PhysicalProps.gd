@@ -82,7 +82,7 @@ static func _spawn_destructibles(group: Node3D, physics: Node) -> void:
 		Vector3(-114, 0, -1.8), Vector3(-84, 0, 2.2), Vector3(-52, 0, -2.0),
 		Vector3(-28, 0, 1.8), Vector3(0, 0, 2.5), Vector3(18, 0, -2.2),
 		Vector3(48, 0, 1.5), Vector3(72, 0, -1.8), Vector3(98, 0, 2.4),
-		Vector3(122, 0, -1.5), Vector3(-42, 0, -14.0), Vector3(25, 0, -14.0),
+		Vector3(122, 0, -1.5), Vector3(-42, 0, -14.0), Vector3(25, 0, -14.0), Vector3(-652, 0, -64), Vector3(-650.5, 0, -65.5), Vector3(-658, 0, -72), Vector3(-700, 0, -78), Vector3(-272, 0, -18),
 		Vector3(-42, 0, 14.0), Vector3(25, 0, 14.0),
 	]
 	for ci in crate_pts.size():
@@ -105,7 +105,7 @@ static func _spawn_destructibles(group: Node3D, physics: Node) -> void:
 		Vector3(-244, 0, -3.5), Vector3(-164, 0, 3.4), Vector3(-108, 0, 3.2),
 		Vector3(-70, 0, -3.8), Vector3(-36, 0, 3.8), Vector3(14, 0, -3.8),
 		Vector3(52, 0, 3.5), Vector3(104, 0, -3.6), Vector3(-38, 0, 12.0),
-		Vector3(25, 0, -14.0),
+		Vector3(25, 0, -14.0), Vector3(-652, 0, -64), Vector3(-650.5, 0, -65.5), Vector3(-658, 0, -72), Vector3(-700, 0, -78), Vector3(-272, 0, -18),
 	]
 	for bp in barrel_pts:
 		var bn := Node3D.new()

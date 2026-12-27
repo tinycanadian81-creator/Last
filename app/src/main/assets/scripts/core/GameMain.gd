@@ -919,6 +919,7 @@ func _process(delta: float) -> void:
 			for d in 5:
 				_effects.spawn_dust(hit + Vector3(randf_range(-3.0, 3.0), 1.0 + float(d), randf_range(-3.0, 3.0)), Vector3.UP * 1.5, 2.6)
 			_spawn_rubble(hit)
+			_spawn_ground_crater(hit)
 			if _voxels != null:
 				_voxels.carve_crater(hit + Vector3(0, 3.0, 0), 5.5, _effects)
 			_effects.spawn_dust(hit + Vector3(0, 2.0, 0), Vector3.UP * 2.0, 3.0)
@@ -964,6 +965,15 @@ func _process(delta: float) -> void:
 				back * absf(float(_player.speed)) * 0.28 + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)),
 				clampf(absf(float(_player.speed)) / 12.0, 0.6, 1.5))
 	_foliage.crush_trees_near(_player.position, _player.get_hull_radius() + 0.5, _effects)
+	# Ram destruction: heavy vehicle ploughs through voxel walls.
+	_ram_timer -= dt
+	if absf(float(_player.speed)) > 6.0 and _ram_timer <= 0.0 and _voxels != null:
+		_ram_timer = 0.25
+		var nose: Vector3 = _player.position + _player.get_forward_dir() * 3.2 + Vector3(0, 1.6, 0)
+		if _voxels.hit_test_point(nose):
+			_voxels.carve_crater(nose, 3.4, _effects)
+			_effects.spawn_dust(nose, Vector3.UP * 1.5, 2.2)
+			_cam.add_shake(0.35)
 	if _base_life != null:
 		_base_life.tick(dt, _player.position)
 	_infantry.tick(dt, _time, _player, _zombies, _projectiles, _physics, _effects, _audio)
@@ -1071,6 +1081,7 @@ func _update_vehicle_blob_shadows() -> void:
 
 var _menu_camp_built: bool = false
 var _hud_timer := 0.0
+var _ram_timer := 0.0
 var _radio_timer: float = 35.0
 var _radio_idx: int = 0
 var _arty_queue: Array = []
@@ -1175,3 +1186,18 @@ func _spawn_crater(pos: Vector3) -> void:
 		chunk.position = Vector3(cos(a) * cyl.top_radius, sin(a) * cyl.top_radius, 0.2)
 		chunk.rotation.z = a
 		crater.add_child(chunk)
+
+func _spawn_ground_crater(pos: Vector3) -> void:
+	var disc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 3.4
+	cyl.bottom_radius = 3.8
+	cyl.height = 0.12
+	disc.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.16, 0.14, 0.12)
+	m.roughness = 1.0
+	disc.material_override = m
+	disc.position = Vector3(pos.x, 0.06, pos.z)
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world_root.add_child(disc)
