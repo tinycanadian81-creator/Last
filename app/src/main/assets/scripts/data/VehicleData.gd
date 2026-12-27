@@ -86,6 +86,13 @@ static func create_for(id: String) -> VehicleData:
 		v.mg_rate = 0.10
 		v.mg_dmg = 14.0
 		v.track_width = 1.56
+	elif id == "bmp2":
+		v.vehicle_id = "bmp2"; v.display_name = "БМП-2"; v.weapon_name = "30-мм пушка 2А42"
+		v.mass_tons = 14.3; v.ram_power = 1.1; v.max_hp = 140.0; v.armor = 0.40
+		v.max_ammo = 80; v.reload_sec = 2.4; v.fire_rate = 0.18; v.shell_speed = 92.0
+		v.shell_dmg = 58.0; v.blast_r = 2.6; v.shell_kind = "shell_30mm"
+		v.max_fwd = 18.0; v.max_rev = 7.0; v.accel = 10.0; v.decel = 5.5; v.brake = 17.0
+		v.turn_rate = 2.2; v.radius = 2.2; v.mg_range = 38.0; v.mg_rate = 0.09; v.mg_dmg = 12.0; v.track_width = 1.25
 	elif id == "tigr":
 		v.vehicle_id = "tigr"
 		v.display_name = "ГАЗ «Тигр»"

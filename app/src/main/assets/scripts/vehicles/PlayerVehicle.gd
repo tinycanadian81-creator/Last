@@ -62,6 +62,8 @@ func configure(p_vehicle_id: String, start_pos: Vector3, start_yaw: float = -PI 
 
 	if vehicle_id == "abrams":
 		model_refs = T72Builder.build()
+	elif vehicle_id == "bmp2":
+		model_refs = Bmp2Builder.build()
 	elif vehicle_id == "tigr":
 		model_refs = TigrBuilder.build("gun_support")
 	elif vehicle_id == "ural":
@@ -133,6 +135,8 @@ func _setup_headlights() -> void:
 	var lamp_y := 1.42
 	if vehicle_id == "abrams":
 		front_z = -2.52; lamp_x = 0.88; lamp_y = 0.84
+	elif vehicle_id == "bmp2":
+		model_refs = Bmp2Builder.build()
 	elif vehicle_id == "tigr":
 		front_z = -2.48; lamp_x = 0.84; lamp_y = 1.14
 	elif vehicle_id == "ural":

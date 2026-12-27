@@ -3,7 +3,7 @@ class_name UpgradeData
 
 # Economy catalog: unlockable vehicles, 6 vehicle upgrade tracks, and 4 base facilities.
 
-const VEHICLE_ORDER: Array[String] = ["btr80a", "abrams", "tigr", "ural"]
+const VEHICLE_ORDER: Array[String] = ["btr80a", "abrams", "bmp2", "tigr", "ural"]
 
 const VEHICLES := {
 	"btr80a": {
@@ -18,6 +18,14 @@ const VEHICLES := {
 		"name": "Т-72 «Урал»",
 		"role": "Тяжёлый ОБТ • 120мм M256",
 		"desc": "Тяжёлая броня, мощный таран и фугасный залп большого радиуса (5.4м).",
+		"cost_credits": 0,
+		"cost_scrap": 0,
+		"default_unlocked": true,
+	},
+	"bmp2": {
+		"name": "БМП-2",
+		"role": "Гусеничная БМП • 30мм 2А42",
+		"desc": "30-мм пушка 2А42, гусеницы и десант. Быстрая и злая.",
 		"cost_credits": 0,
 		"cost_scrap": 0,
 		"default_unlocked": true,
