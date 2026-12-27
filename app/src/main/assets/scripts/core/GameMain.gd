@@ -917,7 +917,6 @@ func _process(delta: float) -> void:
 			for d in 5:
 				_effects.spawn_dust(hit + Vector3(randf_range(-3.0, 3.0), 1.0 + float(d), randf_range(-3.0, 3.0)), Vector3.UP * 1.5, 2.6)
 			_spawn_rubble(hit)
-			_spawn_crater(hit)
 			_effects.spawn_dust(hit + Vector3(0, 2.0, 0), Vector3.UP * 2.0, 3.0)
 			for z in _zombies.zombies:
 				if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(hit) < 100.0:
