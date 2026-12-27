@@ -925,6 +925,13 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 	_add_box(group, Vector3(300.0, 7.5, 42.0), Vector3(52.0, 15.0, 18.0), mats["concrete"], 0.0)
 	_add_box(group, Vector3(300.0, 15.6, 42.0), Vector3(54.0, 1.2, 20.0), mats["metal"], 0.0)
 	if physics != null: physics.register_box(300.0, 42.0, 52.0, 18.0, 15.0)
+	# Barricades with 7m passage + supply crates/barrels.
+	for bp in [Vector3(220,0,-8), Vector3(280,0,10), Vector3(340,0,-8)]:
+		_add_box(group, bp + Vector3(0,0.8,-6), Vector3(2.0,1.6,8.0), mats["concrete"], 0.0)
+		_add_box(group, bp + Vector3(0,0.8,6), Vector3(2.0,1.6,8.0), mats["concrete"], 0.0)
+	for sp in [Vector3(260,0,-20), Vector3(300,0,28)]:
+		_add_box(group, sp + Vector3(4,0.6,0), Vector3(2.4,1.2,1.6), mats["concrete"], 0.0)
+		_add_box(group, sp + Vector3(-4,0.6,2), Vector3(1.2,1.2,1.2), mats["concrete"], 0.0)
 	# Real GIS buildings/roads (OSM export, mayor office origin).
 	for b in MiassGisData.BUILDINGS:
 		var h := float(b[4]) * 3.0

@@ -1042,9 +1042,11 @@ func _process(delta: float) -> void:
 func _tick_repair_pad(dt: float) -> void:
 	if _repair_pad_banner_cd > 0.0:
 		_repair_pad_banner_cd = maxf(0.0, _repair_pad_banner_cd - dt)
-	var pad_pos: Vector3 = _world_data_cache.get("repair_pad_pos", Vector3(-1386.0, 0.0, 12.0))
-	var d := Vector2(_player.position.x - pad_pos.x, _player.position.z - pad_pos.z).length()
-	if d > 5.2:
+	var pads: Array = [_world_data_cache.get("repair_pad_pos", Vector3(-1386.0, 0.0, 12.0)), Vector3(260.0, 0.0, -20.0), Vector3(300.0, 0.0, 28.0), Vector3(88.0, 0.0, 8.0)]
+	var d := 9999.0
+	for pad_pos in pads:
+		d = minf(d, Vector2(_player.position.x - pad_pos.x, _player.position.z - pad_pos.z).length())
+	if d > 9.0:
 		_repair_pad_timer = 0.0
 		return
 	if _player.hp >= _player.max_hp and _player.ammo >= _player.max_ammo:
