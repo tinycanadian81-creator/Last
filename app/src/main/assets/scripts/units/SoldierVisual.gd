@@ -68,10 +68,9 @@ func _init() -> void:
 		_body.add_child(holder)
 		_pose_holders[pose_name] = holder
 
-		var soldier := MilitaryBaseModel.duplicate_reference_node(soldier_name)
+		var soldier := _make_fbx_soldier()
 		if soldier != null:
-			soldier.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, y_offset, 0.0))
-			_configure_meshes(soldier, true)
+			soldier.position = Vector3(0.0, y_offset, 0.0)
 			holder.add_child(soldier)
 
 		var rifle := MilitaryBaseModel.duplicate_reference_node(rifle_name)
@@ -96,6 +95,41 @@ func _init() -> void:
 
 	set_pose("walk", true)
 	_update_rifle_transform()
+
+static var _fbx_scene: PackedScene = null
+static var _soldier_mats: Dictionary = {}
+func _make_fbx_soldier() -> Node3D:
+	if _fbx_scene == null:
+		_fbx_scene = load("res://models/soldier/Soldier.fbx")
+	if _fbx_scene == null:
+		return null
+	var inst := _fbx_scene.instantiate() as Node3D
+	for junk in ["Sun", "Plane", "Camera"]:
+		var j := inst.get_node_or_null(junk)
+		if j != null:
+			j.queue_free()
+	_apply_soldier_textures(inst)
+	return inst
+
+func _apply_soldier_textures(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		var key := "body"
+		if mi.name in ["Head", "Face", "Eye"]:
+			key = "head"
+		elif mi.name == "Bottom_Part":
+			key = "lower"
+		if not _soldier_mats.has(key):
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = load("res://textures/soldier/" + key + ".jpg")
+			m.roughness = 0.9
+			_soldier_mats[key] = m
+		mi.material_override = _soldier_mats[key]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.visibility_range_end = 190.0
+		mi.visibility_range_end_margin = 16.0
+	for child in node.get_children():
+		_apply_soldier_textures(child)
 
 static var _camo_mat: StandardMaterial3D = null
 func _configure_meshes(node: Node, camo: bool = false) -> void:
