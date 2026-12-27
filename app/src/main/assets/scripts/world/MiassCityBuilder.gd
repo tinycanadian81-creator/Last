@@ -901,12 +901,12 @@ static func _build_river_bridge(group: Node3D, physics: Node, mats: Dictionary) 
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	group.add_child(water)
 	# Banks.
-	_add_box(group, Vector3(153.0, 0.4, 0), Vector3(6.0, 1.6, 380.0), mats["grass"], 0.0)
-	_add_box(group, Vector3(203.0, 0.4, 0), Vector3(6.0, 1.6, 380.0), mats["grass"], 0.0)
+	_add_box(group, Vector3(153.0, -0.2, 0), Vector3(6.0, 0.8, 380.0), mats["grass"], 0.0)
+	_add_box(group, Vector3(203.0, -0.2, 0), Vector3(6.0, 0.8, 380.0), mats["grass"], 0.0)
 	# Bridge deck + rails + piers, prospekt continues east.
-	_add_box(group, Vector3(178.0, 1.15, 0), Vector3(56.0, 0.5, 13.0), mats["asphalt"], 0.0)
+	_add_box(group, Vector3(178.0, 0.18, 0), Vector3(56.0, 0.36, 13.0), mats["asphalt"], 0.0)
 	for rz in [-6.2, 6.2]:
-		_add_box(group, Vector3(178.0, 2.0, rz), Vector3(56.0, 0.9, 0.25), mats["metal"], 0.0)
+		_add_box(group, Vector3(178.0, 0.85, rz), Vector3(56.0, 0.9, 0.25), mats["metal"], 0.0)
 	for px in [162.0, 178.0, 194.0]:
 		_add_box(group, Vector3(px, 0.2, 0), Vector3(2.4, 2.4, 10.0), mats["concrete"], 0.0)
 
