@@ -673,6 +673,21 @@ func _start_splash() -> void:
 	btn.pressed.connect(_end_splash)
 	_splash_layer.add_child(btn)
 	_splash_hint = null
+	_warmup_shaders()
+
+func _warmup_shaders() -> void:
+	# Pre-compile effect/projectile shaders behind the splash so the
+	# first shot/explosion in game does not stutter (Adreno compile hitch).
+	var at := Vector3(-1345.0, 2.0, 62.0)
+	if _effects != null:
+		_effects.spawn_explosion(at, 5.0)
+		_effects.spawn_dust(at, Vector3.UP, 2.0)
+		_effects.spawn_debris(at, Color(0.6, 0.55, 0.5), 8)
+		_effects.spawn_muzzle_flash(at, Vector3.FORWARD)
+		_effects.spawn_blood(at)
+	if _projectiles != null:
+		_projectiles.spawn(at, Vector3.FORWARD, 10.0, 1.0, 2.0, "shell_30mm")
+		_projectiles.spawn(at, Vector3.FORWARD, 10.0, 1.0, 0.0, "pkt")
 
 func _end_splash() -> void:
 	if not _splash_active:
@@ -688,6 +703,8 @@ func _end_splash() -> void:
 	_start_preview_mode(_world_data_cache)
 
 func _tick_splash(dt: float) -> void:
+	if _effects != null:
+		_effects.tick(dt, _time, _cam.position)
 	_weather.tick(dt, _cam.position)
 	_effects.set_wind(_weather.wind_vector)
 	_foliage.set_wind_strength(_weather.wind_strength)
