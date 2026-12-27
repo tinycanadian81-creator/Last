@@ -71,7 +71,7 @@ func _init() -> void:
 		var soldier := MilitaryBaseModel.duplicate_reference_node(soldier_name)
 		if soldier != null:
 			soldier.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, y_offset, 0.0))
-			_configure_meshes(soldier)
+			_configure_meshes(soldier, true)
 			holder.add_child(soldier)
 
 		var rifle := MilitaryBaseModel.duplicate_reference_node(rifle_name)
@@ -97,14 +97,24 @@ func _init() -> void:
 	set_pose("walk", true)
 	_update_rifle_transform()
 
-func _configure_meshes(node: Node) -> void:
+static var _camo_mat: StandardMaterial3D = null
+func _configure_meshes(node: Node, camo: bool = false) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
+		if camo:
+			if _camo_mat == null:
+				_camo_mat = StandardMaterial3D.new()
+				_camo_mat.albedo_texture = load("res://textures/camo_emr.jpg")
+				_camo_mat.uv1_triplanar = true
+				_camo_mat.uv1_world_triplanar = true
+				_camo_mat.uv1_scale = Vector3(1.4, 1.4, 1.4)
+				_camo_mat.roughness = 0.9
+			mi.material_override = _camo_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.visibility_range_end = 190.0
 		mi.visibility_range_end_margin = 16.0
 	for child in node.get_children():
-		_configure_meshes(child)
+		_configure_meshes(child, camo)
 
 func set_pose(pose_name: String, instant: bool = false) -> void:
 	if not POSES.has(pose_name):
