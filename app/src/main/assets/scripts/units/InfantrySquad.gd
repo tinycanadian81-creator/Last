@@ -247,7 +247,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, proj_sys: Node, w
 		elif move_speed > 0.45:
 			face_yaw = atan2(-vel.x, -vel.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, face_yaw, clampf(dt * 7.0, 0.0, 1.0))
-		visual.animate(dt, move_speed, pose_mode, float(s["phase"]))
+		visual.animate(dt, move_speed, "shoot" if pose_mode == "guard" and not nearest.is_empty() else pose_mode, float(s["phase"]))
 
 		# Fire from kneeling / standing / walking, not at a full sprint.
 		var fcd := float(s["fire_cd"]) - dt

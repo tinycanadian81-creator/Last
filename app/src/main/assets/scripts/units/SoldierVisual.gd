@@ -178,9 +178,9 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 		"run":
 			_phase += dt * (7.0 + speed * 1.25)
 			var s := sin(_phase + phase_offset)
-			bob = absf(s) * 0.075
-			pitch = 0.17 + sin((_phase + phase_offset) * 2.0) * 0.025
-			roll = s * 0.055
+			bob = absf(s) * 0.11
+			pitch = 0.24 + sin((_phase + phase_offset) * 2.0) * 0.025
+			roll = s * 0.09
 			yaw_sway = s * 0.05
 		"walk", "carry":
 			_phase += dt * (4.0 + speed * 1.55)
@@ -198,10 +198,15 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 			# Repair pose is already bent over; inspect pose is upright.
 			pitch = (0.035 + sin(_idle_time * 2.3 + phase_offset) * 0.03) if current_pose == "repair" else (0.13 + sin(_idle_time * 2.3 + phase_offset) * 0.06)
 			roll = sin(_idle_time * 1.15 + phase_offset) * 0.025
+		"shoot":
+			# Crouch while firing, recoil kick.
+			bob = -0.16 + sin(_idle_time * 2.0 + phase_offset) * 0.008
+			pitch = 0.14 + _recoil * 0.10
+			yaw_sway = sin(_idle_time * 0.8 + phase_offset) * 0.02
 		"guard":
 			bob = sin(_idle_time * 1.5 + phase_offset) * 0.007
 			pitch = 0.018
-			yaw_sway = sin(_idle_time * 0.42 + phase_offset) * 0.055
+			yaw_sway = sin(_idle_time * 0.42 + phase_offset) * 0.12
 		_:
 			bob = sin(_idle_time * 1.5 + phase_offset) * 0.006
 			yaw_sway = sin(_idle_time * 0.5 + phase_offset) * 0.03
