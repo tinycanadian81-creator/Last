@@ -194,6 +194,34 @@ func _initialize() -> void:
 
 	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
 
+	# Material strength + burning: wood breaks under a ram hit that only
+	# chips concrete, metal roof voxels resist, fire eats the structure.
+	var vsys := VoxelBuildingSystem.new()
+	var wood_id := vsys.register_building(0.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.6, 0.45), 0.0, "wood")
+	var conc_id := vsys.register_building(100.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.7, 0.7), 0.0, "concrete")
+	var has_metal := false
+	for v in vsys.voxels:
+		if String(v.get("material", "")) == "metal" and float(v.get("hp", 0.0)) > 4.0:
+			has_metal = true
+	vsys.carve_crater(Vector3(0, 1.7, 0), 3.4, null, 2.6)
+	vsys.carve_crater(Vector3(100, 1.7, 0), 3.4, null, 2.6)
+	var wood_alive := int(vsys.buildings[wood_id]["alive_count"])
+	var conc_alive := int(vsys.buildings[conc_id]["alive_count"])
+	if not has_metal or wood_alive >= conc_alive:
+		printerr("[SMOKE] FAIL: material strength wrong: metal=", has_metal, " wood_alive=", wood_alive, " conc_alive=", conc_alive)
+		quit(1)
+		return
+	var burn_id := vsys.register_building(200.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.6, 0.45), 0.0, "wood")
+	vsys.buildings[burn_id]["burning"] = 20.0
+	var before_burn := int(vsys.buildings[burn_id]["alive_count"])
+	vsys._process(2.1)
+	if int(vsys.buildings[burn_id]["alive_count"]) >= before_burn and not bool(vsys.buildings[burn_id]["collapsed"]):
+		printerr("[SMOKE] FAIL: burning house did not lose voxels")
+		quit(1)
+		return
+	print("[SMOKE] Materials+fire OK: wood_alive=", wood_alive, " conc_alive=", conc_alive, " metal roof present, fire eats voxels")
+	vsys.free()
+
 	zombies.populate_initial_world(phys)
 	print("[SMOKE] Registered zombies: ", zombies.active_count)
 	if zombies.active_count < 1150:

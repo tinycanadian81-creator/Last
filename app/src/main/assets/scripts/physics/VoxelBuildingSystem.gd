@@ -2,6 +2,9 @@ extends Node3D
 class_name VoxelBuildingSystem
 
 const VOXEL_SIZE := 3.0
+# Material strength: wood breaks easily, concrete is heavy, metal barely gives.
+const MATERIAL_HP := {"wood": 1.0, "concrete": 2.2, "metal": 4.5}
+const MAX_BURNING := 6
 
 const GridCls := preload("res://scripts/core/SpatialHashGrid.gd")
 const Cfg := preload("res://scripts/core/GameConfig.gd")
@@ -16,8 +19,10 @@ var _mm_bal: MultiMeshInstance3D = null
 var _mm_dark: MultiMeshInstance3D = null
 var _mm_lit: MultiMeshInstance3D = null
 var _mm_fire: MultiMeshInstance3D = null
+var _effects_ref: Node = null
+var _burn_accum := 0.0
 
-func register_building(cx: float, cz: float, w: float, h: float, d: float, base_col: Color, yaw: float = 0.0) -> int:
+func register_building(cx: float, cz: float, w: float, h: float, d: float, base_col: Color, yaw: float = 0.0, material: String = "concrete") -> int:
 	var b_id := buildings.size()
 	var nx := maxi(2, int(round(w / VOXEL_SIZE)))
 	var ny := maxi(2, int(round(h / VOXEL_SIZE)))
@@ -49,8 +54,17 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 					tint = Color(0.48, 0.50, 0.54)
 				elif gy == 0:
 					tint = base_col.darkened(0.18)
+				# Foundation is always concrete; village roofs are metal sheet,
+				# city roof slabs stay concrete; walls take the building material.
+				var vmat := material
+				if gy == 0 and ny > 2:
+					vmat = "concrete"
+				elif gy == ny - 1 and material == "wood":
+					vmat = "metal"
 				voxels.append({
 					"b_id": b_id, "gx": gx, "gy": gy, "gz": gz,
+					"material": vmat, "hp": float(MATERIAL_HP.get(vmat, 2.2)),
+					"max_hp": float(MATERIAL_HP.get(vmat, 2.2)),
 					"pos": Vector3(wx, wy, wz),
 					"scale": Vector3(sx * 0.99, sy * 0.99, sz * 0.99),
 					"color": tint,
@@ -64,7 +78,8 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 		"id": b_id,
 		"cx": cx, "cz": cz, "hw": w * 0.5, "hd": d * 0.5, "h": h, "yaw": yaw,
 		"cells": cell_indices, "initial_count": cell_indices.size(),
-		"alive_count": cell_indices.size(), "collapsed": false, "grid": grid
+		"alive_count": cell_indices.size(), "collapsed": false, "grid": grid,
+		"material": material, "burning": 0.0, "burn_step": 0.0
 	})
 	var aabb_hw := absf(cy) * w * 0.5 + absf(syaw) * d * 0.5
 	var aabb_hd := absf(syaw) * w * 0.5 + absf(cy) * d * 0.5
@@ -202,7 +217,9 @@ func set_building_cutaway(bid: int, active: bool) -> void:
 		else:
 			mm.set_instance_transform(int(v_idx), Transform3D(Basis(Vector3.UP, float(v.get("yaw", 0.0))).scaled(v["scale"]), v["pos"]))
 
-func carve_crater(center: Vector3, radius: float, effects: Node) -> void:
+func carve_crater(center: Vector3, radius: float, effects: Node, power: float = 4.5) -> void:
+	if effects != null:
+		_effects_ref = effects
 	var search_r := radius + 1.8
 	var r2 := search_r * search_r
 	var touched_buildings := {}
@@ -216,12 +233,93 @@ func carve_crater(center: Vector3, radius: float, effects: Node) -> void:
 			if not v["alive"]:
 				continue
 			var d2: float = (v["pos"] as Vector3).distance_squared_to(center)
-			if d2 <= r2:
+			if d2 > r2:
+				continue
+			# Damage falls off with distance; material hp decides what breaks.
+			# Wood (1.0) flies apart, concrete (2.2) needs a direct hit,
+			# metal (4.5) only chips unless artillery lands on it.
+			var falloff := clampf(1.15 - sqrt(d2) / search_r, 0.22, 1.15)
+			v["hp"] = float(v.get("hp", 2.2)) - power * falloff
+			touched_buildings[bid] = true
+			if float(v["hp"]) <= 0.0:
 				_destroy_voxel(idx, effects, v["pos"])
-				touched_buildings[bid] = true
+			else:
+				# Visible chip: the voxel darkens as it weakens.
+				var frac := clampf(float(v["hp"]) / float(v.get("max_hp", 2.2)), 0.0, 1.0)
+				if _mmi != null:
+					_mmi.multimesh.set_instance_color(idx, (v["color"] as Color).darkened(0.55 * (1.0 - frac)))
+				if effects != null and randf() < 0.4:
+					effects.spawn_debris(v["pos"], v["color"], 1)
 
 	for b_id in touched_buildings.keys():
+		_maybe_ignite(int(b_id))
 		_run_structural_bfs(int(b_id), effects)
+
+func _maybe_ignite(b_id: int) -> void:
+	var b: Dictionary = buildings[b_id]
+	if bool(b["collapsed"]) or float(b.get("burning", 0.0)) > 0.0:
+		return
+	var burning_now := 0
+	for other in buildings:
+		if float(other.get("burning", 0.0)) > 0.0:
+			burning_now += 1
+	if burning_now >= MAX_BURNING:
+		return
+	# Wooden village houses catch readily; concrete blocks only sometimes.
+	var chance := 0.7 if String(b.get("material", "concrete")) == "wood" else 0.25
+	if randf() < chance:
+		b["burning"] = 26.0 if chance > 0.5 else 18.0
+		b["burn_step"] = 0.0
+
+func _process(delta: float) -> void:
+	# Burning buildings: throttled to twice a second, capped count,
+	# so fire never becomes the frame-rate problem.
+	_burn_accum += delta
+	if _burn_accum < 0.5:
+		return
+	var step := _burn_accum
+	_burn_accum = 0.0
+	for b in buildings:
+		if float(b.get("burning", 0.0)) <= 0.0 or bool(b["collapsed"]):
+			continue
+		b["burning"] = float(b["burning"]) - step
+		var alive_cells: Array[int] = []
+		for idx in (b["cells"] as Array[int]):
+			if bool(voxels[idx]["alive"]):
+				alive_cells.append(idx)
+		if alive_cells.is_empty():
+			b["burning"] = 0.0
+			continue
+		if _effects_ref != null and _effects_ref.has_method("spawn_fire"):
+			for k in mini(3, alive_cells.size()):
+				var fv: Dictionary = voxels[alive_cells[randi() % alive_cells.size()]]
+				_effects_ref.spawn_fire((fv["pos"] as Vector3) + Vector3(0, 1.2, 0), 1.5)
+		# Fire eats the structure: a few voxels every couple of seconds,
+		# then the structural pass drops whatever lost its support.
+		b["burn_step"] = float(b.get("burn_step", 0.0)) + step
+		if float(b["burn_step"]) >= 2.0:
+			b["burn_step"] = 0.0
+			var eaten := 0
+			var guard := 0
+			while eaten < 3 and guard < 24:
+				guard += 1
+				var idx2: int = alive_cells[randi() % alive_cells.size()]
+				var v2: Dictionary = voxels[idx2]
+				if not bool(v2["alive"]):
+					continue
+				if String(v2.get("material", "")) == "metal":
+					# Heat warps metal sheet slowly instead of eating it.
+					v2["hp"] = float(v2.get("hp", 4.5)) - 1.6
+					if float(v2["hp"]) > 0.0:
+						continue
+				_destroy_voxel(idx2, _effects_ref, v2["pos"])
+				eaten += 1
+			_run_structural_bfs(int(b["id"]), _effects_ref)
+		if float(b["burning"]) <= 0.0:
+			# Burnt out: char what is left standing.
+			for idx3 in alive_cells:
+				if bool(voxels[idx3]["alive"]) and _mmi != null:
+					_mmi.multimesh.set_instance_color(idx3, (voxels[idx3]["color"] as Color).darkened(0.7))
 
 func _destroy_voxel(idx: int, effects: Node, pos: Vector3) -> void:
 	var v: Dictionary = voxels[idx]
@@ -289,6 +387,19 @@ func _run_structural_bfs(b_id: int, effects: Node) -> void:
 				dropped += 1
 	if dropped > 6:
 		_hide_building_overlays(b_id)
+	# A building that lost almost everything in the drop above must still
+	# be marked collapsed, or its invisible box keeps blocking the road.
+	if float(b["alive_count"]) < float(b["initial_count"]) * 0.36 and not bool(b["collapsed"]):
+		b["collapsed"] = true
+		b["burning"] = 0.0
+		_building_grid.remove(b_id)
+		for idx in b["cells"]:
+			if voxels[idx]["alive"]:
+				_destroy_voxel(idx, effects, voxels[idx]["pos"])
+		_hide_building_overlays(b_id)
+		var bus2 := get_node_or_null("/root/EventBus")
+		if bus2 != null:
+			bus2.emit_signal("building_collapsed", b_id, Vector3(float(b["cx"]), 0.0, float(b["cz"])))
 
 func _hide_building_overlays(b_id: int) -> void:
 	if not _overlays.has(b_id):

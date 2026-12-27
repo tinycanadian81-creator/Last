@@ -274,6 +274,12 @@ func spawn_explosion(pos: Vector3, radius: float = 3.0) -> void:
 		})
 	trigger_flash(pos + Vector3(0.0, 1.2, 0.0), 4.6, clampf(radius * 6.5, 16.0, 32.0))
 
+func spawn_fire(pos: Vector3, scale_v: float = 1.4) -> void:
+	# Sustained flame for burning buildings: fireball + dark rising smoke.
+	if _burst_fires.size() < 16:
+		_burst_fires.append({"pos": pos, "scale": scale_v, "life": 0.85, "max_life": 0.85, "phase": randf() * 9.0})
+	spawn_smoke(pos + Vector3(0, 1.6, 0), Vector3(randf_range(-0.4, 0.4), 3.4, randf_range(-0.4, 0.4)), Color(0.13, 0.13, 0.14), 1.25, 1.6)
+
 func spawn_debris(pos: Vector3, col: Color, count: int = 5) -> void:
 	var n := maxi(1, int(round(float(count) * _particle_scale)))
 	for k in n:

@@ -1102,7 +1102,7 @@ static func _build_village_house(group: Node3D, physics: Node, pos: Vector3, yaw
 	var mat_wall := ProceduralTextures.make_material("wood_log", wall_cols[seed_i % wall_cols.size()], 0.9)
 	var mat_roof := ProceduralTextures.make_material("roof_rust" if seed_i % 2 == 0 else "roof_slate", Color.WHITE, 0.85)
 	if _voxels != null:
-		_voxels.register_building(pos.x, pos.z, 7.5, 3.4, 6.0, wall_cols[seed_i % wall_cols.size()], yaw)
+		_voxels.register_building(pos.x, pos.z, 7.5, 3.4, 6.0, wall_cols[seed_i % wall_cols.size()], yaw, "wood")
 	else:
 		var body := _box(Vector3(7.5, 3.4, 6.0), mat_wall)
 		body.position = Vector3(0.0, 1.7, 0.0)

@@ -938,7 +938,7 @@ func _process(delta: float) -> void:
 			_spawn_rubble(hit)
 			_spawn_ground_crater(hit)
 			if _voxels != null:
-				_voxels.carve_crater(hit + Vector3(0, 3.0, 0), 5.5, _effects)
+				_voxels.carve_crater(hit + Vector3(0, 3.0, 0), 5.5, _effects, 6.5)
 			_effects.spawn_dust(hit + Vector3(0, 2.0, 0), Vector3.UP * 2.0, 3.0)
 			for z in _zombies.zombies:
 				if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(hit) < 100.0:
@@ -988,7 +988,7 @@ func _process(delta: float) -> void:
 		_ram_timer = 0.25
 		var nose: Vector3 = _player.position + _player.get_forward_dir() * 3.2 + Vector3(0, 1.6, 0)
 		if _voxels.hit_test_point(nose):
-			_voxels.carve_crater(nose, 3.4, _effects)
+			_voxels.carve_crater(nose, 3.4, _effects, 3.2)
 			_effects.spawn_dust(nose, Vector3.UP * 1.5, 2.2)
 			_cam.add_shake(0.35)
 	if _base_life != null:
