@@ -186,14 +186,14 @@ static func build(variant: String = "gun_support") -> Dictionary:
 	for wz in [-1.42, 1.42]:
 		for side in [-1.0, 1.0]:
 			var steer := Node3D.new()
-			steer.position = Vector3(side * 1.06, 0.56, wz)
+			steer.position = Vector3(side * 0.92, 0.48, wz * 0.92)
 			root.add_child(steer)
 			var spin := Node3D.new()
 			steer.add_child(spin)
 
 			var tm := CylinderMesh.new()
-			tm.top_radius = 0.56
-			tm.bottom_radius = 0.56
+			tm.top_radius = 0.48
+			tm.bottom_radius = 0.48
 			tm.height = 0.34
 			tm.radial_segments = 16
 			var tmi := MeshInstance3D.new()
@@ -213,7 +213,6 @@ static func build(variant: String = "gun_support") -> Dictionary:
 			rmi.rotation_degrees.z = 90.0
 			spin.add_child(rmi)
 
-			spin.visible = false
 			wheels.append(spin)
 			if wz < 0.0:
 				steer_pivots.append(steer)
