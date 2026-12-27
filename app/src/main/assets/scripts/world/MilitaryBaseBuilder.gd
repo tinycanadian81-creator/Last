@@ -9,7 +9,9 @@ const USE_REFERENCE_BASE_MODEL := true
 static var _guard_segments: Array = []
 static var wind_mats: Array = []
 
-static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Node = null) -> Dictionary:
+static var _voxels: Node = null
+static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Node = null, voxel_sys: Node = null) -> Dictionary:
+	_voxels = voxel_sys
 	var group := Node3D.new()
 	group.name = "BaseAndHighways"
 	world_root.add_child(group)
@@ -1099,9 +1101,12 @@ static func _build_village_house(group: Node3D, physics: Node, pos: Vector3, yaw
 	var wall_cols := [Color(0.72, 0.62, 0.48), Color(0.62, 0.58, 0.52), Color(0.55, 0.62, 0.55), Color(0.70, 0.55, 0.42)]
 	var mat_wall := ProceduralTextures.make_material("wood_log", wall_cols[seed_i % wall_cols.size()], 0.9)
 	var mat_roof := ProceduralTextures.make_material("roof_rust" if seed_i % 2 == 0 else "roof_slate", Color.WHITE, 0.85)
-	var body := _box(Vector3(7.5, 3.4, 6.0), mat_wall)
-	body.position = Vector3(0.0, 1.7, 0.0)
-	house.add_child(body)
+	if _voxels != null:
+		_voxels.register_building(pos.x, pos.z, 7.5, 3.4, 6.0, wall_cols[seed_i % wall_cols.size()], yaw)
+	else:
+		var body := _box(Vector3(7.5, 3.4, 6.0), mat_wall)
+		body.position = Vector3(0.0, 1.7, 0.0)
+		house.add_child(body)
 	for side in [-1.0, 1.0]:
 		var slope := _box(Vector3(8.3, 0.18, 3.9), mat_roof)
 		slope.position = Vector3(0.0, 4.35, side * 1.55)

@@ -232,8 +232,8 @@ func _destroy_voxel(idx: int, effects: Node, pos: Vector3) -> void:
 	b["alive_count"] = maxi(0, int(b["alive_count"]) - 1)
 	if _mmi != null:
 		_mmi.multimesh.set_instance_transform(idx, Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0, -50, 0)))
-	if effects != null and (idx % 2 == 0):
-		effects.spawn_debris(pos, v["color"], 2)
+	if effects != null:
+		effects.spawn_debris(pos, v["color"], 3)
 
 func _run_structural_bfs(b_id: int, effects: Node) -> void:
 	var b: Dictionary = buildings[b_id]

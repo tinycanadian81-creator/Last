@@ -109,7 +109,7 @@ func _ready() -> void:
 	_foliage = WindFoliageSystem.new()
 	_world_root.add_child(_foliage)
 
-	var base_data := MilitaryBaseBuilder.build(_world_root, _physics, _effects, _foliage)
+	var base_data := MilitaryBaseBuilder.build(_world_root, _physics, _effects, _foliage, _voxels)
 	var village_data := MashgorodokBuilder.build(_world_root, _physics, _foliage, _effects)
 	var city_data := MiassCityBuilder.build(_world_root, _voxels, _physics, _foliage, _effects)
 	_voxels.finalize_mesh()
