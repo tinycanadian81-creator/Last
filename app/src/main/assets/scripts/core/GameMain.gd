@@ -966,6 +966,10 @@ func _process(delta: float) -> void:
 	var fire_now := _want_fire or Input.is_action_pressed("fire_main")
 
 	_player.tick(dt, throttle, steer, k_turret * _aim_sens, fire_now, _physics, _zombies.zombies, _effects, _audio, _zombies)
+	if fire_now:
+		_zombies.notify_noise(_player.position, 140.0, 1.0, "cannon")
+	if absf(float(_player.speed)) > 3.0:
+		_zombies.notify_noise(_player.position, 70.0, 0.6, "engine")
 	_audio.set_listener_pos(_player.position)
 	var max_spd := maxf(1.0, float(_player.spec.get("max_fwd", 16.5)))
 	var is_heavy := (_selected_vehicle == "abrams" or _selected_vehicle == "ural")
