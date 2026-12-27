@@ -925,8 +925,12 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 	_add_box(group, Vector3(300.0, 7.5, 42.0), Vector3(52.0, 15.0, 18.0), mats["concrete"], 0.0)
 	_add_box(group, Vector3(300.0, 15.6, 42.0), Vector3(54.0, 1.2, 20.0), mats["metal"], 0.0)
 	if physics != null: physics.register_box(300.0, 42.0, 52.0, 18.0, 15.0)
-	# Residential blocks east.
-	for bx in [240.0, 285.0, 330.0]:
-		for bz in [-75.0, 80.0]:
-			_add_box(group, Vector3(bx, 7.0, bz), Vector3(34.0, 14.0, 15.0), mats["concrete"], 0.0)
-			if physics != null: physics.register_box(bx, bz, 34.0, 15.0, 14.0)
+	# Real GIS buildings/roads (OSM export, mayor office origin).
+	for b in MiassGisData.BUILDINGS:
+		var h := float(b[4]) * 3.0
+		_add_box(group, Vector3(float(b[0]), h * 0.5, float(b[1])), Vector3(float(b[2]), h, float(b[3])), mats["concrete"], 0.0)
+	for r in MiassGisData.ROADS:
+		var a := Vector2(float(r[0]), float(r[1])); var c := Vector2(float(r[2]), float(r[3]))
+		var mid := (a + c) * 0.5; var length := a.distance_to(c)
+		if length > 1.0:
+			_add_box(group, Vector3(mid.x, 0.14, mid.y), Vector3(length, 0.12, 7.0), mats["asphalt"], -atan2(c.y - a.y, c.x - a.x))
