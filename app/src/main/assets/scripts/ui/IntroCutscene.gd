@@ -87,10 +87,11 @@ func _ready() -> void:
 		add_child(panel)
 		var vb := VBoxContainer.new()
 		panel.add_child(vb)
-		var face := Label.new()
-		face.text = "◉  ◉\n  ▬"
-		face.add_theme_font_size_override("font_size", 34)
-		face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var face := TextureRect.new()
+		face.texture = load("res://textures/portraits/%s.jpg" % c[0])
+		face.custom_minimum_size = Vector2(132, 96)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		vb.add_child(face)
 		var nm := Label.new()
 		nm.text = c[1]
@@ -130,12 +131,12 @@ func _process(dt: float) -> void:
 		var speaking: bool = _line_idx >= 0 and _line_idx < LINES.size() and String(LINES[_line_idx][0]).begins_with(keys[i])
 		(_bars[i] as Control).custom_minimum_size.x = (60.0 + 55.0 * absf(sin(_t * 11.0 + float(i) * 2.0))) if speaking else 10.0
 		# Animated face: blinking eyes, talking mouth.
+		# Portrait animation: talking head bob + blink dip.
+		var face_rect := _faces[i] as TextureRect
+		var bob := sin(_t * 9.0 + float(i) * 2.0) * 2.0 if speaking else sin(_t * 1.4 + float(i)) * 0.8
+		face_rect.position.y = bob
 		var blink: bool = fposmod(_t * 0.7 + float(i) * 1.3, 3.0) < 0.12
-		var eyes := "—  —" if blink else "◉  ◉"
-		var mouth := "▬"
-		if speaking:
-			mouth = ["○", "◯", "▬", "◡"][int(_t * 9.0 + float(i)) % 4]
-		(_faces[i] as Label).text = eyes + "\n  " + mouth
+		face_rect.modulate = Color(0.82, 0.82, 0.85) if blink else Color.WHITE
 	# Camera flight: from the highway east of the base, sweeping in
 	# over the gate to the parked vehicle.
 	var k := clampf(_t / 34.0, 0.0, 1.0)
