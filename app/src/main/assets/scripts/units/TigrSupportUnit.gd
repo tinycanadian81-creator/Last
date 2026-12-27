@@ -9,6 +9,8 @@ var model_refs: Dictionary = {}
 var yaw: float = 0.0
 var speed: float = 0.0
 var _gun_cd: float = 0.0
+var ammo: int = 300
+var _reloading: bool = false
 var _smoke_cd: float = 0.0
 var _target_dest: Vector3 = Vector3.ZERO
 var _drive_waypoints: Array[Vector3] = []
@@ -54,8 +56,13 @@ func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physi
 		goal = _drive_waypoints[_wp_idx]
 	elif state == "escorting" and player != null:
 		var p_pos: Vector3 = player.position
-		var offset := Vector3(-11.0, 0.0, 7.5)
-		goal = Vector3(clampf(p_pos.x + offset.x, -1430.0, 136.0), 0.0, clampf(p_pos.z + offset.z, -125.0, 125.0))
+		var offset := Vector3(14.0, 0.0, 0.0) # convoy lead, ahead of player
+		goal = Vector3(clampf(p_pos.x + offset.x, -1430.0, 190.0), 0.0, clampf(p_pos.z + offset.z, -125.0, 125.0))
+		if _reloading:
+			goal = Vector3(-1406.0, 0.0, 8.0)
+			if position.distance_to(goal) < 12.0:
+				ammo = 300
+				_reloading = false
 
 	var delta := goal - position
 	delta.y = 0.0
@@ -130,7 +137,10 @@ func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physi
 			var want_y := atan2(-td.x, -td.z)
 			turret.rotation.y = wrapf(want_y - yaw, -PI, PI)
 			_gun_cd -= dt
-			if _gun_cd <= 0.0:
+			if _gun_cd <= 0.0 and ammo > 0:
+				ammo -= 1
+				if ammo <= 0:
+					_reloading = true
 				_gun_cd = 0.115
 				var mp := muzzle.global_position
 				var dir := (zp - mp).normalized()

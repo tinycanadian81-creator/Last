@@ -22,7 +22,7 @@ const PRESETS := {
 	"cloudy": {"bg": Color(0.20, 0.24, 0.30), "amb": Color(0.58, 0.62, 0.68), "amb_e": 0.42,
 		"fog": Color(0.34, 0.38, 0.44), "fog_d": 0.0022, "sun": Color(0.88, 0.90, 0.94), "sun_e": 0.88, "wind": 4.2},
 	"rain": {"bg": Color(0.12, 0.15, 0.19), "amb": Color(0.48, 0.54, 0.62), "amb_e": 0.44,
-		"fog": Color(0.20, 0.25, 0.31), "fog_d": 0.0034, "sun": Color(0.76, 0.82, 0.90), "sun_e": 0.82, "wind": 6.0},
+		"fog": Color(0.20, 0.25, 0.31), "fog_d": 0.0060, "sun": Color(0.76, 0.82, 0.90), "sun_e": 0.82, "wind": 6.0},
 	"ash_storm": {"bg": Color(0.16, 0.11, 0.09), "amb": Color(0.56, 0.40, 0.28), "amb_e": 0.44,
 		"fog": Color(0.26, 0.18, 0.14), "fog_d": 0.0046, "sun": Color(1.0, 0.70, 0.46), "sun_e": 0.92, "wind": 8.5},
 }

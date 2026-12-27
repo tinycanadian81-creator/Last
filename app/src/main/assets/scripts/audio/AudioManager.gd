@@ -106,7 +106,7 @@ func _load_or_synthesize_streams() -> void:
 	_streams["cannon_30"] = _or_gen("cannon_30", func(): return _gen_cannon(0.24, 138.0, 44.0, 0.80, 0.56))
 	_streams["cannon_120"] = _or_gen("cannon_125", func(): return _gen_cannon(0.42, 96.0, 28.0, 0.94, 0.68))
 	_streams["mg"] = _or_gen("mg", func(): return _gen_shot(0.068, 290.0, 96.0, 0.36, 0.64))
-	_streams["ak"] = _or_gen("ak", func(): return _gen_shot(0.060, 340.0, 125.0, 0.28, 0.58))
+	_streams["ak"] = _or_gen("ak", func(): return _gen_shot(0.085, 220.0, 85.0, 0.42, 0.72))
 	_streams["explosion"] = _or_gen("explosion", func(): return _gen_explosion(0.56, 0.86))
 	_streams["reload"] = _or_gen("reload", func(): return _gen_chime(0.16, 420.0, 680.0, 0.28))
 	_streams["hit"] = _or_gen("hit", func(): return _gen_shot(0.055, 165.0, 72.0, 0.24, 0.52))
