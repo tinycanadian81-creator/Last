@@ -24,12 +24,12 @@ static func _mesh_aabb_in_ancestor(mi: MeshInstance3D, ancestor: Node3D) -> AABB
 static func _is_turret_part_name(nm_low: String) -> bool:
 	if "hull" in nm_low or "track" in nm_low or "wheel" in nm_low or "tyre" in nm_low:
 		return false
-	if "skirt" in nm_low or "guard" in nm_low or "port.006" in nm_low or "grill" in nm_low or "irlens" in nm_low or "antenna" in nm_low:
+	if "skirt" in nm_low or "guard" in nm_low or "port." in nm_low or "hatches" in nm_low or "interior" in nm_low or "object01" in nm_low or "grill" in nm_low or "irlens" in nm_low or "antenna" in nm_low:
 		return false
 	var keys: Array[String] = [
-		"turret", "mount", "weapon", "ammo3", "hatch",
+		"turret", "mount", "weapon", "ammo3", "bmp2-turret",
 		"lens01", "lens02", "lens.005", "smoke", "launcherint",
-		"bmp2-turret", "bmp2-atgm", "bmp1-turret", "object01", "interior.016",
+		"bmp2-turret", "bmp2-atgm", "bmp1-turret", 
 	]
 	for k in keys:
 		if k in nm_low:
@@ -146,7 +146,14 @@ static func build() -> Dictionary:
 			gun_pivot_local = Vector3(w_tip.x, w_tip.y, -0.35)
 			muzzle_local = Vector3(0.0, 0.0, w_tip.z - gun_pivot_local.z)
 
+		var moved_names: Array[String] = []
 		for nd in to_move:
+			var nlow: String = String(nd.name).to_lower()
+			if nd is MeshInstance3D and (nd as MeshInstance3D).mesh != null and not ("weapon" in nlow or "ammo3" in nlow or "smoke" in nlow or "launcherint" in nlow or "turret.002" in nlow):
+				var ab_c: Vector3 = pivot_inv * _mesh_aabb_in_ancestor(nd as MeshInstance3D, body_pivot).get_center()
+				if absf(ab_c.z) > 1.35 or absf(ab_c.x) > 1.35:
+					continue
+			moved_names.append(String(nd.name))
 			var bp_xf: Transform3D = _transform_to_ancestor(nd, body_pivot)
 			var old_p: Node = nd.get_parent()
 			if old_p != null:
@@ -206,7 +213,7 @@ static func build() -> Dictionary:
 	exhaust.position = Vector3(-0.85, 1.15, 2.35)
 	body_pivot.add_child(exhaust)
 
-	print("[BMP2] turret_pivot=", turret_pivot.position, " parts=", moved_count, " tracks=", track_mats.size(), " muzzle=", muzzle_local)
+	print("[BMP2] moved=", moved_names, " turret_pivot=", turret_pivot.position, " parts=", moved_count, " tracks=", track_mats.size(), " muzzle=", muzzle_local)
 
 	return {
 		"root": root,
