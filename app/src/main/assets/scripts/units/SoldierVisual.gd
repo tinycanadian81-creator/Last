@@ -108,6 +108,17 @@ func _make_fbx_soldier() -> Node3D:
 	var inst := scene.instantiate() as Node3D
 	inst.scale = Vector3.ONE * 0.01
 	_configure_meshes(inst)
+	# BoneAttachment3D for rifle on right hand bone if skeleton exists.
+	var skels := inst.find_children("*", "Skeleton3D", true, false)
+	if not skels.is_empty():
+		var skel := skels[0] as Skeleton3D
+		for i in skel.get_bone_count():
+			var bn := skel.get_bone_name(i).to_lower()
+			if "righthand" in bn or "hand_r" in bn or "hand.r" in bn:
+				var att := BoneAttachment3D.new()
+				att.bone_name = skel.get_bone_name(i)
+				skel.add_child(att)
+				break
 	return inst
 
 func _apply_soldier_textures(node: Node) -> void:
