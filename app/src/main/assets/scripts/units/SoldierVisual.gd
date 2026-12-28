@@ -107,7 +107,7 @@ func _make_fbx_soldier() -> Node3D:
 	if scene == null:
 		return null
 	var inst := scene.instantiate() as Node3D
-	inst.scale = Vector3.ONE * 1.0
+	inst.scale = Vector3.ONE * 0.76
 	_configure_meshes(inst)
 	# BoneAttachment3D for rifle on right hand bone if skeleton exists.
 	var skels := inst.find_children("*", "Skeleton3D", true, false)
