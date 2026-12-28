@@ -49,6 +49,7 @@ func _init() -> void:
 	_rifle_holder = Node3D.new()
 	_rifle_holder.scale = Vector3.ONE * 0.6
 	_rifle_holder.name = "RifleHolder"
+	_rifle_holder.visible = false
 	add_child(_rifle_holder)
 	_crate_holder = Node3D.new()
 	_crate_holder.name = "CrateHolder"
