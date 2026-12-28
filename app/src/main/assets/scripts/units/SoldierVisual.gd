@@ -297,7 +297,7 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 	var skel := find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel != null and speed > 0.2:
 		var ph := sin(_phase + phase_offset)
-		for pair in [["Bip01_L_Thigh", ph], ["Bip01_R_Thigh", -ph], ["Bip01_L_UpperArm", -ph*0.5], ["Bip01_R_UpperArm", ph*0.5]]:
+		for pair in [["Bip01_L_Thigh", ph], ["Bip01_R_Thigh", -ph], ["Bip01_L_UpperArm", -ph*0.15], ["Bip01_R_UpperArm", ph*0.15]]:
 			for i in skel.get_bone_count():
 				if pair[0] in skel.get_bone_name(i):
 					skel.set_bone_pose_rotation(i, Quaternion(Vector3.RIGHT, float(pair[1]) * 0.6))
