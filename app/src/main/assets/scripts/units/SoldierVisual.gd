@@ -243,6 +243,11 @@ func has_rifle() -> bool:
 ## work | carry | idle. speed is the actual ground speed in m/s.
 func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -> void:
 	_idle_time += dt
+	var ap2 := find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap2 != null:
+		var clip := "Idle_Loop" if speed < 0.2 else "Jog_Fwd_Loop"
+		if ap2.has_animation(clip) and ap2.current_animation != clip:
+			ap2.play(clip)
 	_recoil = maxf(0.0, _recoil - dt * 7.0)
 	_transition = maxf(0.0, _transition - dt * 4.5)
 
