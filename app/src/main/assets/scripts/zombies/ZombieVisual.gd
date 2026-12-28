@@ -45,7 +45,7 @@ static func _mat(col: Color) -> StandardMaterial3D:
 	var key := col.to_html()
 	if not _mat_cache.has(key):
 		var m := StandardMaterial3D.new()
-		m.albedo_color = col
+		m.albedo_color = col.darkened(0.35)
 		m.roughness = 0.92
 		_mat_cache[key] = m
 	return _mat_cache[key]
