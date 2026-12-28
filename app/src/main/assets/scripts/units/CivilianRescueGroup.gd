@@ -38,7 +38,7 @@ func setup(p_evac_point: Vector3) -> void:
 
 	for i in 6:
 		var n := Node3D.new()
-		var off := Vector3(-4.0 + float(i % 3) * 2.4, 0.0, -1.5 + float(i / 3) * 2.2)
+		var off := Vector3(-4.0 + float(i % 3) * 2.4, 0.0, -1.5 + float(floori(float(i) / 3.0)) * 2.2)
 		n.position = evac_point + off
 		add_child(n)
 		var paths := ["res://models/civilians/man_casual.gltf", "res://models/civilians/woman_casual.gltf", "res://models/civilians/man_hoodie.gltf", "res://models/civilians/woman_worker.gltf"]

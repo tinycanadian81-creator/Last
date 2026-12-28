@@ -12,10 +12,9 @@ static func build() -> Dictionary:
 		var turret_node := hull.find_child("turret.002", true, false) as Node3D
 		if turret_node != null:
 			turret_node.name = "BmpTurret"
-	var turret := Node3D.new(); turret.position = Vector3(0, 1.55, -0.3); body_pivot.add_child(turret)
-	var bmp_turret := body_pivot.find_child("BmpTurret", true, false) as Node3D
-	if bmp_turret != null:
-		turret = bmp_turret
+	var turret := body_pivot.find_child("BmpTurret", true, false) as Node3D
+	if turret == null:
+		turret = Node3D.new(); turret.position = Vector3(0, 1.55, -0.3); body_pivot.add_child(turret)
 	var gun_pivot := Node3D.new(); gun_pivot.position = Vector3(0, 0.15, -0.4); turret.add_child(gun_pivot)
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.25,0.27,0.22); mat.metallic = 0.5
 	var barrel := MeshInstance3D.new(); var cyl := CylinderMesh.new()
@@ -31,4 +30,5 @@ static func build() -> Dictionary:
 			cm.top_radius = 0.34; cm.bottom_radius = 0.34; cm.height = 0.18; cm.radial_segments = 12
 			mi.mesh = cm; mi.material_override = mat; mi.rotation_degrees.z = 90; mi.visible = false; w.add_child(mi)
 			wheels.append(w)
-	return {"root": root, "body_pivot": body_pivot, "turret": turret, "gun_pivot": gun_pivot, "muzzle": muzzle, "mg_muzzle": muzzle, "wheels": wheels, "steer_pivots": steer, "exhaust": muzzle}
+	var exhaust := Node3D.new(); exhaust.position = Vector3(-0.85, 1.15, 2.35); body_pivot.add_child(exhaust)
+	return {"root": root, "body_pivot": body_pivot, "turret": turret, "gun_pivot": gun_pivot, "muzzle": muzzle, "mg_muzzle": muzzle, "wheels": wheels, "steer_pivots": steer, "exhaust": exhaust, "exhausts": [exhaust]}

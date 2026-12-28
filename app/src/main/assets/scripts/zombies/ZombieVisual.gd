@@ -45,7 +45,7 @@ static func _mat(col: Color) -> StandardMaterial3D:
 	var key := col.to_html()
 	if not _mat_cache.has(key):
 		var m := StandardMaterial3D.new()
-		m.albedo_color = col.darkened(0.35)
+		m.albedo_color = col.darkened(0.50)
 		m.roughness = 0.92
 		_mat_cache[key] = m
 	return _mat_cache[key]
@@ -126,7 +126,7 @@ func _part(parent: Node3D, sz: Vector3, col: Color, pos: Vector3) -> void:
 	mi.mesh = _mesh(sz)
 	mi.material_override = _mat(col)
 	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (sz.y >= 0.35 and sz.z >= 0.12) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 90.0
 	parent.add_child(mi)
 	_parts.append(mi)

@@ -41,10 +41,9 @@ static func build() -> Dictionary:
 					dup.albedo_color.a = 1.0
 					dup.cull_mode = BaseMaterial3D.CULL_DISABLED
 					dup.alpha_scissor_threshold = 0.0
-					dup.flags_transparent = false
 					(mi as MeshInstance3D).set_surface_override_material(si, dup)
 					if dup.resource_name.contains("track") or dup.resource_name.contains("wheel"):
-						dup.texture_repeat = 1 # enabled
+						dup.texture_repeat = BaseMaterial3D.TEXTURE_REPEAT_ENABLED
 						track_mats.append(dup)
 	var turret := inst.find_child("turret", true, false) as Node3D
 	var weapon := inst.find_child("weapon", true, false) as Node3D
@@ -56,10 +55,6 @@ static func build() -> Dictionary:
 	mg_muzzle.position = Vector3(1.2, 0.8, 3.1)
 	if turret != null:
 		turret.add_child(mg_muzzle)
-	var wheels: Array = []
-	for n in inst.find_children("wheel*", "Node3D", true, false):
-		if (n as Node).get_child_count() > 0 and not (n as Node).name.contains("_t72"):
-			wheels.append(n)
 	var exhaust := Node3D.new()
 	exhaust.position = Vector3(-2.2, 1.85, 1.35)
 	inst.add_child(exhaust)
