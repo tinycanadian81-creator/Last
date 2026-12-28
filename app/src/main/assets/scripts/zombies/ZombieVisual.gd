@@ -113,7 +113,7 @@ func setup(app_idx: int) -> void:
 	_part(_arm_r, Vector3(0.17, 0.40, 0.19), shirt.darkened(0.12), Vector3(0.0, -0.20, 0.0))
 	_part(_arm_r, Vector3(0.15, 0.38, 0.17), skin.darkened(0.07), Vector3(0.0, -0.56, 0.0))
 	_part(_arm_r, Vector3(0.16, 0.16, 0.18), blood_dark, Vector3(0.0, -0.78, 0.0))
-	scale = Vector3.ONE * (0.92 + build * 0.10)
+	scale = Vector3.ONE * (0.58 + build * 0.06)
 
 func _pivot(parent: Node3D, pos: Vector3) -> Node3D:
 	var n := Node3D.new()
