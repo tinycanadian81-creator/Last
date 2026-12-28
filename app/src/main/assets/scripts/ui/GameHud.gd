@@ -302,9 +302,9 @@ func update_hud(player: Node, zombie_sys: Node, infantry: Node, heli: Node, tigr
 		var cur_ammo := int(player.ammo)
 		var mx_ammo := int(player.max_ammo)
 		var weapon_name := String(player.spec.get("weapon_name", "30-мм пушка 2А72"))
+		if _vehicle_title_lbl != null:
+			_vehicle_title_lbl.text = "БРОНЯ " + String(player.spec.get("name", "БТР-80А"))
 		if cur_ammo <= 0:
-			if _vehicle_title_lbl != null:
-				_vehicle_title_lbl.text = "БРОНЯ " + String(player.spec.get("name", "БТР-80А"))
 			_ammo_lbl.text = "%s: 0/%d — ИЩИ ЗЕЛЁНЫЕ ЯЩИКИ!" % [weapon_name, mx_ammo]
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.30, 0.24))
 		elif cur_ammo <= 10:
