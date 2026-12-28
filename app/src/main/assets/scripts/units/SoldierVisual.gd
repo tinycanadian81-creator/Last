@@ -293,4 +293,13 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 	_rifle_holder.rotation = Vector3(-pitch * 0.65, yaw_sway * 0.5, -roll * 0.65)
 	_crate_holder.position.y = bob
 	_crate_holder.rotation = Vector3(-pitch * 0.7, 0.0, -roll * 0.7)
+	# Bip01 bone step animation
+	var skel := find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel != null and speed > 0.2:
+		var ph := sin(_phase + phase_offset)
+		for pair in [["Bip01_L_Thigh", ph], ["Bip01_R_Thigh", -ph], ["Bip01_L_UpperArm", -ph*0.5], ["Bip01_R_UpperArm", ph*0.5]]:
+			for i in skel.get_bone_count():
+				if pair[0] in skel.get_bone_name(i):
+					skel.set_bone_pose_rotation(i, Quaternion(Vector3.RIGHT, float(pair[1]) * 0.6))
+					break
 	_muzzle.position.y = (1.05 if current_pose == "kneel" else 1.27) + bob
