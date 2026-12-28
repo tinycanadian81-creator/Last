@@ -63,7 +63,7 @@ func configure(p_vehicle_id: String, start_pos: Vector3, start_yaw: float = -PI 
 	if vehicle_id == "abrams":
 		model_refs = T72Builder.build()
 	elif vehicle_id == "bmp2":
-		model_refs = Bmp2Builder.build()
+		front_z = -3.10; lamp_x = 1.05; lamp_y = 1.08
 	elif vehicle_id == "tigr":
 		model_refs = TigrBuilder.build("gun_support")
 	elif vehicle_id == "ural":
@@ -360,7 +360,7 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 		body_pivot.position.y = susp_heave
 
 	var wheel_roll_delta := -(speed * dt) / 0.56
-	if vehicle_id == "abrams": # T-72: scroll track/wheel texture
+	if vehicle_id == "abrams" or vehicle_id == "bmp2": # T-72 & BMP-2: scroll track/wheel texture
 		for tm in model_refs.get("track_mats", []):
 			(tm as StandardMaterial3D).uv1_offset.x += wheel_roll_delta * 0.14
 	for w in model_refs.get("wheels", []):

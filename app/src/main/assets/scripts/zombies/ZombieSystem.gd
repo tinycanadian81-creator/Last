@@ -49,6 +49,8 @@ func _ready() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.86
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # baked LOD winding is mirrored
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 
 	# Mid LOD: 12 baked low-poly pack models (~750 tris) in MultiMeshes,
 	# one per variant, so distant zombies are real models, not silhouettes.

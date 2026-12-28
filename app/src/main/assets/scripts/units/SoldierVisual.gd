@@ -104,13 +104,17 @@ func _build_soldier_once() -> Node3D:
 	_gun_node = inst.find_child("Gun_99", true, false) as Node3D
 	if _gun_node != null and _skel != null:
 		var hand_bone := ""
+		var hand_idx := -1
 		for i in _skel.get_bone_count():
 			var bn := _skel.get_bone_name(i)
 			var bnl := bn.to_lower()
 			if "righthand" in bnl or "hand_r" in bnl or "hand.r" in bnl:
 				hand_bone = bn
+				hand_idx = i
 				break
-		if hand_bone != "":
+		if hand_idx >= 0:
+			var gun_in_inst := _transform_to_ancestor(_gun_node, inst)
+			var hand_in_inst := _transform_to_ancestor(_skel, inst) * _skel.get_bone_global_rest(hand_idx)
 			var att := BoneAttachment3D.new()
 			att.name = "RightHandGunAttachment"
 			att.bone_name = hand_bone
@@ -120,6 +124,8 @@ func _build_soldier_once() -> Node3D:
 				old_parent.remove_child(_gun_node)
 			_gun_node.owner = null
 			att.add_child(_gun_node)
+			_gun_node.transform = hand_in_inst.affine_inverse() * gun_in_inst
+			_gun_node.visible = true
 
 	var rifle_node := inst.find_child("WZ96 Beryl", true, false) as Node3D
 	if rifle_node != null:
@@ -142,6 +148,15 @@ func _build_soldier_once() -> Node3D:
 	elif _clip_jog != "":
 		_ap.play(_clip_jog)
 	return inst
+
+static func _transform_to_ancestor(node: Node, ancestor: Node) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != ancestor:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
 
 func _pick_clip(candidates: Array) -> String:
 	if _ap == null:
