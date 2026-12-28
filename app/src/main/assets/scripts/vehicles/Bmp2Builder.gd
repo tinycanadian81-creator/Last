@@ -3,9 +3,10 @@ class_name Bmp2Builder
 static func build() -> Dictionary:
 	var root := Node3D.new(); root.name = "BMP2_Model"
 	var body_pivot := Node3D.new(); root.add_child(body_pivot)
-	var hull := MilitaryBaseModel.duplicate_reference_node("BMP2_1")
-	if hull != null:
-		hull.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	var scene: PackedScene = load("res://models/vehicles/bmp2_new.glb")
+	if scene != null:
+		var hull := scene.instantiate() as Node3D
+		hull.scale = Vector3.ONE * 0.01
 		body_pivot.add_child(hull)
 	var turret := Node3D.new(); turret.position = Vector3(0, 1.55, -0.3); body_pivot.add_child(turret)
 	var gun_pivot := Node3D.new(); gun_pivot.position = Vector3(0, 0.15, -0.4); turret.add_child(gun_pivot)
