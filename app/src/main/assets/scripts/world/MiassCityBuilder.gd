@@ -941,7 +941,10 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 		var b: Array = MiassGisData.BUILDINGS[i]
 		var h := float(b[4]) * 3.0
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(float(b[2]), h, float(b[3]))), Vector3(float(b[0]), h * 0.5, float(b[1]))))
-	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = mats["concrete"]
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; var gis_mat := StandardMaterial3D.new()
+	gis_mat.albedo_texture = load("res://textures/residential_panel.png")
+	gis_mat.uv1_scale = Vector3(0.16, 0.31, 0.16)
+	mmi.material_override = gis_mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	mmi.visibility_range_end = 340.0
 	group.add_child(mmi)
