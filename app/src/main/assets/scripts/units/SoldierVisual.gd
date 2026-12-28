@@ -306,7 +306,7 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 					break
 	var skel4 := find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel4 != null:
-		for pair3 in [["Bone.013", -0.6], ["Bone.036", -0.6], ["Bone.002", 0.17]]:
+		for pair3 in [["Bone.013", -0.6], ["Bone.036", -0.6]]:
 			for i3 in skel4.get_bone_count():
 				if pair3[0] in skel4.get_bone_name(i3):
 					skel4.set_bone_pose_rotation(i3, Quaternion(Vector3.RIGHT, float(pair3[1])))
