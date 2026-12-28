@@ -13,6 +13,9 @@ static func build() -> Dictionary:
 		if turret_node != null:
 			turret_node.name = "BmpTurret"
 	var turret := Node3D.new(); turret.position = Vector3(0, 1.55, -0.3); body_pivot.add_child(turret)
+	var bmp_turret := body_pivot.find_child("BmpTurret", true, false) as Node3D
+	if bmp_turret != null:
+		turret = bmp_turret
 	var gun_pivot := Node3D.new(); gun_pivot.position = Vector3(0, 0.15, -0.4); turret.add_child(gun_pivot)
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.25,0.27,0.22); mat.metallic = 0.5
 	var barrel := MeshInstance3D.new(); var cyl := CylinderMesh.new()
