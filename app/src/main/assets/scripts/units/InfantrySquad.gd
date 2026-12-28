@@ -241,7 +241,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, proj_sys: Node, w
 		if pose_mode == "kneel" or pose_mode == "guard":
 			if not nearest.is_empty():
 				var aim_d := zombie_pos - visual.position
-				face_yaw = atan2(-aim_d.x, -aim_d.z)
+				face_yaw = atan2(-aim_d.x, -aim_d.z) + PI
 			else:
 				face_yaw = turret_yaw
 		elif move_speed > 0.45:
