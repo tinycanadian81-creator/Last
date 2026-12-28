@@ -15,6 +15,7 @@ var _top_bar: HBoxContainer
 var _tac_box: HBoxContainer
 var _last_vp: Vector2 = Vector2.ZERO
 var _hp_bar: ProgressBar
+var _vehicle_title_lbl: Label
 var _hp_lbl: Label
 var _stats_lbl: Label
 var _obj_lbl: Label
@@ -63,7 +64,8 @@ func _ready() -> void:
 
 	var hp_row := HBoxContainer.new()
 	lv.add_child(hp_row)
-	var title_v := Label.new()
+	_vehicle_title_lbl = Label.new()
+	var title_v := _vehicle_title_lbl
 	title_v.text = "БРОНЯ БТР-80А"
 	title_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_v.add_theme_font_size_override("font_size", 13)
@@ -301,6 +303,8 @@ func update_hud(player: Node, zombie_sys: Node, infantry: Node, heli: Node, tigr
 		var mx_ammo := int(player.max_ammo)
 		var weapon_name := String(player.spec.get("weapon_name", "30-мм пушка 2А72"))
 		if cur_ammo <= 0:
+			if _vehicle_title_lbl != null:
+				_vehicle_title_lbl.text = "БРОНЯ " + String(player.spec.get("name", "БТР-80А"))
 			_ammo_lbl.text = "%s: 0/%d — ИЩИ ЗЕЛЁНЫЕ ЯЩИКИ!" % [weapon_name, mx_ammo]
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.30, 0.24))
 		elif cur_ammo <= 10:
