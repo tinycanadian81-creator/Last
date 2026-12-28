@@ -120,14 +120,6 @@ func _make_fbx_soldier() -> Node3D:
 				att.bone_name = skel.get_bone_name(i)
 				skel.add_child(att)
 				break
-	# Rename Polish bones to UAL names for retarget
-	var skel2 := inst.find_child("Skeleton3D", true, false) as Skeleton3D
-	if skel2 != null:
-		var bone_map := {"Bone_base_soldier1":"Hips","Bone.002_base_soldier1":"Spine","Bone.003_base_soldier1":"Chest","Bone.004_base_soldier1":"neck_01","Bone.005_base_soldier1":"Head","Bone.007_base_soldier1":"upperleg_l","Bone.008_base_soldier1":"lowerleg_l","Bone.009_base_soldier1":"foot_l","Bone.010_base_soldier1":"upperleg_r","Bone.011_base_soldier1":"lowerleg_r","Bone.012_base_soldier1":"foot_r","Bone.006_base_soldier1":"clavicle_l","Bone.013_base_soldier1":"upperarm_l","Bone.014_base_soldier1":"lowerarm_l","Bone.015_base_soldier1":"hand_l","Bone.035_base_soldier1":"clavicle_r","Bone.036_base_soldier1":"upperarm_r","Bone.037_base_soldier1":"lowerarm_r","Bone.038_base_soldier1":"hand_r"}
-		for i in skel2.get_bone_count():
-			var bn := skel2.get_bone_name(i)
-			if bone_map.has(bn):
-				skel2.set_bone_name(i, bone_map[bn])
 	# UAL retarget attempt: attach library, play Idle_Loop if tracks resolve.
 	var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap == null:
