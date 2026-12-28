@@ -921,8 +921,14 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 	_add_box(group, Vector3(260.0, 12.6, -38.0), Vector3(46.0, 1.2, 18.0), mats["metal"], 0.0)
 	_add_box(group, Vector3(260.0, 0.15, -20.0), Vector3(50.0, 0.15, 16.0), mats["asphalt"], 0.0)
 	if physics != null: physics.register_box(260.0, -38.0, 44.0, 16.0, 12.0)
-	# City hospital: white block, red cross sign.
-	_add_box(group, Vector3(300.0, 7.5, 42.0), Vector3(52.0, 15.0, 18.0), mats["concrete"], 0.0)
+	# City hospital: white block with generated hospital facade, red cross sign.
+	var hosp_mat := StandardMaterial3D.new()
+	hosp_mat.albedo_texture = load("res://textures/hospital_facade.png")
+	hosp_mat.uv1_triplanar = true
+	hosp_mat.uv1_world_triplanar = true
+	hosp_mat.uv1_scale = Vector3(0.08, 0.08, 0.08)
+	hosp_mat.roughness = 0.85
+	_add_box(group, Vector3(300.0, 7.5, 42.0), Vector3(52.0, 15.0, 18.0), hosp_mat, 0.0)
 	_add_box(group, Vector3(300.0, 15.6, 42.0), Vector3(54.0, 1.2, 20.0), mats["metal"], 0.0)
 	if physics != null: physics.register_box(300.0, 42.0, 52.0, 18.0, 15.0)
 	# Barricades with 7m passage + supply crates/barrels.
@@ -933,23 +939,71 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 		_add_box(group, sp + Vector3(4,0.6,0), Vector3(2.4,1.2,1.6), mats["concrete"], 0.0)
 		_add_box(group, sp + Vector3(-4,0.6,2), Vector3(1.2,1.2,1.2), mats["concrete"], 0.0)
 	# Real GIS buildings/roads (OSM export, mayor office origin).
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var unit := BoxMesh.new(); unit.size = Vector3.ONE; mm.mesh = unit
-	mm.instance_count = MiassGisData.BUILDINGS.size()
-	for i in MiassGisData.BUILDINGS.size():
-		var b: Array = MiassGisData.BUILDINGS[i]
-		var h := float(b[4]) * 3.0
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(float(b[2]), h, float(b[3]))), Vector3(float(b[0]), h * 0.5, float(b[1]))))
-	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; var gis_mat := StandardMaterial3D.new()
-	gis_mat.albedo_texture = load("res://textures/residential_panel.png")
-	gis_mat.uv1_scale = Vector3(0.16, 0.31, 0.16)
-	mmi.material_override = gis_mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	mmi.visibility_range_end = 340.0
-	group.add_child(mmi)
+	# Buildings split by footprint/floors into 3 MultiMeshes so the generated
+	# RESTAND textures all get used; world triplanar keeps window size in
+	# metres regardless of each building's scale (plain uv1_scale cropped
+	# one corner of the texture across the whole facade).
+	var buckets := {"residential": [], "commercial": [], "industrial": []}
+	for b in MiassGisData.BUILDINGS:
+		var area := float(b[2]) * float(b[3])
+		var floors := int(b[4])
+		var kind := "residential"
+		if area > 500.0 or (floors <= 2 and area > 90.0):
+			kind = "industrial"
+		elif floors <= 5 and area > 150.0:
+			kind = "commercial"
+		buckets[kind].append(b)
+	var gis_tex := {
+		"residential": ["res://textures/residential_panel.png", 0.08],
+		"commercial": ["res://textures/commercial_glass.png", 0.10],
+		"industrial": ["res://textures/industrial_wall.png", 0.06],
+	}
+	for kind in buckets:
+		var list: Array = buckets[kind]
+		if list.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var unit := BoxMesh.new(); unit.size = Vector3.ONE; mm.mesh = unit
+		mm.instance_count = list.size()
+		for i in list.size():
+			var b: Array = list[i]
+			var h := float(b[4]) * 3.0
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(float(b[2]), h, float(b[3]))), Vector3(float(b[0]), h * 0.5, float(b[1]))))
+		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm
+		var gis_mat := StandardMaterial3D.new()
+		gis_mat.albedo_texture = load(gis_tex[kind][0])
+		gis_mat.uv1_triplanar = true
+		gis_mat.uv1_world_triplanar = true
+		var s := float(gis_tex[kind][1])
+		gis_mat.uv1_scale = Vector3(s, s, s)
+		gis_mat.roughness = 0.85
+		mmi.material_override = gis_mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.visibility_range_end = 340.0
+		group.add_child(mmi)
+	# GIS roads as one MultiMesh too (was 1080 separate shadow-casting boxes).
+	var road_xf: Array[Transform3D] = []
 	for r in MiassGisData.ROADS:
 		var a := Vector2(float(r[0]), float(r[1])); var c := Vector2(float(r[2]), float(r[3]))
 		var mid := (a + c) * 0.5; var length := a.distance_to(c)
 		if length > 1.0:
-			_add_box(group, Vector3(mid.x, 0.14, mid.y), Vector3(length, 0.12, 7.0), mats["asphalt"], -atan2(c.y - a.y, c.x - a.x))
+			var yaw := -atan2(c.y - a.y, c.x - a.x)
+			road_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length, 0.12, 7.0)), Vector3(mid.x, 0.14, mid.y)))
+	var road_mm := MultiMesh.new()
+	road_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var road_unit := BoxMesh.new(); road_unit.size = Vector3.ONE; road_mm.mesh = road_unit
+	road_mm.instance_count = road_xf.size()
+	for i in road_xf.size():
+		road_mm.set_instance_transform(i, road_xf[i])
+	var road_mmi := MultiMeshInstance3D.new(); road_mmi.multimesh = road_mm
+	var road_mat := StandardMaterial3D.new()
+	road_mat.albedo_texture = load("res://textures/road_asphalt.png")
+	road_mat.uv1_triplanar = true
+	road_mat.uv1_world_triplanar = true
+	road_mat.uv1_scale = Vector3(0.25, 0.25, 0.25)
+	road_mat.roughness = 0.92
+	road_mmi.material_override = road_mat
+	road_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	road_mmi.visibility_range_end = 340.0
+	group.add_child(road_mmi)
