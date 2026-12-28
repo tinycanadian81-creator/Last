@@ -215,7 +215,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, proj_sys: Node, w
 		if deployment_state == "embarking" or deployment_state == "disembarking":
 			pose_mode = "run" if move_speed > 3.2 else ("walk" if move_speed > 0.45 else "guard")
 		elif vehicle_stopped and (dist < 0.95 or (dist < 1.8 and float(s.get("stuck_time", 0.0)) > 0.8)) and zombie_dist >= 2.35:
-			pose_mode = "kneel"
+			pose_mode = "guard"
 		elif move_speed > 3.35:
 			pose_mode = "run"
 		elif move_speed > 0.45:
@@ -227,14 +227,14 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, proj_sys: Node, w
 			s["pose_mode"] = pose_mode
 			match pose_mode:
 				"kneel":
-					visual.set_pose("kneel")
+					visual.set_pose("guard")
 					visual.set_rifle_mode("aim")
 				"walk", "run":
 					visual.set_pose("walk")
 					visual.set_rifle_mode("ready")
 				_:
 					visual.set_pose("guard")
-					visual.set_rifle_mode("ready")
+					visual.set_rifle_mode("aim")
 
 		# Facing: movement direction while moving, target while kneeling.
 		var face_yaw := visual.rotation.y

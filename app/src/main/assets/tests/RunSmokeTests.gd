@@ -458,7 +458,7 @@ func _initialize() -> void:
 	var kneeling := 0
 	for s in squad.soldiers:
 		var visual := s["visual"] as SoldierVisual
-		if visual.current_pose == "kneel" and visual.has_rifle() and visual.rifle_mode == "aim":
+		if visual.current_pose == "guard" and visual.has_rifle() and visual.rifle_mode == "aim":
 			kneeling += 1
 	if squad.deployment_state != "deployed" or kneeling != InfantrySquad.SQUAD_COUNT:
 		printerr("[SMOKE] FAIL: infantry not deployed kneeling, state=", squad.deployment_state, " kneeling=", kneeling)
@@ -481,7 +481,7 @@ func _initialize() -> void:
 		squad.tick(0.05, 12.0 + float(step) * 0.05, fake_btr, null, null, phys, null, null)
 	kneeling = 0
 	for s in squad.soldiers:
-		if (s["visual"] as SoldierVisual).current_pose == "kneel":
+		if (s["visual"] as SoldierVisual).current_pose == "guard":
 			kneeling += 1
 	if kneeling != InfantrySquad.SQUAD_COUNT:
 		printerr("[SMOKE] FAIL: infantry did not kneel again after BTR stopped, kneeling=", kneeling)
