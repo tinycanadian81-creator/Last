@@ -118,6 +118,7 @@ func _build_soldier_once() -> Node3D:
 			var old_parent := _gun_node.get_parent()
 			if old_parent != null:
 				old_parent.remove_child(_gun_node)
+			_gun_node.owner = null
 			att.add_child(_gun_node)
 
 	var rifle_node := inst.find_child("WZ96 Beryl", true, false) as Node3D

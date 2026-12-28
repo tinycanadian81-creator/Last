@@ -893,7 +893,7 @@ static func _build_river_bridge(group: Node3D, physics: Node, mats: Dictionary) 
 	plane.size = Vector2(46.0, 380.0)
 	water.mesh = plane
 	var sh := Shader.new()
-	sh.code = "shader_type spatial; render_mode blend_mix, depth_draw_alpha_prepass; void fragment(){ float w = sin(UV.x*90.0 + TIME*1.6)*0.5 + sin(UV.y*160.0 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
+	sh.code = "shader_type spatial; render_mode blend_mix, depth_prepass_alpha; void fragment(){ float w = sin(UV.x*90.0 + TIME*1.6)*0.5 + sin(UV.y*160.0 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	water.material_override = sm

@@ -43,7 +43,7 @@ static func build() -> Dictionary:
 					dup.alpha_scissor_threshold = 0.0
 					(mi as MeshInstance3D).set_surface_override_material(si, dup)
 					if dup.resource_name.contains("track") or dup.resource_name.contains("wheel"):
-						dup.texture_repeat = BaseMaterial3D.TEXTURE_REPEAT_ENABLED
+						dup.texture_repeat = true
 						track_mats.append(dup)
 	var turret := inst.find_child("turret", true, false) as Node3D
 	var weapon := inst.find_child("weapon", true, false) as Node3D

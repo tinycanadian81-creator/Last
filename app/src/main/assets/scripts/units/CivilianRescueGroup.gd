@@ -54,6 +54,7 @@ const REVERSE_DURATION_SEC := 0.85
 const DETOUR_RETRY_THRESHOLD := 2
 const MAX_STUCK_RETRIES := 4
 const YIELD_RECHECK_SEC := 2.50
+const MAX_TRANSIT_SEC := 75.0
 
 const CIV_SPEED := 4.2
 const CIV_RADIUS := 0.35
@@ -80,6 +81,7 @@ var evac_point: Vector3 = Vector3(-272.0, 0.0, -12.5)
 var boarded_count: int = 0
 
 var _timer: float = 0.0
+var _transit_timer: float = 0.0
 var _waypoints: Array[Vector3] = []
 var _wp_idx: int = 0
 var _primary_stop_pos: Vector3 = Vector3(-272.0, 0.0, ARRIVE_STOP_Z)
@@ -224,6 +226,7 @@ func clear_group() -> void:
 	boarded_count = 0
 	state = "waiting"
 	_timer = 0.0
+	_transit_timer = 0.0
 	_waypoints.clear()
 	_wp_idx = 0
 	_primary_stop_pos = Vector3(evac_point.x, 0.0, ARRIVE_STOP_Z)
@@ -274,6 +277,7 @@ func call_ural_evac() -> void:
 	_rear_block_log_emitted = false
 	_evac_emitted = false
 	_timer = 0.0
+	_transit_timer = 0.0
 	_set_state("truck_arriving", "call_ural_evac")
 
 func tick(dt: float, t: float, player: Node, world_physics: Node) -> void:
@@ -302,6 +306,15 @@ func tick(dt: float, t: float, player: Node, world_physics: Node) -> void:
 	var valid_player: Node = player if (player != null and is_instance_valid(player)) else null
 	var valid_physics: Node = world_physics if (world_physics != null and is_instance_valid(world_physics)) else null
 
+	if state == "truck_arriving" or state == "departing":
+		_transit_timer += dt
+		if _transit_timer > MAX_TRANSIT_SEC:
+			push_error("[DIAG][M2] Ural transit timeout state=%s pos=%s" % [state, str(truck_node.position)])
+			if state == "departing" and boarded_count > 0:
+				_complete_evacuation()
+			else:
+				_set_state("failed", "transit_timeout")
+			return
 	if state == "truck_arriving":
 		_tick_arriving(dt, valid_player, valid_physics)
 	elif state == "boarding":
@@ -371,6 +384,7 @@ func _tick_arriving(dt: float, player: Node, world_physics: Node) -> void:
 	if _wp_idx >= _waypoints.size():
 		_set_tailgate_open(true)
 		_timer = 0.0
+		_transit_timer = 0.0
 		_zero_civ_error_logged = false
 		_rear_block_log_emitted = false
 		_reset_motion_guards(truck_node.position)
@@ -450,6 +464,7 @@ func _tick_boarding(dt: float, t: float, player: Node, world_physics: Node) -> v
 		_detour_active = false
 		_reset_motion_guards(_waypoints[0])
 		_timer = 0.0
+		_transit_timer = 0.0
 		_set_state("departing", "all_valid_boarded")
 
 func _compute_civilian_target(local_c: Vector3, side: float, tg_x: float, rear_clear_z: float, rear_staging: Vector3, rear_entry: Vector3) -> Vector3:
