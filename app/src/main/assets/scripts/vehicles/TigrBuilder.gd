@@ -213,6 +213,7 @@ static func build(variant: String = "gun_support") -> Dictionary:
 			rmi.rotation_degrees.z = 90.0
 			spin.add_child(rmi)
 
+			spin.visible = false
 			wheels.append(spin)
 			if wz < 0.0:
 				steer_pivots.append(steer)
