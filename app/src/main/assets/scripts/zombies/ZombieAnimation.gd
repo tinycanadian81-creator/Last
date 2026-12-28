@@ -41,7 +41,7 @@ static func make_pack_zombie(idx: int) -> Node3D:
 					var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
 					dup.cull_mode = BaseMaterial3D.CULL_DISABLED
 					(mi as MeshInstance3D).set_surface_override_material(si, dup)
-		(mi as MeshInstance3D).visibility_range_end = 130.0
+		(mi as MeshInstance3D).visibility_range_end = 90.0
 	return holder
 static func pack_animation_player(holder: Node3D) -> AnimationPlayer:
 	return holder.find_child("AnimationPlayer", true, false) as AnimationPlayer

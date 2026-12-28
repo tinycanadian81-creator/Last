@@ -127,7 +127,7 @@ func _part(parent: Node3D, sz: Vector3, col: Color, pos: Vector3) -> void:
 	mi.material_override = _mat(col)
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	mi.visibility_range_end = 120.0
+	mi.visibility_range_end = 90.0
 	parent.add_child(mi)
 	_parts.append(mi)
 
