@@ -41,17 +41,14 @@ func setup(p_evac_point: Vector3) -> void:
 		var off := Vector3(-4.0 + float(i % 3) * 2.4, 0.0, -1.5 + float(i / 3) * 2.2)
 		n.position = evac_point + off
 		add_child(n)
-		var mc := StandardMaterial3D.new(); mc.albedo_color = coats[i % coats.size()]
-		for lx in [-0.10, 0.10]:
-			var leg := _box(Vector3(0.13, 0.68, 0.14), m_pants)
-			leg.position = Vector3(lx, 0.34, 0.0)
-			n.add_child(leg)
-		var torso := _box(Vector3(0.40, 0.56, 0.24), mc)
-		torso.position = Vector3(0.0, 0.96, 0.0)
-		n.add_child(torso)
-		var head := _box(Vector3(0.21, 0.22, 0.21), m_skin)
-		head.position = Vector3(0.0, 1.36, 0.0)
-		n.add_child(head)
+		var paths := ["res://models/civilians/man_casual.gltf", "res://models/civilians/woman_casual.gltf", "res://models/civilians/man_hoodie.gltf", "res://models/civilians/woman_worker.gltf"]
+		var scene: PackedScene = load(paths[i % paths.size()])
+		if scene != null:
+			var inst := scene.instantiate() as Node3D
+			n.add_child(inst)
+			var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if ap != null and ap.has_animation("Idle"):
+				ap.play("Idle")
 		civilians.append({"node": n, "boarded": false, "phase": float(i) * 0.9})
 
 	truck_refs = Ural4320Builder.build()
