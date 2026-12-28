@@ -119,6 +119,21 @@ func _make_fbx_soldier() -> Node3D:
 				att.bone_name = skel.get_bone_name(i)
 				skel.add_child(att)
 				break
+	# UAL retarget attempt: attach library, play Idle_Loop if tracks resolve.
+	var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap == null:
+		ap = AnimationPlayer.new(); inst.add_child(ap)
+	var lib_scene: PackedScene = load("res://models/animations/ual1_standard.glb")
+	if lib_scene != null:
+		var lib_inst := lib_scene.instantiate()
+		var lib_ap := lib_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if lib_ap != null:
+			for lib_name in lib_ap.get_animation_library_list():
+				if not ap.has_animation_library(lib_name):
+					ap.add_animation_library(lib_name, lib_ap.get_animation_library(lib_name))
+		lib_inst.queue_free()
+	if ap.has_animation("Idle_Loop"):
+		ap.play("Idle_Loop")
 	return inst
 
 func _apply_soldier_textures(node: Node) -> void:
