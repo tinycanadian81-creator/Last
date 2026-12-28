@@ -40,6 +40,10 @@ func update_engine(speed_ratio: float, throttle: float, is_heavy: bool, active: 
 func play_cannon(is_30mm: bool) -> void:
 	if manager != null:
 		manager.play_sfx("cannon_30" if is_30mm else "cannon_120", 0.0 if is_30mm else 2.0, randf_range(0.95, 1.05))
+	if not is_30mm:
+		# T-72 autoloader: carousel clank + rammer, ~2.5 s after the shot.
+		get_tree().create_timer(2.5).timeout.connect(func(): manager.play_sfx("reload", -2.0, 0.7))
+		get_tree().create_timer(4.5).timeout.connect(func(): manager.play_sfx("reload", -4.0, 0.55))
 
 func play_mg(is_ak: bool) -> void:
 	if manager != null:
@@ -52,6 +56,10 @@ func play_explosion(big: bool) -> void:
 func play_reload() -> void:
 	if manager != null:
 		manager.play_sfx("reload", -4.0, 1.0)
+
+func play_zombie_at(kind: String, world_pos: Vector3) -> void:
+	if manager != null:
+		manager.play_zombie_at(kind, world_pos)
 
 func play_zombie_hit() -> void:
 	if manager != null:

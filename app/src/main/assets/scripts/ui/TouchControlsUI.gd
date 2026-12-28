@@ -45,6 +45,12 @@ var _joy_center: Vector2 = Vector2(120.0, 580.0)
 var _joy_radius: float = 68.0
 var _joy_knob_off: Vector2 = Vector2.ZERO
 var _mouse_joy_active: bool = false
+var _button_scale: float = 1.0
+var _button_mirror: bool = false
+func set_button_prefs(scale_v: float, mirrored: bool) -> void:
+	_button_scale = clampf(scale_v, 0.75, 1.35)
+	_button_mirror = mirrored
+	_layout_controls()
 
 func _ready() -> void:
 	theme = UiThemeHelper.get_theme()
@@ -60,14 +66,14 @@ func _ready() -> void:
 	_btn_left.name = "BtnLeft"
 	_btn_left.text = "◀"
 	_btn_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiThemeHelper.style_button(_btn_left, Color(0.08, 0.12, 0.17, 0.86), Color(0.95, 0.72, 0.24, 0.92), 34)
+	UiThemeHelper.style_button(_btn_left, Color(0.06, 0.08, 0.11, 0.55), Color(1.0, 1.0, 1.0, 0.55), 34)
 	add_child(_btn_left)
 
 	_btn_right = Button.new()
 	_btn_right.name = "BtnRight"
 	_btn_right.text = "▶"
 	_btn_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiThemeHelper.style_button(_btn_right, Color(0.08, 0.12, 0.17, 0.86), Color(0.95, 0.72, 0.24, 0.92), 34)
+	UiThemeHelper.style_button(_btn_right, Color(0.06, 0.08, 0.11, 0.55), Color(1.0, 1.0, 1.0, 0.55), 34)
 	add_child(_btn_right)
 
 	# Bottom-right racing pedals: ▲ (Gas) and ▼ (Brake/Reverse)
@@ -75,14 +81,14 @@ func _ready() -> void:
 	_btn_gas.name = "BtnGas"
 	_btn_gas.text = "▲"
 	_btn_gas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiThemeHelper.style_button(_btn_gas, Color(0.14, 0.34, 0.18, 0.90), Color(0.54, 0.95, 0.48, 0.95), 32)
+	UiThemeHelper.style_button(_btn_gas, Color(0.10, 0.30, 0.16, 0.60), Color(0.65, 1.0, 0.60, 0.70), 32)
 	add_child(_btn_gas)
 
 	_btn_rev = Button.new()
 	_btn_rev.name = "BtnRev"
 	_btn_rev.text = "▼"
 	_btn_rev.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiThemeHelper.style_button(_btn_rev, Color(0.28, 0.20, 0.10, 0.90), Color(0.98, 0.72, 0.28, 0.95), 32)
+	UiThemeHelper.style_button(_btn_rev, Color(0.30, 0.18, 0.08, 0.60), Color(1.0, 0.78, 0.35, 0.70), 32)
 	add_child(_btn_rev)
 
 	# Big RED cannon FIRE button
@@ -109,14 +115,14 @@ func _ready() -> void:
 	_btn_t_left.name = "BtnTurretL"
 	_btn_t_left.text = "↺"
 	_btn_t_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiThemeHelper.style_button(_btn_t_left, Color(0.11, 0.15, 0.20, 0.90), Color(0.62, 0.72, 0.82, 0.92), 22)
+	UiThemeHelper.style_button(_btn_t_left, Color(0.06, 0.08, 0.11, 0.55), Color(1.0, 1.0, 1.0, 0.50), 22)
 	add_child(_btn_t_left)
 
 	_btn_t_right = Button.new()
 	_btn_t_right.name = "BtnTurretR"
 	_btn_t_right.text = "↻"
 	_btn_t_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiThemeHelper.style_button(_btn_t_right, Color(0.11, 0.15, 0.20, 0.90), Color(0.62, 0.72, 0.82, 0.92), 22)
+	UiThemeHelper.style_button(_btn_t_right, Color(0.06, 0.08, 0.11, 0.55), Color(1.0, 1.0, 1.0, 0.50), 22)
 	add_child(_btn_t_right)
 
 	_aim_pad = Panel.new()
@@ -187,8 +193,8 @@ func _layout_controls() -> void:
 	var safe_b: float = insets["bottom"]
 
 	# Bottom-left: Racing steering arrows ◀  ▶
-	var st_w := 88.0
-	var st_h := 88.0
+	var st_w := 88.0 * _button_scale
+	var st_h := 88.0 * _button_scale
 	var st_y := vp.y - safe_b - st_h
 	_btn_left.position = Vector2(safe_l, st_y)
 	_btn_left.size = Vector2(st_w, st_h)
@@ -206,8 +212,8 @@ func _layout_controls() -> void:
 		aim_lbl.size = _aim_pad.size
 
 	# Bottom-right: Racing gas ▲ / reverse ▼ arrows (right edge)
-	var ped_w := 88.0
-	var ped_h := 82.0
+	var ped_w := 88.0 * _button_scale
+	var ped_h := 82.0 * _button_scale
 	var ped_x := vp.x - safe_r - ped_w
 	_btn_rev.position = Vector2(ped_x, vp.y - safe_b - ped_h)
 	_btn_rev.size = Vector2(ped_w, ped_h)
@@ -215,7 +221,7 @@ func _layout_controls() -> void:
 	_btn_gas.size = Vector2(ped_w, ped_h)
 
 	# Big RED round cannon fire button right beside the pedals
-	var fire_sz := 118.0
+	var fire_sz := 118.0 * _button_scale
 	_btn_fire.position = Vector2(ped_x - 16.0 - fire_sz, vp.y - safe_b - fire_sz - 12.0)
 	_btn_fire.size = Vector2(fire_sz, fire_sz)
 
@@ -223,7 +229,7 @@ func _layout_controls() -> void:
 	var aux_y := _btn_fire.position.y - 10.0 - 54.0
 	_btn_mg.position = Vector2(_btn_fire.position.x, aux_y)
 	_btn_mg.size = Vector2(74.0, 54.0)
-	var t_sz := 54.0
+	var t_sz := 54.0 * _button_scale
 	_btn_t_left.position = Vector2(_btn_fire.position.x - 12.0 - t_sz * 2.0 - 8.0, vp.y - safe_b - t_sz - 12.0)
 	_btn_t_left.size = Vector2(t_sz, t_sz)
 	_btn_t_right.position = Vector2(_btn_t_left.position.x + t_sz + 8.0, vp.y - safe_b - t_sz - 12.0)
@@ -234,8 +240,11 @@ func _layout_controls() -> void:
 		_btn_t_left.position = Vector2(safe_l, _aim_pad.position.y - 10.0 - t_sz)
 		_btn_t_right.position = Vector2(safe_l + t_sz + 8.0, _aim_pad.position.y - 10.0 - t_sz)
 
-	_joy_radius = 66.0 if vp.x < 1050.0 else 76.0
-	_joy_center = Vector2(safe_l + _joy_radius + 12.0, vp.y - safe_b - _joy_radius - 6.0)
+	if _button_mirror:
+		for b in [_btn_left, _btn_right, _btn_gas, _btn_rev, _btn_fire, _btn_mg, _btn_t_left, _btn_t_right, _aim_pad]:
+			b.position.x = vp.x - b.position.x - b.size.x
+	_joy_radius = (66.0 if vp.x < 1050.0 else 76.0) * _button_scale
+	_joy_center = Vector2((vp.x - safe_r - _joy_radius - 12.0) if _button_mirror else (safe_l + _joy_radius + 12.0), vp.y - safe_b - _joy_radius - 6.0)
 	_apply_scheme_visuals()
 
 func set_control_prefs(scheme: String, opacity: float, haptics: bool) -> void:
@@ -269,9 +278,13 @@ func _haptic_pulse(ms: int = 16) -> void:
 func _draw() -> void:
 	if not visible or _control_scheme != "joystick":
 		return
-	draw_circle(_joy_center, _joy_radius, Color(0.06, 0.09, 0.13, 0.56))
-	draw_arc(_joy_center, _joy_radius, 0.0, TAU, 36, Color(0.95, 0.72, 0.24, 0.85), 2.5)
-	draw_circle(_joy_center + _joy_knob_off, _joy_radius * 0.38, Color(0.95, 0.72, 0.24, 0.78))
+	var base_tex: Texture2D = load("res://textures/ui/joystick_base.png")
+	var knob_tex: Texture2D = load("res://textures/ui/joystick_knob.png")
+	if base_tex != null:
+		draw_texture_rect(base_tex, Rect2(_joy_center - Vector2(_joy_radius, _joy_radius), Vector2(_joy_radius, _joy_radius) * 2.0), false, Color(1, 1, 1, 0.92))
+	if knob_tex != null:
+		var kr := _joy_radius * 0.42
+		draw_texture_rect(knob_tex, Rect2(_joy_center + _joy_knob_off - Vector2(kr, kr), Vector2(kr, kr) * 2.0), false, Color(1, 1, 1, 0.96))
 
 func _sync_drive_axes() -> void:
 	drive_steer = (1.0 if _right_held else 0.0) - (1.0 if _left_held else 0.0)

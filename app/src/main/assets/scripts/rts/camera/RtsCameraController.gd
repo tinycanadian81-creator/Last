@@ -24,8 +24,8 @@ var bounds_max_x: float = Cfg.MAP_MAX_X
 var bounds_min_z: float = Cfg.MAP_MIN_Z
 var bounds_max_z: float = Cfg.MAP_MAX_Z
 
-var target_focus: Vector3 = Vector3(-502.0, 0.0, 2.0)
-var _cur_focus: Vector3 = Vector3(-502.0, 0.0, 2.0)
+var target_focus: Vector3 = Vector3(-1402.0, 0.0, 2.0)
+var _cur_focus: Vector3 = Vector3(-1402.0, 0.0, 2.0)
 var target_zoom: float = 42.0
 var _cur_zoom: float = 42.0
 var target_yaw: float = -0.46 # ~ -26 deg classic isometric diagonal

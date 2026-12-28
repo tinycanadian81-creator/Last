@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+      - "feat/**"
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -124,6 +126,13 @@ jobs:
           assert not missing, f"Dangling .import references in main project: {missing[:10]}"
           print(f"MAIN_GODOT_IMPORT_CHECK: PASS (imported_files={len(imported_files)}, import_manifests={len(imp_files)}, dangling=0)")
           PY
+
+      - name: Headless smoke tests main game (Godot 4.8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJ_DIR="${GITHUB_WORKSPACE}/app/src/main/assets"
+          "${GODOT_BIN}" --headless --path "${PROJ_DIR}" --script res://tests/RunSmokeTests.gd
 
       - name: Create temporary debug.keystore
         shell: bash

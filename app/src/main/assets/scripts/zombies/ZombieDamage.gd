@@ -80,7 +80,16 @@ func apply_damage(
 			boss_killed = true
 
 		if effects != null:
-			effects.spawn_blood(zpos)
+			var flat := Vector3(hit_dir.x, 0.0, hit_dir.z)
+			if flat.length_squared() < 0.001:
+				flat = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))
+			flat = flat.normalized()
+			var big := damage_kind in ["explosion", "shell_120mm", "ram", "exploder"]
+			effects.spawn_blood_burst(zpos, flat, big)
+			var launch := flat * (9.0 if damage_kind in ["explosion", "exploder"] else (7.0 if damage_kind == "ram" else (5.0 if damage_kind == "shell_120mm" else 2.2)))
+			launch.y = 4.6 if damage_kind in ["explosion", "exploder", "shell_120mm"] else 1.4
+			if kind != "boss":
+				effects.spawn_corpse(zpos, float(z["yaw"]), int(z.get("appearance", 0)), launch)
 			var debris_col := Color(0.95, 0.56, 0.16) if kind == "exploder" else Color(0.45, 0.08, 0.08)
 			effects.spawn_debris(zpos + Vector3(0.0, 0.85, 0.0), debris_col, 4 if damage_kind == "ram" else 3)
 		combat.try_play_hit_sfx(audio)

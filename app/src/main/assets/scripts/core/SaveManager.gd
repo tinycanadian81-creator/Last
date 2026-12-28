@@ -8,6 +8,14 @@ const SCHEMA_VERSION: int = 1
 
 var data: Dictionary = {}
 var loaded_ok: bool = false
+var save_write_count: int = 0
+
+# Settings changes (pinch-zoom, sliders) arrive in bursts; writing the whole
+# JSON file on every event stalls the frame. Writes are debounced and
+# flushed on pause/close and by ProgressionManager.flush_save().
+const SAVE_DEBOUNCE_SEC := 0.75
+var _pending_save: bool = false
+var _save_debounce_timer: float = 0.0
 
 func _ready() -> void:
 	load_data()
@@ -19,7 +27,6 @@ func _default_data() -> Dictionary:
 			"muted": false,
 			"aim_sens": 1.0,
 			"zoom_dist": 34.0,
-			"weather_mode": "clear",
 			"graphics_quality": "medium",
 			"control_scheme": "arrows",
 			"haptics": true,
@@ -92,7 +99,28 @@ func _merge_into_defaults(src: Dictionary) -> void:
 				dst_p[k] = src_p[k]
 	data["schema_version"] = SCHEMA_VERSION
 
+func _process(dt: float) -> void:
+	if _pending_save:
+		_save_debounce_timer += dt
+		if _save_debounce_timer >= SAVE_DEBOUNCE_SEC:
+			flush_pending_save()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		flush_pending_save()
+
+func schedule_save() -> void:
+	_pending_save = true
+	_save_debounce_timer = 0.0
+
+func flush_pending_save() -> void:
+	if _pending_save:
+		save_data()
+
 func save_data() -> bool:
+	_pending_save = false
+	_save_debounce_timer = 0.0
+	save_write_count += 1
 	data["schema_version"] = SCHEMA_VERSION
 	var txt := JSON.stringify(data, "\t")
 	var f := FileAccess.open(TMP_PATH, FileAccess.WRITE)
@@ -126,12 +154,13 @@ func get_setting(key: String, default_val: Variant = null) -> Variant:
 	var s: Dictionary = data.get("settings", {})
 	return s.get(key, default_val)
 
+# flush_now is kept for call-site compatibility; settings writes are always
+# debounced (see SAVE_DEBOUNCE_SEC) and flushed on pause/close/flush_save().
 func set_setting(key: String, val: Variant, flush_now: bool = true) -> void:
 	if not data.has("settings") or not (data["settings"] is Dictionary):
 		data["settings"] = {}
 	(data["settings"] as Dictionary)[key] = val
-	if flush_now:
-		save_data()
+	schedule_save()
 	var bus := get_node_or_null("/root/EventBus")
 	if bus != null:
 		bus.emit_signal("settings_changed", key, val)

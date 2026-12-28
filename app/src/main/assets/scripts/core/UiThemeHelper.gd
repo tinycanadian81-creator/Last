@@ -70,6 +70,8 @@ static func make_panel_style(bg: Color, border: Color, radius: int = 8, border_w
 	sb.border_color = border
 	sb.set_border_width_all(border_w)
 	sb.set_corner_radius_all(radius)
+	sb.corner_detail = 1
+	sb.anti_aliasing = true
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
 	sb.content_margin_top = 10

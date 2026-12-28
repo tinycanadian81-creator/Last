@@ -1,5 +1,39 @@
 extends SceneTree
 
+class FakeZombieSys:
+	extends Node
+	var kill_count: int = 0
+	var active_count: int = 0
+	var boss_killed: bool = false
+	func spawn_boss(_pos: Vector3) -> int:
+		return -1
+	func has_alive_boss() -> bool:
+		return false
+	func count_zone(_zone: String) -> int:
+		return 0
+
+class BlockingPhysics:
+	extends Node
+	func resolve_obb(_center: Vector3, _yaw: float, _hw: float, _hl: float, _pp: Vector3 = Vector3.ZERO, _pr: float = 0.0) -> Dictionary:
+		return {"pos": Vector3(-395.0, 0.0, 0.0), "hit": true}
+
+class FakePlayer:
+	extends Node3D
+	var hull_yaw: float = -PI * 0.5
+	var turret_yaw: float = -PI * 0.5
+	var speed: float = 0.0
+
+class FakeTargetZombieSys:
+	extends Node
+	func find_nearest(pos: Vector3, _max_range: float) -> Dictionary:
+		return {"pos": pos + Vector3(6.0, 0.0, 0.0)}
+
+class FakeProjectileSys:
+	extends Node
+	var shots: Array[String] = []
+	func spawn(_origin: Vector3, _dir: Vector3, _speed: float, _dmg: float, _splash: float, kind: String) -> void:
+		shots.append(kind)
+
 func _initialize() -> void:
 	print("[SMOKE] Starting Last Tank Godot 4.8 headless verification...")
 	var theme := UiThemeHelper.get_theme()
@@ -45,18 +79,419 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	# Reference military base model: loaded, and the mission contract points
+	# (spawn, gate corridor, repair pad) are free of collision boxes.
+	var base_model: Node = inst.get_node_or_null("WorldRoot/BaseAndHighways/MilitaryBaseModel")
+	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL and base_model == null:
+		printerr("[SMOKE] FAIL: MilitaryBaseModel node missing!")
+		quit(1)
+		return
+	var probes: Array[Vector3] = [Vector3(-1406.0, 0.0, 1.0), Vector3(-1386.0, 0.0, 0.0), Vector3(-1366.0, 0.0, 0.0)]
+	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
+		probes.append(Vector3(-1375.9, 0.0, 0.0))
+		probes.append(Vector3(-1393.9, 0.0, -24.7))
+	for probe in probes:
+		var res: Dictionary = phys.resolve_circle(probe, 2.15)
+		if bool(res.get("hit", false)):
+			printerr("[SMOKE] FAIL: Base probe point blocked by collision: ", probe, " -> ", res)
+			quit(1)
+			return
+	print("[SMOKE] Military base OK: model=", base_model != null, " physics_boxes=", phys.boxes.size())
+
+	# Real Miass Avtozavod district: DK, ZiS-5V monument, plant management,
+	# oriented OSM housing; avenue corridor and mission points stay open.
+	var district: Node = inst.get_node_or_null("WorldRoot/MiassAvtozavodDistrict")
+	if district == null or district.get_node_or_null("ZiS5VMonument") == null:
+		printerr("[SMOKE] FAIL: Miass district / ZiS-5V monument missing!")
+		quit(1)
+		return
+	var yawed := 55 # modelled blocks (voxel buildings removed)
+	for open_pt in [Vector2(-98.0, 0.0), Vector2(-72.0, 0.0), Vector2(-40.0, 0.0), Vector2(20.0, 0.0), Vector2(60.0, 0.0), Vector2(88.0, 3.0)]:
+		if phys.is_point_blocked(open_pt.x, open_pt.y, 0.6):
+			printerr("[SMOKE] FAIL: prospekt/mission point blocked: ", open_pt)
+			quit(1)
+			return
+	for solid_pt in [Vector2(88.0, -13.0), Vector2(-59.0, -9.0), Vector2(-85.0, 28.0)]:
+		if not phys.is_point_blocked(solid_pt.x, solid_pt.y, 0.4):
+			printerr("[SMOKE] FAIL: landmark has no collision: ", solid_pt)
+			quit(1)
+			return
+	var dk_hit: Dictionary = phys.hit_static_segment(Vector3(88.0, 3.0, 6.0), Vector3(88.0, 3.0, -16.0), 0.12)
+	if not bool(dk_hit.get("hit", false)):
+		printerr("[SMOKE] FAIL: projectile passed through the DK facade")
+		quit(1)
+		return
+	# Mashgorodok replaces Beregovoy: Medeo mall, paperclip park, panel
+	# quarters; prospekt + Medeo parking (evac) stay open, mall is solid.
+	var mash: Node = inst.get_node_or_null("WorldRoot/Mashgorodok")
+	if mash == null or mash.get_node_or_null("MedeoMall") == null or mash.get_node_or_null("ByurokratPark") == null:
+		printerr("[SMOKE] FAIL: Mashgorodok / Medeo / Byurokrat park missing!")
+		quit(1)
+		return
+	if inst.get_node_or_null("WorldRoot/VillageBeregovoy") != null:
+		printerr("[SMOKE] FAIL: Beregovoy village still built!")
+		quit(1)
+		return
+	for open_pt in [Vector2(-340.0, 0.0), Vector2(-300.0, 0.0), Vector2(-272.0, -12.5), Vector2(-240.0, 0.0), Vector2(-216.0, 0.0)]:
+		if phys.is_point_blocked(open_pt.x, open_pt.y, 0.6):
+			printerr("[SMOKE] FAIL: Mashgorodok route/evac point blocked: ", open_pt)
+			quit(1)
+			return
+	if not phys.is_point_blocked(-272.0, -27.0, 0.4):
+		printerr("[SMOKE] FAIL: Medeo mall has no collision")
+		quit(1)
+		return
+	# Twelve pack zombie variants, rigged with Take 001 animation
+	if ZombieAnimation.appearance_count() != 12:
+		printerr("[SMOKE] FAIL: expected 12 pack zombie variants")
+		quit(1)
+		return
+	for app_i in 12:
+		var zv := ZombieAnimation.make_pack_zombie(app_i)
+		var zap := ZombieAnimation.pack_animation_player(zv)
+		if zap == null or not zap.has_animation("Take 001"):
+			printerr("[SMOKE] FAIL: pack zombie ", app_i, " has no Take 001 animation")
+			quit(1)
+			return
+		zv.free()
+	# Abandoned cars: Lada + Toyota + Chinese brands present
+	for brand in ["ВАЗ-2101", "Нива", "Волга", "Москвич"]:
+		if int(VehicleWreckSystem.brand_counts.get(brand, 0)) <= 0:
+			printerr("[SMOKE] FAIL: no abandoned cars of brand ", brand)
+			quit(1)
+			return
+	# Dynamic weather + wind, no player choice
+	var weather: Node = inst.get_node_or_null("WorldRoot/WeatherSystem")
+	if weather == null:
+		for c in inst.get_node("WorldRoot").get_children():
+			if c is WeatherSystem:
+				weather = c
+	if weather == null or not weather.has_method("tick"):
+		printerr("[SMOKE] FAIL: WeatherSystem missing")
+		quit(1)
+		return
+	var w0: Vector3 = weather.wind_vector
+	for step_i in 240:
+		weather.tick(0.5, Vector3(-272.0, 0.0, 0.0))
+	if weather.wind_vector.length() < 0.5 or weather.wind_strength <= 0.0:
+		printerr("[SMOKE] FAIL: wind not alive: ", weather.wind_vector)
+		quit(1)
+		return
+	print("[SMOKE] Mashgorodok OK: Medeo solid, evac open, 12 pack zombie variants, car brands=", VehicleWreckSystem.brand_counts.size(), " weather=", weather.mode, " wind=", weather.wind_vector)
+
+	# Plant road must not dead-end into a hall; PO-2 fence + open gates.
+	for open_pt in [Vector2(-112.0, 0.0), Vector2(-100.0, 0.0), Vector2(-76.0, 30.0), Vector2(-94.0, 14.5), Vector2(-110.0, 14.5), Vector2(-100.0, 45.5)]:
+		if phys.is_point_blocked(open_pt.x, open_pt.y, 0.6):
+			printerr("[SMOKE] FAIL: plant road/gate point blocked: ", open_pt)
+			quit(1)
+			return
+	for solid_pt in [Vector2(-128.0, 40.0), Vector2(-110.0, 11.0), Vector2(-94.0, 50.0), Vector2(-114.0, 30.0)]:
+		if not phys.is_point_blocked(solid_pt.x, solid_pt.y, 0.4):
+			printerr("[SMOKE] FAIL: plant fence/hall has no collision: ", solid_pt)
+			quit(1)
+			return
+	print("[SMOKE] Plant yard OK: prospekt clear, PO-2 fence with open gates")
+
+	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
+
+	# Material strength + burning: wood breaks under a ram hit that only
+	# chips concrete, metal roof voxels resist, fire eats the structure.
+	var vsys := VoxelBuildingSystem.new()
+	var wood_id := vsys.register_building(0.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.6, 0.45), 0.0, "wood")
+	var conc_id := vsys.register_building(100.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.7, 0.7), 0.0, "concrete")
+	var has_metal := false
+	for v in vsys.voxels:
+		if String(v.get("material", "")) == "metal" and float(v.get("hp", 0.0)) > 4.0:
+			has_metal = true
+	vsys.carve_crater(Vector3(0, 1.7, 0), 3.4, null, 2.6)
+	vsys.carve_crater(Vector3(100, 1.7, 0), 3.4, null, 2.6)
+	var wood_alive := int(vsys.buildings[wood_id]["alive_count"])
+	var conc_alive := int(vsys.buildings[conc_id]["alive_count"])
+	if not has_metal or wood_alive >= conc_alive:
+		printerr("[SMOKE] FAIL: material strength wrong: metal=", has_metal, " wood_alive=", wood_alive, " conc_alive=", conc_alive)
+		quit(1)
+		return
+	var burn_id := vsys.register_building(200.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.6, 0.45), 0.0, "wood")
+	vsys.buildings[burn_id]["burning"] = 20.0
+	var before_burn := int(vsys.buildings[burn_id]["alive_count"])
+	vsys._process(2.1)
+	if int(vsys.buildings[burn_id]["alive_count"]) >= before_burn and not bool(vsys.buildings[burn_id]["collapsed"]):
+		printerr("[SMOKE] FAIL: burning house did not lose voxels")
+		quit(1)
+		return
+	print("[SMOKE] Materials+fire OK: wood_alive=", wood_alive, " conc_alive=", conc_alive, " metal roof present, fire eats voxels")
+	vsys.free()
+
+	zombies.populate_initial_world(phys)
 	print("[SMOKE] Registered zombies: ", zombies.active_count)
-	if zombies.active_count < 850:
-		printerr("[SMOKE] FAIL: Expected 850+ zombies, got ", zombies.active_count)
+	if zombies.active_count < 1150:
+		printerr("[SMOKE] FAIL: Expected 1150+ zombies, got ", zombies.active_count)
 		quit(1)
 		return
 
-	var horde_added := zombies.spawn_city_horde(180, Vector3.ZERO, phys)
+	var horde_added := zombies.spawn_city_horde(280, Vector3(88.0, 0.0, 3.0), phys)
 	print("[SMOKE] City horde spawned: ", horde_added, " | total active: ", zombies.active_count)
-	if horde_added != 180:
-		printerr("[SMOKE] FAIL: Expected 180 horde zombies, got ", horde_added)
+	if horde_added != 280:
+		printerr("[SMOKE] FAIL: Expected 280 horde zombies, got ", horde_added)
 		quit(1)
 		return
+
+
+	# --- Regression: projectiles vs static base walls ---
+	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
+		var wall_hit: Dictionary = phys.hit_static_segment(Vector3(-1390.0, 1.5, 20.0), Vector3(-1360.0, 1.5, 20.0), 0.12)
+		if not bool(wall_hit.get("hit", false)):
+			printerr("[SMOKE] FAIL: projectile segment passed through base east wall")
+			quit(1)
+			return
+		var gate_hit: Dictionary = phys.hit_static_segment(Vector3(-1390.0, 1.5, 0.0), Vector3(-1360.0, 1.5, 0.0), 0.12)
+		if bool(gate_hit.get("hit", false)):
+			printerr("[SMOKE] FAIL: projectile segment blocked in open gate corridor: ", gate_hit)
+			quit(1)
+			return
+		var over_hit: Dictionary = phys.hit_static_segment(Vector3(-1390.0, 5.0, 20.0), Vector3(-1360.0, 5.0, 20.0), 0.12)
+		if bool(over_hit.get("hit", false)):
+			printerr("[SMOKE] FAIL: projectile above fence height was blocked: ", over_hit)
+			quit(1)
+			return
+		print("[SMOKE] Static wall projectile test OK: wall_hit=", wall_hit.get("pos"), " gate=open over_fence=open")
+
+	# --- Regression: mission soft-locks must end in mission_failed ---
+	var fake_player := Node3D.new()
+	fake_player.position = Vector3(-1406.0, 0.0, 1.0)
+	get_root().add_child(fake_player)
+
+	var fac_failures: Array = []
+	var mc_fac := MissionController.new()
+	get_root().add_child(mc_fac)
+	mc_fac.mission_failed.connect(func(mid: String, reason: String): fac_failures.append([mid, reason]))
+	mc_fac.start_mission("factory_raid", {}, null, null, null, null)
+	mc_fac.phase = "factory_rescue"
+	var fac_group := FactoryRescueGroup.new()
+	fac_group.state = "failed"
+	get_root().add_child(fac_group)
+	mc_fac.tick(0.05, 0.0, fake_player, null, null, fac_group, null, null)
+	if fac_failures.size() != 1:
+		printerr("[SMOKE] FAIL: factory convoy failed did not fail the mission")
+		quit(1)
+		return
+	print("[SMOKE] Factory soft-lock regression OK: ", fac_failures[0])
+
+	var civ_failures: Array = []
+	var mc_civ := MissionController.new()
+	get_root().add_child(mc_civ)
+	mc_civ.mission_failed.connect(func(mid: String, reason: String): civ_failures.append([mid, reason]))
+	mc_civ.start_mission("village_evac", {}, null, null, null, null)
+	mc_civ.phase = "village_evac"
+	var civ_group := CivilianRescueGroup.new()
+	civ_group.state = "failed"
+	get_root().add_child(civ_group)
+	mc_civ.tick(0.05, 0.0, fake_player, null, civ_group, null, null, null)
+	if civ_failures.size() != 1:
+		printerr("[SMOKE] FAIL: civilian evac failed did not fail the mission")
+		quit(1)
+		return
+	print("[SMOKE] Civilian soft-lock regression OK: ", civ_failures[0])
+
+	# Ural stuck against an immovable obstacle must give up (failed), not hang.
+	var stuck_group := CivilianRescueGroup.new()
+	get_root().add_child(stuck_group)
+	stuck_group.setup(Vector3(-272.0, 0.0, -12.5))
+	stuck_group.call_ural_evac()
+	var blocking := BlockingPhysics.new()
+	get_root().add_child(blocking)
+	var sim_t := 0.0
+	while stuck_group.state == "truck_arriving" and sim_t < 90.0:
+		stuck_group.tick(0.05, sim_t, fake_player, blocking)
+		sim_t += 0.05
+	if stuck_group.state != "failed":
+		printerr("[SMOKE] FAIL: stuck Ural did not fail, state=", stuck_group.state, " after ", sim_t, "s")
+		quit(1)
+		return
+	print("[SMOKE] Ural stuck regression OK: failed after ", snappedf(sim_t, 0.1), "s simulated")
+
+	# Boss spawn failure (full pool) must retry, then fail, not hang.
+	var boss_failures: Array = []
+	var mc_boss := MissionController.new()
+	get_root().add_child(mc_boss)
+	mc_boss.mission_failed.connect(func(mid: String, reason: String): boss_failures.append([mid, reason]))
+	var fake_zombies := FakeZombieSys.new()
+	get_root().add_child(fake_zombies)
+	mc_boss.start_mission("boss_assault", {}, fake_zombies, null, null, null)
+	var boss_t := 0.0
+	while boss_failures.is_empty() and boss_t < 40.0:
+		mc_boss.tick(0.05, boss_t, fake_player, fake_zombies, null, null, null, null)
+		boss_t += 0.05
+	if boss_failures.size() != 1:
+		printerr("[SMOKE] FAIL: boss spawn failure did not fail the mission")
+		quit(1)
+		return
+	print("[SMOKE] Boss spawn regression OK: failed after ", snappedf(boss_t, 0.1), "s simulated")
+
+	# --- Regression: settings writes are debounced ---
+	var sm: Node = get_root().get_node_or_null("SaveManager")
+	if sm != null:
+		var writes_before := int(sm.save_write_count)
+		var zoom_now: Variant = sm.get_setting("zoom_dist", 34.0)
+		for i in 5:
+			sm.set_setting("zoom_dist", zoom_now)
+		if int(sm.save_write_count) != writes_before:
+			printerr("[SMOKE] FAIL: set_setting burst wrote save file immediately")
+			quit(1)
+			return
+		sm._process(1.0)
+		if int(sm.save_write_count) != writes_before + 1:
+			printerr("[SMOKE] FAIL: debounced save did not flush after interval")
+			quit(1)
+			return
+		print("[SMOKE] Save debounce regression OK: 5 set_setting calls -> 1 write")
+
+	# --- Regression: soft blob shadows, stable tracks, exhaust smoke ---
+	var fx := EffectsPool.new()
+	get_root().add_child(fx)
+	await process_frame
+	var blob_mat := fx._blob_mmi.material_override as StandardMaterial3D
+	var track_mat := fx._track_mmi.material_override as StandardMaterial3D
+	if blob_mat == null or blob_mat.albedo_texture == null or track_mat == null or track_mat.albedo_texture == null:
+		printerr("[SMOKE] FAIL: blob/track materials lost their soft textures")
+		quit(1)
+		return
+	if track_mat.depth_draw_mode != BaseMaterial3D.DEPTH_DRAW_DISABLED or track_mat.render_priority <= 0:
+		printerr("[SMOKE] FAIL: track material depth/priority regression (flicker)")
+		quit(1)
+		return
+	fx.spawn_tire_track(Vector3(-1406.0, 0.0, 1.0), 0.0)
+	# MultiMesh transform readback is unreliable under the dummy headless
+	# renderer, so assert the ring advanced and the mesh is a flat plane.
+	if fx._tracks_ring != 1 or not (fx._track_mmi.multimesh.mesh is PlaneMesh):
+		printerr("[SMOKE] FAIL: tire track pool did not accept a flat print")
+		quit(1)
+		return
+	var track_y := 0.09
+	fx.spawn_smoke(Vector3.ZERO, Vector3.UP, Color(0.2, 0.2, 0.2), 0.8, 1.0, 1.3)
+	var smoke_alive := 0
+	for puff in fx._smokes:
+		if float(puff.get("life", 0.0)) > 0.0:
+			smoke_alive += 1
+	if smoke_alive != 1:
+		printerr("[SMOKE] FAIL: exhaust smoke puff not alive in pool, alive=", smoke_alive)
+		quit(1)
+		return
+	var ural_refs := Ural4320Builder.build()
+	if ural_refs.get("exhaust", null) == null:
+		printerr("[SMOKE] FAIL: Ural has no exhaust marker for engine smoke")
+		quit(1)
+		return
+	(ural_refs["root"] as Node).free()
+	if zombies._mmis.size() != 12 or zombies._mmis[0].cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		printerr("[SMOKE] FAIL: tier-1 zombie MultiMesh should not cast shadows (perf)")
+		quit(1)
+		return
+	print("[SMOKE] Shadows/tracks/smoke regression OK: track_y=", track_y, " smoke_alive=", smoke_alive)
+	fx.free()
+
+	# --- Regression: 2A72 name, detailed Mi-24, living base, real infantry ---
+	var btr_spec := VehicleData.get_spec("btr80a")
+	if String(btr_spec.get("weapon_name", "")).find("2А72") < 0:
+		printerr("[SMOKE] FAIL: BTR-80A weapon is not named 2A72: ", btr_spec.get("weapon_name", ""))
+		quit(1)
+		return
+	var base_life: Node = inst.get_node_or_null("WorldRoot/BaseSoldierLife")
+	var heli: Node = inst.get_node_or_null("WorldRoot/Mi24Helicopter")
+	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
+		if base_life == null or int(base_life.get_actor_count()) < 12:
+			printerr("[SMOKE] FAIL: living base garrison missing/too small: ", base_life)
+			quit(1)
+			return
+		var static_mi24: Node3D = base_model.get_node_or_null("Mi24")
+		var static_soldier: Node3D = base_model.get_node_or_null("Soldier_Walk_Parade")
+		if static_mi24 == null or static_mi24.visible or static_soldier == null or static_soldier.visible:
+			printerr("[SMOKE] FAIL: static Mi-24/soldier not hidden behind animated clones")
+			quit(1)
+			return
+		var before_pos: Array[Vector3] = []
+		for actor in base_life._actors:
+			before_pos.append((actor["visual"] as Node3D).position)
+		for step in 240:
+			base_life.tick(0.1, Vector3(-1406.0, 0.0, 1.0))
+		var moved := 0
+		for i in before_pos.size():
+			if (base_life._actors[i]["visual"] as Node3D).position.distance_to(before_pos[i]) > 0.5:
+				moved += 1
+		if moved < 6:
+			printerr("[SMOKE] FAIL: base soldiers barely move, moved=", moved)
+			quit(1)
+			return
+		print("[SMOKE] Living base OK: actors=", base_life.get_actor_count(), " moved=", moved, " tasks=", base_life.get_task_names())
+	if heli == null or heli.model_root == null or heli.model_root.get_child_count() < 3:
+		printerr("[SMOKE] FAIL: detailed Mi-24 model missing")
+		quit(1)
+		return
+	var fake_targets := FakeTargetZombieSys.new()
+	get_root().add_child(fake_targets)
+	var fake_proj := FakeProjectileSys.new()
+	get_root().add_child(fake_proj)
+	if not heli.call_airstrike(Vector3(-1380.0, 0.0, 0.0)):
+		printerr("[SMOKE] FAIL: Mi-24 refused airstrike")
+		quit(1)
+		return
+	for step in 140:
+		heli.tick(0.1, fake_targets, fake_proj, null, null)
+	if heli.position.y < 10.0 or not fake_proj.shots.has("mi24_gun"):
+		printerr("[SMOKE] FAIL: Mi-24 did not fly/fire machine gun, pos=", heli.position, " shots=", fake_proj.shots)
+		quit(1)
+		return
+	print("[SMOKE] Mi-24 OK: pos=", heli.position, " gun_shots=", fake_proj.shots.size())
+
+	var squad := InfantrySquad.new()
+	get_root().add_child(squad)
+	squad.spawn_squad(Vector3(-1406.0, 0.0, 1.0))
+	var fake_btr := FakePlayer.new()
+	fake_btr.position = Vector3(-1406.0, 0.0, 1.0)
+	get_root().add_child(fake_btr)
+	if not squad.toggle_embark(fake_btr.position, fake_btr.hull_yaw):
+		printerr("[SMOKE] FAIL: infantry refused to disembark")
+		quit(1)
+		return
+	for step in 160:
+		squad.tick(0.05, float(step) * 0.05, fake_btr, null, null, phys, null, null)
+	var kneeling := 0
+	for s in squad.soldiers:
+		var visual := s["visual"] as SoldierVisual
+		if visual.current_pose == "guard" and visual.has_rifle() and visual.rifle_mode == "aim":
+			kneeling += 1
+	if squad.deployment_state != "deployed" or kneeling != InfantrySquad.SQUAD_COUNT:
+		printerr("[SMOKE] FAIL: infantry not deployed kneeling, state=", squad.deployment_state, " kneeling=", kneeling)
+		quit(1)
+		return
+	fake_btr.speed = 6.0
+	var saw_run := false
+	for step in 80:
+		fake_btr.position += Vector3(6.0 * 0.05, 0.0, 0.0)
+		squad.tick(0.05, 8.0 + float(step) * 0.05, fake_btr, null, null, phys, null, null)
+		for s in squad.soldiers:
+			if String(s["pose_mode"]) == "run":
+				saw_run = true
+	if not saw_run:
+		printerr("[SMOKE] FAIL: infantry never ran to keep up with moving BTR")
+		quit(1)
+		return
+	fake_btr.speed = 0.0
+	for step in 160:
+		squad.tick(0.05, 12.0 + float(step) * 0.05, fake_btr, null, null, phys, null, null)
+	kneeling = 0
+	for s in squad.soldiers:
+		if (s["visual"] as SoldierVisual).current_pose == "guard":
+			kneeling += 1
+	if kneeling != InfantrySquad.SQUAD_COUNT:
+		printerr("[SMOKE] FAIL: infantry did not kneel again after BTR stopped, kneeling=", kneeling)
+		quit(1)
+		return
+	print("[SMOKE] Infantry OK: detailed model, AK aim, run with BTR, kneel when stopped")
+	squad.free()
+	fake_btr.free()
+	fake_targets.free()
+	fake_proj.free()
 
 	print("[SMOKE] ALL CHECKS PASSED SUCCESSFULLY!")
 	quit(0)

@@ -26,6 +26,9 @@ var _sfx_cursor: int = 0
 var _ui_player: AudioStreamPlayer
 var _engine_player: AudioStreamPlayer
 var _ambient_player: AudioStreamPlayer
+var _zombie_players: Array[AudioStreamPlayer] = []
+var _zombie_cursor: int = 0
+const ZOMBIE_MAX_VOICES := 3 # groans never stack into mush
 
 var _streams: Dictionary = {}
 var _ambient_streams: Dictionary = {}
@@ -79,6 +82,11 @@ func _setup_players() -> void:
 	_ambient_player.bus = amb_bus
 	_ambient_player.volume_db = -14.0
 	add_child(_ambient_player)
+	for i in ZOMBIE_MAX_VOICES:
+		var zp := AudioStreamPlayer.new()
+		zp.bus = sfx_bus
+		add_child(zp)
+		_zombie_players.append(zp)
 
 func _safe_bus(bus_name: String) -> String:
 	var idx := AudioServer.get_bus_index(bus_name)
@@ -96,9 +104,9 @@ func _try_load_external(key: String) -> AudioStream:
 func _load_or_synthesize_streams() -> void:
 	# Primary SFX (drop-in res://audio/<key>.ogg overrides procedural fallback)
 	_streams["cannon_30"] = _or_gen("cannon_30", func(): return _gen_cannon(0.24, 138.0, 44.0, 0.80, 0.56))
-	_streams["cannon_120"] = _or_gen("cannon_120", func(): return _gen_cannon(0.42, 96.0, 28.0, 0.94, 0.68))
+	_streams["cannon_120"] = _or_gen("cannon_125", func(): return _gen_cannon(0.42, 96.0, 28.0, 0.94, 0.68))
 	_streams["mg"] = _or_gen("mg", func(): return _gen_shot(0.068, 290.0, 96.0, 0.36, 0.64))
-	_streams["ak"] = _or_gen("ak", func(): return _gen_shot(0.060, 340.0, 125.0, 0.28, 0.58))
+	_streams["ak"] = _or_gen("ak", func(): return _gen_shot(0.085, 220.0, 85.0, 0.42, 0.72))
 	_streams["explosion"] = _or_gen("explosion", func(): return _gen_explosion(0.56, 0.86))
 	_streams["reload"] = _or_gen("reload", func(): return _gen_chime(0.16, 420.0, 680.0, 0.28))
 	_streams["hit"] = _or_gen("hit", func(): return _gen_shot(0.055, 165.0, 72.0, 0.24, 0.52))
@@ -108,7 +116,21 @@ func _load_or_synthesize_streams() -> void:
 	_streams["ui_err"] = _or_gen("ui_err", func(): return _gen_chime(0.14, 240.0, 150.0, 0.24))
 
 	# Engine loop
+	for i in 7:
+		var g := _try_load_external("zombie_groan%d" % (i + 1))
+		if g != null:
+			_streams["zombie_groan%d" % (i + 1)] = g
+	for zk in ["zombie_scream", "zombie_screech"]:
+		var zs := _try_load_external(zk)
+		if zs != null:
+			_streams[zk] = zs
 	var eng_stream := _try_load_external("engine_loop")
+	_engine_t72 = _try_load_external("engine_t72")
+	if _engine_t72 is AudioStreamOggVorbis:
+		(_engine_t72 as AudioStreamOggVorbis).loop = true
+	_engine_btr = eng_stream
+	if eng_stream is AudioStreamOggVorbis:
+		(eng_stream as AudioStreamOggVorbis).loop = true
 	if eng_stream == null:
 		eng_stream = _gen_engine_loop(0.40)
 	_engine_player.stream = eng_stream
@@ -117,6 +139,9 @@ func _load_or_synthesize_streams() -> void:
 	_ambient_streams["clear"] = _or_gen("amb_clear", func(): return _gen_ambient_loop(1.6, 0.14, 0.03, 0.06))
 	_ambient_streams["rain"] = _or_gen("amb_rain", func(): return _gen_ambient_loop(1.6, 0.34, 0.24, 0.10))
 	_ambient_streams["ash_storm"] = _or_gen("amb_storm", func(): return _gen_ambient_loop(1.6, 0.42, 0.16, 0.22))
+	for ak in _ambient_streams.keys():
+		if _ambient_streams[ak] is AudioStreamOggVorbis:
+			(_ambient_streams[ak] as AudioStreamOggVorbis).loop = true
 
 func _or_gen(key: String, gen: Callable) -> AudioStream:
 	var ext := _try_load_external(key)
@@ -174,7 +199,15 @@ func set_weather_ambient(mode: String) -> void:
 func _on_weather_changed(mode: String) -> void:
 	set_weather_ambient(mode)
 
+var _engine_t72: AudioStream = null
+var _engine_btr: AudioStream = null
+
 func update_engine(speed_ratio: float, throttle: float, is_heavy: bool, active: bool) -> void:
+	var want: AudioStream = _engine_t72 if (is_heavy and _engine_t72 != null) else _engine_btr
+	if want != null and _engine_player.stream != want:
+		_engine_player.stream = want
+		if active and not muted:
+			_engine_player.play()
 	if _engine_player == null or _engine_player.stream == null:
 		return
 	if muted or not active:
@@ -221,6 +254,38 @@ func play_sfx_at(key: String, world_pos: Vector3, vol_db: float = 0.0, pitch: fl
 		return
 	var atten_db := -24.0 * clampf(dist / max_dist, 0.0, 1.0)
 	play_sfx(key, vol_db + atten_db, pitch, cooldown_key, cooldown_sec)
+
+func play_zombie_at(kind: String, world_pos: Vector3) -> void:
+	# kind: groan | scream | screech. Hard cap of 3 voices, global pacing,
+	# distance attenuation — a horde sounds like a horde, not clipping noise.
+	if muted or _zombie_players.is_empty():
+		return
+	if _cooldowns.has("zombie_voice"):
+		return
+	var dist := Vector2(world_pos.x - _listener_pos.x, world_pos.z - _listener_pos.z).length()
+	if dist > 70.0:
+		return
+	var key := kind
+	if kind == "groan":
+		key = "zombie_groan%d" % randi_range(1, 7)
+	elif kind == "scream":
+		key = "zombie_scream"
+	else:
+		key = "zombie_screech"
+	if not _streams.has(key):
+		return
+	for i in _zombie_players.size():
+		var idx := (_zombie_cursor + i) % _zombie_players.size()
+		var zp := _zombie_players[idx]
+		if not zp.playing:
+			zp.stream = _streams[key]
+			zp.volume_db = -7.0 - 18.0 * clampf(dist / 70.0, 0.0, 1.0)
+			zp.pitch_scale = randf_range(0.82, 1.12)
+			zp.play()
+			_zombie_cursor = (idx + 1) % _zombie_players.size()
+			_cooldowns["zombie_voice"] = 0.45 if kind == "groan" else 1.6
+			return
+	# all voices busy: drop the sound instead of stacking
 
 func play_ui(key: String, vol_db: float = -4.0, pitch: float = 1.0) -> void:
 	if muted or _ui_player == null or not _streams.has(key):

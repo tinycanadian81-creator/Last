@@ -5,6 +5,16 @@ signal evacuated()
 
 const Cfg := preload("res://scripts/core/GameConfig.gd")
 
+const CIV_MODEL_PATHS := [
+	"res://models/civilians/man_casual.gltf",
+	"res://models/civilians/woman_casual.gltf",
+	"res://models/civilians/man_hoodie.gltf",
+	"res://models/civilians/woman_worker.gltf",
+]
+const UAL_PATH := "res://models/animations/ual1_standard.glb"
+const CIV_IDLE_CLIPS := ["Idle", "Wave", "idle"]
+const CIV_WALK_CLIPS := ["Jog_Fwd", "Walk", "Run", "Jog", "walk", "run"]
+
 const SPAWN_POS := Vector3(-395.0, 0.0, 0.0)
 const STANDBY_POS := Vector3(-435.0, 0.0, 0.0)
 const EXIT_POS := Vector3(-435.0, 0.0, 0.0)
@@ -57,7 +67,11 @@ const CIV_BOARD_DIST := 0.65
 const CIV_BOARD_MAX_ABS_X := 1.15
 const CIV_STUCK_SEC := 1.40
 
-var state: String = "waiting" # waiting | truck_arriving | boarding | departing | done
+static var _civ_scenes: Dictionary = {}
+static var _ual_libs: Dictionary = {}
+static var _ual_loaded: bool = false
+
+var state: String = "waiting" # waiting | truck_arriving | boarding | departing | done | failed
 var truck_refs: Dictionary = {}
 var truck_node: Node3D = null
 var truck_yaw: float = 0.0
@@ -90,6 +104,7 @@ func setup(p_evac_point: Vector3) -> void:
 	clear_group()
 	evac_point = p_evac_point
 	_primary_stop_pos = Vector3(evac_point.x, 0.0, ARRIVE_STOP_Z)
+	_ensure_ual_libs()
 	var coats := [
 		Color(0.22, 0.36, 0.56), Color(0.62, 0.24, 0.22), Color(0.28, 0.42, 0.28),
 		Color(0.45, 0.36, 0.24), Color(0.32, 0.32, 0.38), Color(0.55, 0.44, 0.20),
@@ -103,19 +118,11 @@ func setup(p_evac_point: Vector3) -> void:
 		var off := Vector3(-4.0 + float(i % 3) * 2.4, 0.0, -1.5 + row * 2.2)
 		n.position = evac_point + off
 		add_child(n)
-		var mc := StandardMaterial3D.new(); mc.albedo_color = coats[i % coats.size()]
-		for lx in [-0.10, 0.10]:
-			var leg := _box(Vector3(0.13, 0.68, 0.14), m_pants)
-			leg.position = Vector3(lx, 0.34, 0.0)
-			n.add_child(leg)
-		var torso := _box(Vector3(0.40, 0.56, 0.24), mc)
-		torso.position = Vector3(0.0, 0.96, 0.0)
-		n.add_child(torso)
-		var head := _box(Vector3(0.21, 0.22, 0.21), m_skin)
-		head.position = Vector3(0.0, 1.36, 0.0)
-		n.add_child(head)
+		var vis := _attach_civilian_visual(n, i, coats, m_skin, m_pants)
 		civilians.append({
 			"node": n,
+			"ap": vis["ap"],
+			"is_3d": bool(vis["is_3d"]),
 			"boarded": false,
 			"invalid": false,
 			"phase": float(i) * 0.9,
@@ -141,6 +148,70 @@ func setup(p_evac_point: Vector3) -> void:
 	add_child(truck_node)
 	_set_tailgate_open(false)
 	state = "waiting"
+
+static func _ensure_ual_libs() -> void:
+	if _ual_loaded:
+		return
+	_ual_loaded = true
+	if not ResourceLoader.exists(UAL_PATH):
+		return
+	var lib_scene: PackedScene = load(UAL_PATH)
+	if lib_scene == null:
+		return
+	var lib_inst := lib_scene.instantiate()
+	if lib_inst == null:
+		return
+	var lib_ap := lib_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if lib_ap != null:
+		for lib_name in lib_ap.get_animation_library_list():
+			var lib := lib_ap.get_animation_library(lib_name)
+			if lib != null:
+				_ual_libs[lib_name] = lib
+	lib_inst.free()
+
+func _attach_civilian_visual(parent: Node3D, idx: int, coats: Array, m_skin: Material, m_pants: Material) -> Dictionary:
+	var path: String = CIV_MODEL_PATHS[idx % CIV_MODEL_PATHS.size()]
+	if not _civ_scenes.has(path):
+		_civ_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+	var scene: PackedScene = _civ_scenes[path]
+	if scene != null:
+		var inst := scene.instantiate() as Node3D
+		if inst != null:
+			parent.add_child(inst)
+			var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if ap == null:
+				ap = AnimationPlayer.new()
+				inst.add_child(ap)
+			for lib_name in _ual_libs.keys():
+				if not ap.has_animation_library(lib_name):
+					ap.add_animation_library(lib_name, _ual_libs[lib_name])
+			_play_civ_clip(ap, CIV_IDLE_CLIPS)
+			return {"ap": ap, "is_3d": true}
+
+	# Fallback procedural civilian if GLTF model is missing
+	var mc := StandardMaterial3D.new()
+	mc.albedo_color = coats[idx % coats.size()]
+	for lx in [-0.10, 0.10]:
+		var leg := _box(Vector3(0.13, 0.68, 0.14), m_pants)
+		leg.position = Vector3(lx, 0.34, 0.0)
+		parent.add_child(leg)
+	var torso := _box(Vector3(0.40, 0.56, 0.24), mc)
+	torso.position = Vector3(0.0, 0.96, 0.0)
+	parent.add_child(torso)
+	var head := _box(Vector3(0.21, 0.22, 0.21), m_skin)
+	head.position = Vector3(0.0, 1.36, 0.0)
+	parent.add_child(head)
+	return {"ap": null, "is_3d": false}
+
+static func _play_civ_clip(ap: AnimationPlayer, clips: Array) -> void:
+	if ap == null or not is_instance_valid(ap):
+		return
+	for clip_var in clips:
+		var clip := String(clip_var)
+		if ap.has_animation(clip):
+			if ap.current_animation != clip:
+				ap.play(clip)
+			return
 
 func clear_group() -> void:
 	for ch in get_children():
@@ -173,11 +244,18 @@ func clear_group() -> void:
 	_zero_civ_error_logged = false
 	_evac_emitted = false
 
+func get_boarded_count() -> int:
+	return boarded_count
+
+func get_total_civilians() -> int:
+	return civilians.size()
+
 func call_ural_evac() -> void:
 	if state != "waiting":
 		return
 	if truck_node == null or not is_instance_valid(truck_node):
 		push_error("[DIAG][M2] CivilianRescueGroup.call_ural_evac: truck_node invalid (state=%s)" % state)
+		_set_state("failed", "invalid_truck_on_call")
 		return
 	truck_node.position = SPAWN_POS
 	truck_yaw = -PI * 0.5
@@ -199,7 +277,7 @@ func call_ural_evac() -> void:
 	_set_state("truck_arriving", "call_ural_evac")
 
 func tick(dt: float, t: float, player: Node, world_physics: Node) -> void:
-	if dt <= 0.0 or state == "done":
+	if dt <= 0.0 or state == "done" or state == "failed":
 		return
 
 	if state == "waiting":
@@ -207,18 +285,18 @@ func tick(dt: float, t: float, player: Node, world_physics: Node) -> void:
 			return
 		for c in civilians:
 			var n: Node3D = c.get("node", null) as Node3D
-			if n != null and is_instance_valid(n):
+			if n != null and is_instance_valid(n) and not bool(c.get("is_3d", false)):
 				n.position.y = absf(sin(t * 2.5 + float(c["phase"]))) * 0.04
 		return
 
 	if truck_node == null or not is_instance_valid(truck_node):
-		push_error("[DIAG][M2] CivilianRescueGroup.tick: truck_node invalid in state=%s; resetting to waiting" % state)
-		state = "waiting"
+		push_error("[DIAG][M2] CivilianRescueGroup.tick: truck_node lost in state=%s" % state)
 		truck_refs.clear()
 		_waypoints.clear()
 		_reverse_timer = 0.0
 		_stuck_timer = 0.0
 		_yield_waiting = false
+		_set_state("failed", "truck_node_lost")
 		return
 
 	var valid_player: Node = player if (player != null and is_instance_valid(player)) else null
@@ -264,7 +342,6 @@ func _tick_arriving(dt: float, player: Node, world_physics: Node) -> void:
 			var reach_dist := INTERMEDIATE_WP_REACH_DIST if _wp_idx < _waypoints.size() - 1 else WP_REACH_DIST
 			if _flat_dist(truck_node.position, _waypoints[_wp_idx]) < reach_dist:
 				if _wp_idx == _waypoints.size() - 1:
-					# Never open tailgate or start boarding if rear approach is blocked at the reached pose
 					if not _is_stop_accessible_for_boarding(truck_node.position, truck_yaw, world_physics, player_pos, player_r, false):
 						var sel := _select_clear_stop_pos(_primary_stop_pos, truck_yaw, world_physics, player_pos, player_r)
 						if bool(sel["found"]) and _flat_dist(sel["pos"] as Vector3, truck_node.position) > 1.0:
@@ -330,7 +407,6 @@ func _tick_boarding(dt: float, t: float, player: Node, world_physics: Node) -> v
 			side = _choose_clear_side(local_c.x, tg_local.z, open_tip_z, world_physics, player_pos, player_r)
 			c["side"] = side
 
-		# Verify strictly behind the open tailgate outer edge before boarding
 		var behind_open_tailgate := local_c.z >= (open_tip_z + CIV_REAR_TIP_MARGIN)
 		var aligned_x := absf(local_c.x - tg_local.x) <= CIV_BOARD_MAX_ABS_X
 		if behind_open_tailgate and aligned_x and _flat_dist(n.position, rear_entry) < CIV_BOARD_DIST:
@@ -344,7 +420,6 @@ func _tick_boarding(dt: float, t: float, player: Node, world_physics: Node) -> v
 		var target := _compute_civilian_target(local_c, side, tg_local.x, rear_clear_z, rear_staging, rear_entry)
 		_move_civilian_step(c, n, target, dt, t, side, open_tip_z, world_physics, player_pos, player_r)
 
-		# Track civilian stall cleanly; side switching always routes around the front bumper
 		var anchor: Vector3 = c.get("stuck_anchor", n.position)
 		if _flat_dist(n.position, anchor) > 0.35:
 			c["stuck_anchor"] = n.position
@@ -367,6 +442,7 @@ func _tick_boarding(dt: float, t: float, player: Node, world_physics: Node) -> v
 			if not _zero_civ_error_logged:
 				_zero_civ_error_logged = true
 				push_error("[DIAG][M2] boarding halted: 0/%d valid civilians boarded" % civilians.size())
+			_set_state("failed", "zero_civilians_boarded")
 			return
 		_set_tailgate_open(false)
 		_waypoints = _build_depart_waypoints()
@@ -379,18 +455,14 @@ func _tick_boarding(dt: float, t: float, player: Node, world_physics: Node) -> v
 func _compute_civilian_target(local_c: Vector3, side: float, tg_x: float, rear_clear_z: float, rear_staging: Vector3, rear_entry: Vector3) -> Vector3:
 	if local_c.z < rear_clear_z:
 		var on_target_side := (local_c.x * side) >= 0.0
-		# When switching flank side beside the truck, ALWAYS exit forward past the front bumper first
 		if not on_target_side and absf(local_c.x) >= 0.20 and local_c.z > CIV_FRONT_CLEAR_Z + 0.15:
 			var cur_side := 1.0 if local_c.x >= 0.0 else -1.0
 			var safe_x := cur_side * maxf(absf(local_c.x), CIV_FLANK_X)
 			return _truck_local_to_group(Vector3(safe_x, 0.0, CIV_FRONT_CLEAR_Z))
-		# In front of the bumper and not yet out on the target flank lane: cross laterally first
 		if local_c.z <= CIV_FRONT_CLEAR_Z + 0.15 and (not on_target_side or absf(local_c.x) < CIV_FLANK_X - 0.25):
 			return _truck_local_to_group(Vector3(side * CIV_FLANK_X, 0.0, minf(local_c.z, CIV_FRONT_CLEAR_Z)))
-		# On target side but still close to body/wheels: step outward into the flank lane first
 		if absf(local_c.x) < CIV_FLANK_X - 0.25:
 			return _truck_local_to_group(Vector3(side * CIV_FLANK_X, 0.0, local_c.z))
-		# Walk along the clear flank lane past the open tailgate
 		return _truck_local_to_group(Vector3(side * CIV_FLANK_X, 0.0, rear_clear_z + 0.65))
 
 	if absf(local_c.x - tg_x) > 0.75:
@@ -445,7 +517,6 @@ func _drive_with_recovery(goal: Vector3, dt: float, spd: float, player: Node, wo
 		_move_truck_step(goal, dt, spd, world_physics, player_pos, player_r)
 		return
 
-	# Progress is measured strictly by moving closer to the current goal (reversing never resets retries)
 	if dist_to_goal < _best_goal_dist - STUCK_PROGRESS_DIST:
 		_best_goal_dist = dist_to_goal
 		_stuck_timer = 0.0
@@ -610,7 +681,6 @@ func _move_truck_step(goal: Vector3, dt: float, spd: float, world_physics: Node,
 			if _cached_steer_found:
 				chosen_yaw = _cached_steer_yaw
 			else:
-				# Do not flip _avoid_side per frame and do not ram straight ahead when blocked
 				apply_move = false
 				chosen_yaw = truck_yaw
 
@@ -633,7 +703,6 @@ func _move_truck_step(goal: Vector3, dt: float, spd: float, world_physics: Node,
 	truck_node.position = next_p
 	truck_node.rotation.y = truck_yaw
 
-	# Spin wheels strictly by projection of actual displacement onto truck forward axis
 	var fwd := Vector3(-sin(truck_yaw), 0.0, -cos(truck_yaw))
 	var delta_pos := next_p - old_pos
 	delta_pos.y = 0.0
@@ -666,7 +735,10 @@ func _move_civilian_step(c: Dictionary, n: Node3D, target: Vector3, dt: float, t
 	var d := target - n.position
 	d.y = 0.0
 	var dist := d.length()
+	var is_3d := bool(c.get("is_3d", false))
 	if dist < 0.001:
+		if is_3d:
+			_play_civ_clip(c.get("ap", null) as AnimationPlayer, CIV_IDLE_CLIPS)
 		return
 	var base_yaw := atan2(-d.x, -d.z)
 	var step_len := minf(dist, CIV_SPEED * dt)
@@ -698,12 +770,15 @@ func _move_civilian_step(c: Dictionary, n: Node3D, target: Vector3, dt: float, t
 			var ov := md - pd
 			next_p.x += (pdx / pd) * ov
 			next_p.z += (pdz / pd) * ov
-	# Enforce hard no-clip exclusion against truck body, wheels, tarp, and open tailgate
 	var pushed_local := _push_out_of_truck_hull_local(_group_to_truck_local(next_p), open_tip_z)
 	next_p = _truck_local_to_group(pushed_local)
 	n.position.x = next_p.x
 	n.position.z = next_p.z
-	n.position.y = absf(sin(t * 9.0 + float(c["phase"]))) * 0.06
+	if is_3d:
+		n.position.y = 0.0
+		_play_civ_clip(c.get("ap", null) as AnimationPlayer, CIV_WALK_CLIPS)
+	else:
+		n.position.y = absf(sin(t * 9.0 + float(c["phase"]))) * 0.06
 	n.rotation.y = atan2(-move_dir.x, -move_dir.z)
 
 func _is_inside_truck_hull_local(lp: Vector3, open_tip_z: float) -> bool:
@@ -810,7 +885,6 @@ func _is_stop_accessible_for_boarding(pos: Vector3, yaw: float, world_physics: N
 			return false
 	elif not (r_ok or l_ok):
 		return false
-	# Verify at least one safe multi-sample approach path from evac_point to the rear staging/flanks
 	if _is_civ_segment_clear(evac_point, rear_staging, world_physics, player_pos, player_r):
 		return true
 	if r_ok and _is_civ_segment_clear(evac_point, flank_r, world_physics, player_pos, player_r):
@@ -836,22 +910,18 @@ func _select_clear_stop_pos(primary: Vector3, yaw: float, world_physics: Node, p
 		Vector3(-8.0, 0.0, -0.5), Vector3(-10.0, 0.0, 0.0), Vector3(6.0, 0.0, -1.0),
 		Vector3(0.0, 0.0, 2.8), Vector3(-5.0, 0.0, 3.2), Vector3(-8.0, 0.0, -2.8),
 	]
-	# Pass 1: road-aligned, both flanks + rear + evac path clear
 	for off in offsets:
 		var cand: Vector3 = primary + off
 		if _is_stop_accessible_for_boarding(cand, -PI * 0.5, world_physics, player_pos, player_r, true):
 			return {"pos": cand, "found": true}
-	# Pass 2: current yaw, both flanks + rear + evac path clear
 	for off in offsets:
 		var cand: Vector3 = primary + off
 		if _is_stop_accessible_for_boarding(cand, yaw, world_physics, player_pos, player_r, true):
 			return {"pos": cand, "found": true}
-	# Pass 3: road-aligned, at least one flank + rear + evac path clear
 	for off in offsets:
 		var cand: Vector3 = primary + off
 		if _is_stop_accessible_for_boarding(cand, -PI * 0.5, world_physics, player_pos, player_r, false):
 			return {"pos": cand, "found": true}
-	# Pass 4: current yaw, at least one flank + rear + evac path clear
 	for off in offsets:
 		var cand: Vector3 = primary + off
 		if _is_stop_accessible_for_boarding(cand, yaw, world_physics, player_pos, player_r, false):
