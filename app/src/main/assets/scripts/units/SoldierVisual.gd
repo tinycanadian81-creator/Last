@@ -120,6 +120,9 @@ func _make_fbx_soldier() -> Node3D:
 				att.bone_name = skel.get_bone_name(i)
 				skel.add_child(att)
 				break
+	var rifle_node := inst.find_child("WZ96 Beryl", true, false) as Node3D
+	if rifle_node != null:
+		rifle_node.rotation_degrees.x = -90
 	# UAL retarget attempt: attach library, play Idle_Loop if tracks resolve.
 	var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap == null:
