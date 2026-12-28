@@ -624,6 +624,8 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	return built
 
 static func _place_shops(group: Node3D, physics: Node) -> void:
+	if not ResourceLoader.exists("res://models/external/little_shop.glb"):
+		return
 	for spot in [Vector3(34.0, 0.0, 14.5), Vector3(-28.0, 0.0, 14.5), Vector3(58.0, 0.0, -14.5)]:
 		var shop := ExternalAssetLoader.instantiate_normalized("res://models/external/little_shop.glb", 10.0, "max_xz", false, 180.0 if spot.z < 0.0 else 0.0)
 		if shop != null:

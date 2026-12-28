@@ -397,7 +397,7 @@ func _run_structural_bfs(b_id: int, effects: Node) -> void:
 			if voxels[idx]["alive"]:
 				_destroy_voxel(idx, effects, voxels[idx]["pos"])
 		_hide_building_overlays(b_id)
-		var bus2 := get_node_or_null("/root/EventBus")
+		var bus2 := get_node_or_null("/root/EventBus") if is_inside_tree() else null
 		if bus2 != null:
 			bus2.emit_signal("building_collapsed", b_id, Vector3(float(b["cx"]), 0.0, float(b["cz"])))
 

@@ -267,8 +267,7 @@ func _sync_layout() -> void:
 		_minimap.size = Vector2(mw, mh)
 
 	if _obj_arrow != null:
-		_obj_arrow.position = Vector2.ZERO
-		_obj_arrow.size = vp
+		_obj_arrow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var banner_w := minf(usable_w - 36.0, 920.0)
 	var banner_x := safe_l + (usable_w - banner_w) * 0.5

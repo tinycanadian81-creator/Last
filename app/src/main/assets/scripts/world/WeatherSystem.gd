@@ -216,7 +216,7 @@ func tick(dt: float, center_pos: Vector3) -> void:
 		if _flash_energy > 0.0:
 			_flash_energy = maxf(0.0, _flash_energy - dt * 7.5)
 			if sun_light != null:
-				sun_light.light_energy = 1.25 + _flash_energy
+				sun_light.light_energy = minf(1.25 + _flash_energy * 0.45, 1.85)
 		var mm := _rain_mmi.multimesh
 		var tilt := Basis(Vector3.FORWARD, clampf(wind_vector.x * 0.035, -0.4, 0.4)) * Basis(Vector3.RIGHT, clampf(-wind_vector.z * 0.035, -0.4, 0.4))
 		for i in _drops.size():

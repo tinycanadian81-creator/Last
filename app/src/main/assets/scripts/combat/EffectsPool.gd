@@ -470,7 +470,7 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 		var base_col: Color = s["col"]
 		var alpha := clampf((1.0 - age_t) * 0.42 * float(s.get("alpha", 1.0)), 0.0, 0.72)
 		smm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), p))
-		smm.set_instance_color(i, Color(base_col.r, base_col.g, base_col.b, alpha))
+		if smm.use_colors: smm.set_instance_color(i, Color(base_col.r, base_col.g, base_col.b, alpha))
 
 	var kmm := _spark_mmi.multimesh
 	for i in MAX_SPARK:
@@ -487,7 +487,7 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 		k["pos"] = p
 		var sc := float(k["size"])
 		kmm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc * 2.2)), p))
-		kmm.set_instance_color(i, k.get("col", Color(1.0, 0.72, 0.30)))
+		if kmm.use_colors: kmm.set_instance_color(i, k.get("col", Color(1.0, 0.72, 0.30)))
 
 	var dmm := _debris_mmi.multimesh
 	for i in MAX_DEBRIS:
