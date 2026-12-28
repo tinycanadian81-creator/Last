@@ -132,7 +132,9 @@ func _make_fbx_soldier() -> Node3D:
 				if not ap.has_animation_library(lib_name):
 					ap.add_animation_library(lib_name, lib_ap.get_animation_library(lib_name))
 		lib_inst.queue_free()
-	if ap.has_animation("Idle_Loop"):
+	if ap.has_animation("Jog_Fwd_Loop"):
+		ap.play("Jog_Fwd_Loop")
+	elif ap.has_animation("Idle_Loop"):
 		ap.play("Idle_Loop")
 	return inst
 
