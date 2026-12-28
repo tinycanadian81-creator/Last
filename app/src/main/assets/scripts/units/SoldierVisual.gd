@@ -284,7 +284,7 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 			yaw_sway = sin(_idle_time * 0.5 + phase_offset) * 0.03
 
 	var squash := 1.0 - sin((1.0 - _transition) * PI) * 0.055 if _transition > 0.0 else 1.0
-	_body.position.y = bob
+	_body.position.y = bob + 0.13
 	_body.scale = Vector3(1.0, squash, 1.0)
 	_body.rotation = Vector3(pitch, PI + yaw_sway, roll)
 	_rifle_holder.position = Vector3(0.0, bob, _recoil * 0.045)
