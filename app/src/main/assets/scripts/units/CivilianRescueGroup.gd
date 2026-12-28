@@ -47,8 +47,20 @@ func setup(p_evac_point: Vector3) -> void:
 			var inst := scene.instantiate() as Node3D
 			n.add_child(inst)
 			var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
-			if ap != null and ap.has_animation("Idle"):
-				ap.play("Idle")
+			if ap == null:
+				ap = AnimationPlayer.new(); inst.add_child(ap)
+			var lib_scene: PackedScene = load("res://models/animations/ual1_standard.glb")
+			if lib_scene != null:
+				var lib_inst := lib_scene.instantiate()
+				var lib_ap := lib_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+				if lib_ap != null:
+					for lib_name in lib_ap.get_animation_library_list():
+						if not ap.has_animation_library(lib_name):
+							ap.add_animation_library(lib_name, lib_ap.get_animation_library(lib_name))
+				lib_inst.queue_free()
+			for clip in ["Idle", "Wave", "idle"]:
+				if ap.has_animation(clip):
+					ap.play(clip); break
 		civilians.append({"node": n, "boarded": false, "phase": float(i) * 0.9})
 
 	truck_refs = Ural4320Builder.build()
