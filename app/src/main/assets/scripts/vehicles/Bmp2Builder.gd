@@ -6,7 +6,7 @@ static func build() -> Dictionary:
 	var scene: PackedScene = load("res://models/vehicles/bmp2_new.glb")
 	if scene != null:
 		var hull := scene.instantiate() as Node3D
-		hull.scale = Vector3.ONE * 0.01
+		hull.scale = Vector3.ONE * 1.0
 		body_pivot.add_child(hull)
 	var turret := Node3D.new(); turret.position = Vector3(0, 1.55, -0.3); body_pivot.add_child(turret)
 	var gun_pivot := Node3D.new(); gun_pivot.position = Vector3(0, 0.15, -0.4); turret.add_child(gun_pivot)
