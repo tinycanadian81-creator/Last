@@ -21,16 +21,61 @@ static func _pack_scene(idx: int) -> PackedScene:
 		for f in PACK_FILES:
 			_pack_scenes.append(load("res://models/zombies/%s.glb" % f))
 	return _pack_scenes[idx % PACK_FILES.size()]
+static var _diag_variants: Dictionary = {}
+static func _z_xform_to(node: Node3D, ancestor: Node3D) -> Transform3D:
+	var xf: Transform3D = node.transform
+	var cur: Node = node.get_parent()
+	while cur != null and cur != ancestor:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
 static func make_pack_zombie(idx: int) -> Node3D:
 	var holder := Node3D.new()
 	var inner: Node3D = _pack_scene(idx).instantiate()
 	inner.rotation.y = PI # pack models face +Z; game forward is -Z
 	holder.add_child(inner)
-	# Riot/spetsnaz shields float in the air in this pack: hide the
-	# details node that carries them.
-	if idx % PACK_FILES.size() in [4, 10, 11]:
-		for n in inner.find_children("*details_node*", "Node3D", true, false):
-			(n as Node3D).visible = false
+	# Hide floating pack details/props across ALL 12 zombie variants + detached meshes above head.
+	var v_idx: int = idx % PACK_FILES.size()
+	var hidden_nodes: Array[String] = []
+	var bad_keys: Array[String] = ["_details", "shield", "riot", "baton", "weapon", "gun", "radio", "visor", "holster", "floating", "prop_"]
+	var keep_keys: Array[String] = ["head", "hair", "face", "eye", "body", "skin", "shirt", "pant", "shoe", "arm", "leg", "hand", "foot", "torso"]
+	for n in inner.find_children("*", "Node3D", true, false):
+		var nd := n as Node3D
+		var low: String = String(nd.name).to_lower()
+		var is_bad := false
+		for bk in bad_keys:
+			if bk in low:
+				is_bad = true
+				break
+		if is_bad:
+			var keep := false
+			for kk in keep_keys:
+				if kk in low:
+					keep = true
+					break
+			if not keep:
+				nd.visible = false
+				hidden_nodes.append(String(nd.name))
+		elif nd is MeshInstance3D:
+			var dmi := nd as MeshInstance3D
+			if dmi.skin == null and dmi.mesh != null:
+				var xf: Transform3D = _z_xform_to(dmi, inner)
+				var ab: AABB = dmi.mesh.get_aabb()
+				var min_y: float = 999.0
+				for sx in [0.0, 1.0]:
+					for sy in [0.0, 1.0]:
+						for sz in [0.0, 1.0]:
+							var wy: float = (xf * (ab.position + Vector3(ab.size.x * sx, ab.size.y * sy, ab.size.z * sz))).y
+							if wy < min_y:
+								min_y = wy
+				if min_y > 1.82:
+					dmi.visible = false
+					hidden_nodes.append(String(dmi.name) + "=" + str(snappedf(min_y, 0.01)))
+	if not _diag_variants.has(v_idx):
+		_diag_variants[v_idx] = true
+		if not hidden_nodes.is_empty():
+			print("[ZombieDiag] v", v_idx, " ", PACK_FILES[v_idx], " hid=", hidden_nodes)
 	for mi in inner.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var mesh := (mi as MeshInstance3D).mesh
