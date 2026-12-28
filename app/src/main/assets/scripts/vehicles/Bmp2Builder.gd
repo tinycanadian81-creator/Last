@@ -9,6 +9,9 @@ static func build() -> Dictionary:
 		hull.scale = Vector3.ONE * 1.0
 		hull.rotation.y = PI/2
 		body_pivot.add_child(hull)
+		var turret_node := hull.find_child("turret.002", true, false) as Node3D
+		if turret_node != null:
+			turret_node.name = "BmpTurret"
 	var turret := Node3D.new(); turret.position = Vector3(0, 1.55, -0.3); body_pivot.add_child(turret)
 	var gun_pivot := Node3D.new(); gun_pivot.position = Vector3(0, 0.15, -0.4); turret.add_child(gun_pivot)
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.25,0.27,0.22); mat.metallic = 0.5
