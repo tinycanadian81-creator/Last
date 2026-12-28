@@ -102,12 +102,12 @@ static var _variant_counter: int = 0
 static var _soldier_mats: Dictionary = {}
 func _make_fbx_soldier() -> Node3D:
 	_variant_counter += 1
-	var path := "res://models/soldier2/polish.glb" if _variant_counter % 2 == 0 else "res://models/soldier2/polish.glb"
+	var path := "res://models/soldier2/fsb.glb" if _variant_counter % 2 == 0 else "res://models/soldier2/fsb.glb"
 	var scene: PackedScene = load(path)
 	if scene == null:
 		return null
 	var inst := scene.instantiate() as Node3D
-	inst.scale = Vector3.ONE * 0.76
+	inst.scale = Vector3.ONE * 1.0
 	_configure_meshes(inst)
 	# BoneAttachment3D for rifle on right hand bone if skeleton exists.
 	var skels := inst.find_children("*", "Skeleton3D", true, false)
