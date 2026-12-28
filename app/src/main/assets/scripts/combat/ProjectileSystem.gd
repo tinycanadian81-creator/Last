@@ -9,12 +9,12 @@ var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vec
 
 func _ready() -> void:
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.14, 0.14, 1.35)
+	bm.size = Vector3(0.11, 0.11, 2.9) # long RESTAND-style tracer streak
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.emission_enabled = true
 	mat.emission = Color(1.0, 0.78, 0.25)
-	mat.emission_energy_multiplier = 2.6
+	mat.emission_energy_multiplier = 3.4
 
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -34,13 +34,23 @@ func _ready() -> void:
 func spawn(origin: Vector3, dir: Vector3, speed: float, dmg: float, splash_r: float, kind: String) -> void:
 	for i in MAX_PROJ:
 		if not _projs[i]["alive"]:
-			var col := Color(1.0, 0.85, 0.30) if kind.begins_with("shell") else Color(1.0, 0.62, 0.18)
+			var col := Color(1.0, 0.92, 0.55) if kind.begins_with("shell") else Color(1.0, 0.78, 0.35)
 			_projs[i] = {
 				"alive": true, "pos": origin, "vel": dir.normalized() * speed,
 				"dir": dir.normalized(), "dmg": dmg, "splash_r": splash_r,
 				"kind": kind, "life": 1.6, "col": col
 			}
 			return
+
+var _voxel_hit_pos := Vector3.ZERO
+func _voxel_segment_hit(voxel_sys: Node, a: Vector3, b: Vector3) -> bool:
+	var steps := maxi(1, int(a.distance_to(b) / 1.2))
+	for s_i in range(1, steps + 1):
+		var pt := a.lerp(b, float(s_i) / float(steps))
+		if voxel_sys.hit_test_point(pt):
+			_voxel_hit_pos = pt
+			return true
+	return false
 
 func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: Node, world_physics: Node = null) -> int:
 	var kills := 0
@@ -65,11 +75,20 @@ func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: No
 
 		var hit := false
 		var hit_pos := next_pos
+		var static_hit: Dictionary = {}
+		if world_physics != null and world_physics.has_method("hit_static_segment"):
+			static_hit = world_physics.hit_static_segment(prev_pos, next_pos, 0.35 if String(p["kind"]).begins_with("shell") else 0.12)
 		if next_pos.y <= 0.15:
 			hit = true
 			hit_pos.y = 0.2
-		elif voxel_sys != null and voxel_sys.hit_test_point(next_pos):
+		elif voxel_sys != null and _voxel_segment_hit(voxel_sys, prev_pos, next_pos):
 			hit = true
+			hit_pos = _voxel_hit_pos
+		elif bool(static_hit.get("hit", false)):
+			# Static walls/buildings (incl. the reference base perimeter):
+			# projectiles no longer fly through them to hit zombies behind.
+			hit = true
+			hit_pos = static_hit["pos"]
 		elif world_physics != null and world_physics.has_method("hit_destructible_segment") and world_physics.hit_destructible_segment(prev_pos, next_pos, 0.85 if String(p["kind"]).begins_with("shell") else 0.55, float(p["dmg"]), effects, audio, zombie_sys):
 			hit = true
 		elif zombie_sys != null:
@@ -90,7 +109,7 @@ func tick(dt: float, zombie_sys: Node, voxel_sys: Node, effects: Node, audio: No
 				if audio != null:
 					audio.play_explosion(sr > 3.5)
 				if voxel_sys != null:
-					voxel_sys.carve_crater(hit_pos, sr, effects)
+					voxel_sys.carve_crater(hit_pos, maxf(sr * 1.9, 3.2), effects) # cannon shells tear whole voxel chunks out
 				if zombie_sys != null:
 					if zombie_sys.has_method("notify_noise"):
 						zombie_sys.notify_noise(hit_pos, 110.0 if sr > 3.5 else 82.0, 2.0, "explosion")

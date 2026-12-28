@@ -76,12 +76,32 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_banner("ПРОДУКТЫ", Color(0.14, 0.35, 0.22), Color(0.98, 0.93, 0.72))
 		"sign_kpp":
 			tex = _make_banner("КПП №1", Color(0.46, 0.12, 0.10), Color(0.98, 0.95, 0.86))
+		"sign_dk":
+			tex = _make_banner("ДВОРЕЦ АВТОМОБИЛЕСТРОИТЕЛЕЙ", Color(0.72, 0.55, 0.38), Color(0.98, 0.94, 0.86))
+		"sign_ural_plant":
+			tex = _make_banner("УРАЛ АВТОМОБИЛЬНЫЙ ЗАВОД", Color(0.10, 0.28, 0.42), Color(0.97, 0.98, 1.0))
+		"sign_zis_1944":
+			tex = _make_banner("ЗИС-5В 8 ИЮЛЯ 1944", Color(0.16, 0.17, 0.18), Color(0.92, 0.88, 0.74))
+		"sign_predzavodskaya":
+			tex = _make_banner("ПРЕДЗАВОДСКАЯ ПЛОЩАДЬ", Color(0.13, 0.30, 0.24), Color(0.95, 0.96, 0.92))
+		"sign_medeo":
+			tex = _make_banner("МЕДЕО", Color(0.05, 0.22, 0.48), Color(0.75, 0.92, 1.0))
+		"sign_mashgorodok":
+			tex = _make_banner("МАШГОРОДОК", Color(0.10, 0.28, 0.34), Color(0.95, 0.97, 0.98))
+		"sign_oktyabrya":
+			tex = _make_banner("ПРОСПЕКТ ОКТЯБРЯ", Color(0.16, 0.20, 0.26), Color(0.94, 0.95, 0.96))
+		"sign_magnit":
+			tex = _make_banner("МАГНИТ", Color(0.72, 0.08, 0.10), Color(1.0, 0.98, 0.94))
 		"clock_dial":
 			tex = _make_clock_dial()
 		"heli_star":
 			tex = _make_stencil_plate("★ 04", Color(0.27, 0.32, 0.23), Color(0.86, 0.22, 0.18))
 		"blood_splatter":
 			tex = _make_blood_splatter()
+		"blob_shadow":
+			tex = _make_blob_shadow()
+		"track_mark":
+			tex = _make_track_mark()
 		_:
 			tex = _make_noise_solid(Color(0.5, 0.5, 0.5), 64)
 	if tex != null:
@@ -124,8 +144,13 @@ static func _smooth_noise(u: float, v: float, freq: float, seed_v: int) -> float
 	var d := _hash2(x0 + 1, y0 + 1, seed_v)
 	return lerp(lerp(a, b, tx), lerp(c, d, tx), ty)
 
+static func _tex(img: Image) -> ImageTexture:
+	if img.get_width() >= 64 and img.get_height() >= 64:
+		img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
 static func _make_asphalt(center_double: bool, dashed_center: bool, wet: bool = false) -> ImageTexture:
-	var s := 256
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -136,10 +161,11 @@ static func _make_asphalt(center_double: bool, dashed_center: bool, wet: bool = 
 		for x in s:
 			var u := float(x) / float(s)
 			var grit := (_hash2(x, y, 41) - 0.5) * 0.042
-			var patch := _smooth_noise(u, v, 6.0, 12) * 0.022 + _smooth_noise(u, v, 17.0, 77) * 0.014
+			var patch := _smooth_noise(u, v, 6.0, 12) * 0.045 + _smooth_noise(u, v, 17.0, 77) * 0.028
+			var oil := 0.05 if _smooth_noise(u, v, 4.0, 123) > 0.62 else 0.0 # dark oil/grime stains
 			var crack_v := absf(_smooth_noise(u, v, 10.0, 99) - 0.5)
 			var crack := 0.032 if crack_v < 0.008 else 0.0
-			var base := 0.21 + grit + patch - tire_l - tire_r - crack
+			var base := 0.175 + grit + patch - tire_l - tire_r - crack - oil
 			if wet:
 				base *= 0.72
 			var r := clampf(base, 0.06, 0.92)
@@ -156,10 +182,10 @@ static func _make_asphalt(center_double: bool, dashed_center: bool, wet: bool = 
 			data[idx + 2] = int(b * 255.0)
 			idx += 3
 	var img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data)
-	return ImageTexture.create_from_image(img)
+	return _tex(img)
 
 static func _make_parade_ground() -> ImageTexture:
-	var s := 256
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -187,10 +213,10 @@ static func _make_parade_ground() -> ImageTexture:
 			data[idx + 1] = int(clampf(g, 0.04, 0.95) * 255.0)
 			data[idx + 2] = int(clampf(b, 0.04, 0.95) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_helipad_pad() -> ImageTexture:
-	var s := 256
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -217,10 +243,10 @@ static func _make_helipad_pad() -> ImageTexture:
 			data[idx + 1] = int(clampf(g, 0.06, 0.96) * 255.0)
 			data[idx + 2] = int(clampf(b, 0.06, 0.96) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_po2_fence() -> ImageTexture:
-	var s := 128
+	var s := 256
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -249,10 +275,10 @@ static func _make_po2_fence() -> ImageTexture:
 			data[idx + 1] = int(clampf(c, 0.10, 0.92) * 255.0)
 			data[idx + 2] = int(clampf(c + 0.01, 0.10, 0.92) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_sandbag_wall() -> ImageTexture:
-	var s := 128
+	var s := 256
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -271,7 +297,7 @@ static func _make_sandbag_wall() -> ImageTexture:
 			data[idx + 1] = int(clampf(k * 0.91, 0.08, 0.88) * 255.0)
 			data[idx + 2] = int(clampf(k * 0.67, 0.06, 0.78) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_crosswalk() -> ImageTexture:
 	var s := 64
@@ -287,10 +313,10 @@ static func _make_crosswalk() -> ImageTexture:
 			data[idx + 1] = int((v * 0.98) * 255.0)
 			data[idx + 2] = int((v * 0.93) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_sidewalk() -> ImageTexture:
-	var s := 128
+	var s := 256
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -303,10 +329,10 @@ static func _make_sidewalk() -> ImageTexture:
 			data[idx + 1] = int(c * 255.0)
 			data[idx + 2] = int((c + 0.01) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_grass() -> ImageTexture:
-	var s := 256
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -317,17 +343,18 @@ static func _make_grass() -> ImageTexture:
 			var f1 := _smooth_noise(u, v, 6.0, 21)
 			var f2 := _smooth_noise(u, v, 18.0, 55)
 			var f3 := (_hash2(x, y, 22) - 0.5) * 0.08
-			var g := clampf(0.26 + f1 * 0.14 + f2 * 0.06 + f3, 0.12, 0.48)
-			var r := clampf(0.19 + f1 * 0.10 + f2 * 0.05 + f3 * 0.8, 0.08, 0.38)
-			var b := clampf(0.11 + f1 * 0.05 + f3 * 0.4, 0.05, 0.24)
+			var dry := _smooth_noise(u, v, 5.0, 87) # scorched/dry patches
+			var g := clampf(0.21 + f1 * 0.10 + f2 * 0.05 + f3 - dry * 0.03, 0.10, 0.40)
+			var r := clampf(0.20 + f1 * 0.08 + f2 * 0.04 + f3 * 0.8 + dry * 0.05, 0.08, 0.38)
+			var b := clampf(0.11 + f1 * 0.04 + f3 * 0.4, 0.05, 0.22)
 			data[idx] = int(r * 255.0)
 			data[idx + 1] = int(g * 255.0)
 			data[idx + 2] = int(b * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_dirt() -> ImageTexture:
-	var s := 256
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -344,7 +371,7 @@ static func _make_dirt() -> ImageTexture:
 			data[idx + 1] = int(g * 255.0)
 			data[idx + 2] = int(b * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_water() -> ImageTexture:
 	var s := 64
@@ -358,46 +385,80 @@ static func _make_water() -> ImageTexture:
 			data[idx + 1] = int(clampf(0.22 + ripple, 0.08, 0.42) * 255.0)
 			data[idx + 2] = int(clampf(0.26 + ripple, 0.10, 0.46) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_brick(col: Color, mortar: Color) -> ImageTexture:
-	var s := 128
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
 	for y in s:
-		var row := int(y / 8)
-		var off := 8 if (row % 2 == 1) else 0
-		var y_seam := (y % 8 == 0)
+		var row := int(y / 16)
+		var off := 16 if (row % 2 == 1) else 0
+		var y_seam := (y % 16 <= 1)
 		for x in s:
-			var col_b := int((x + off) / 16)
-			var x_seam := ((x + off) % 16 == 0)
-			var per_brick := (_hash2(col_b, row, 31) - 0.5) * 0.12
-			var grime := (_smooth_noise(float(x) / s, float(y) / s, 4.0, 91) - 0.5) * 0.08
-			var n := (_hash2(x, y, 11) - 0.5) * 0.05
-			var c := mortar if (x_seam or y_seam) else Color(col.r + per_brick, col.g + per_brick * 0.75, col.b + per_brick * 0.55)
-			data[idx] = int(clampf(c.r + n + grime, 0.05, 0.96) * 255.0)
-			data[idx + 1] = int(clampf(c.g + n + grime, 0.05, 0.96) * 255.0)
-			data[idx + 2] = int(clampf(c.b + n + grime, 0.05, 0.96) * 255.0)
+			var col_b := int((x + off) / 32)
+			var x_seam := ((x + off) % 32 <= 1)
+			var per_brick := (_hash2(col_b, row, 31) - 0.5) * 0.16
+			var grime := (_smooth_noise(float(x) / s, float(y) / s, 5.0, 91) - 0.5) * 0.13
+			var streak := 0.0
+			var sx := int(x / 37)
+			if _hash2(sx, 7, 43) > 0.72:
+				streak = -0.10 * (1.0 - absf(float(x % 37) - 18.0) / 18.0) * (0.4 + 0.6 * float(y) / s)
+			var n := (_hash2(x, y, 11) - 0.5) * 0.07
+			var c := mortar if (x_seam or y_seam) else Color(col.r + per_brick, col.g + per_brick * 0.72, col.b + per_brick * 0.5)
+			if not (x_seam or y_seam) and _hash2(col_b, row, 77) > 0.93:
+				c = c.darkened(0.35) # burnt / missing brick
+			var k := n + grime + streak
+			data[idx] = int(clampf(c.r + k, 0.04, 0.96) * 255.0)
+			data[idx + 1] = int(clampf(c.g + k * 0.9, 0.04, 0.96) * 255.0)
+			data[idx + 2] = int(clampf(c.b + k * 0.8, 0.04, 0.96) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_soviet_panel(col: Color) -> ImageTexture:
-	var s := 128
+	# Detailed panel facade: panel joints with highlight, per-panel tint,
+	# rain streaks, rust weeps, cracks, soot and patched spots.
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
 	for y in s:
+		var py := int(y / 128)
 		for x in s:
-			var seam := (x % 64 <= 1) or (y % 32 <= 1)
-			var grime := float(y % 32) / 32.0 * -0.05
-			var n := (_hash2(x, y, 54) - 0.5) * 0.06
-			var k := -0.14 if seam else (grime + n)
-			data[idx] = int(clampf(col.r + k, 0.08, 0.95) * 255.0)
-			data[idx + 1] = int(clampf(col.g + k, 0.08, 0.95) * 255.0)
-			data[idx + 2] = int(clampf(col.b + k, 0.08, 0.95) * 255.0)
+			var px := int(x / 128)
+			var seam_x := (x % 128 <= 2)
+			var seam_y := (y % 128 <= 2)
+			var hi_x := (x % 128 == 3)
+			var hi_y := (y % 128 == 3)
+			var panel_tint := (_hash2(px, py, 23) - 0.5) * 0.09
+			var grime := (_smooth_noise(float(x) / s, float(y) / s, 6.0, 67) - 0.5) * 0.11
+			var streak := 0.0
+			var sx := int(x / 53)
+			if _hash2(sx, py, 41) > 0.62:
+				var local := float(y % 128) / 128.0
+				streak = -0.13 * (1.0 - absf(float(x % 53) - 26.0) / 26.0) * local
+			var rust := 0.0
+			if _hash2(px, py, 59) > 0.78 and y % 128 > 70 and abs(x % 128 - 64) < 7:
+				rust = 0.16 * float(y % 128 - 70) / 58.0
+			var crack := 0.0
+			var cx := int(_hash2(px, py, 71) * 128.0)
+			if abs(x % 128 - cx - int(sin(float(y) * 0.11 + float(px)) * 3.0)) <= 0 and _hash2(px, py, 71) > 0.55:
+				crack = -0.16
+			var patch := 0.0
+			if _hash2(px, py, 83) > 0.86 and x % 128 > 30 and x % 128 < 92 and y % 128 > 40 and y % 128 < 96:
+				patch = 0.07
+			var n := (_hash2(x, y, 54) - 0.5) * 0.055
+			var k := panel_tint + grime + streak + crack + patch + n
+			if seam_x or seam_y:
+				k -= 0.20
+			elif hi_x or hi_y:
+				k += 0.05
+			data[idx] = int(clampf(col.r + k + rust, 0.05, 0.96) * 255.0)
+			data[idx + 1] = int(clampf(col.g + k + rust * 0.45, 0.05, 0.96) * 255.0)
+			data[idx + 2] = int(clampf(col.b + k, 0.05, 0.96) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_wood_log() -> ImageTexture:
 	var s := 64
@@ -416,10 +477,10 @@ static func _make_wood_log() -> ImageTexture:
 			data[idx + 1] = int(clampf(base.g + curve * 0.8 + grain, 0.05, 0.92) * 255.0)
 			data[idx + 2] = int(clampf(base.b + curve * 0.5 + grain, 0.05, 0.92) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_corrugated(col: Color, ribs: int, rusty: bool = false) -> ImageTexture:
-	var s := 128
+	var s := 256
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
@@ -446,10 +507,10 @@ static func _make_corrugated(col: Color, ribs: int, rusty: bool = false) -> Imag
 			data[idx + 1] = int(clampf(g, 0.04, 0.95) * 255.0)
 			data[idx + 2] = int(clampf(b, 0.04, 0.95) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_btr_camo() -> ImageTexture:
-	var s := 128
+	var s := 256
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var olive := Color(0.28, 0.33, 0.20)
@@ -473,10 +534,10 @@ static func _make_btr_camo() -> ImageTexture:
 			data[idx + 1] = int(clampf(col.g + seam + grain, 0.04, 0.92) * 255.0)
 			data[idx + 2] = int(clampf(col.b + seam + grain, 0.04, 0.92) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_tigr_pixel_camo() -> ImageTexture:
-	var s := 128
+	var s := 256
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var olive := Color(0.27, 0.32, 0.20)
@@ -501,7 +562,7 @@ static func _make_tigr_pixel_camo() -> ImageTexture:
 			data[idx + 1] = int(clampf(col.g + dirt * 0.5, 0.04, 0.9) * 255.0)
 			data[idx + 2] = int(clampf(col.b + dirt * 0.3, 0.04, 0.9) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_ural_camo() -> ImageTexture:
 	var s := 64
@@ -519,7 +580,7 @@ static func _make_ural_camo() -> ImageTexture:
 			data[idx + 1] = int(clampf(c.g + g, 0.05, 0.9) * 255.0)
 			data[idx + 2] = int(clampf(c.b + g, 0.05, 0.9) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_ural_tarp() -> ImageTexture:
 	var s := 64
@@ -535,7 +596,7 @@ static func _make_ural_tarp() -> ImageTexture:
 			data[idx + 1] = int(clampf(base.g + rib + n, 0.1, 0.9) * 255.0)
 			data[idx + 2] = int(clampf(base.b + rib * 0.8 + n, 0.1, 0.9) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_abrams_desert() -> ImageTexture:
 	var s := 64
@@ -551,7 +612,7 @@ static func _make_abrams_desert() -> ImageTexture:
 			data[idx + 1] = int(clampf(c.g + seam + n, 0.1, 0.95) * 255.0)
 			data[idx + 2] = int(clampf(c.b + seam + n, 0.1, 0.95) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_tire_tread() -> ImageTexture:
 	var s := 64
@@ -567,7 +628,7 @@ static func _make_tire_tread() -> ImageTexture:
 			data[idx + 1] = int((base + dirt * 0.7) * 255.0)
 			data[idx + 2] = int((base + dirt * 0.5) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_noise_solid(col: Color, s: int) -> ImageTexture:
 	var data := PackedByteArray()
@@ -580,7 +641,7 @@ static func _make_noise_solid(col: Color, s: int) -> ImageTexture:
 			data[idx + 1] = int(clampf(col.g + n, 0.0, 1.0) * 255.0)
 			data[idx + 2] = int(clampf(col.b + n, 0.0, 1.0) * 255.0)
 			idx += 3
-	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_blood_splatter() -> ImageTexture:
 	var s := 48
@@ -601,6 +662,51 @@ static func _make_blood_splatter() -> ImageTexture:
 			data[idx + 3] = int(alpha * 255.0)
 			idx += 4
 	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGBA8, data))
+
+static func _make_blob_shadow() -> ImageTexture:
+	# Soft radial falloff so contact shadows read as an ellipse, not a
+	# hard-edged square plane (the previous untextured blob quad).
+	var s := 256
+	var data := PackedByteArray()
+	data.resize(s * s * 4)
+	var idx := 0
+	for y in s:
+		var dy := (float(y) / float(s - 1) - 0.5) * 2.0
+		for x in s:
+			var dx := (float(x) / float(s - 1) - 0.5) * 2.0
+			var d := sqrt(dx * dx + dy * dy)
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			a = a * a * (3.0 - 2.0 * a)
+			data[idx] = 8
+			data[idx + 1] = 10
+			data[idx + 2] = 14
+			data[idx + 3] = int(a * 255.0)
+			idx += 4
+	return ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGBA8, data))
+
+static func _make_track_mark() -> ImageTexture:
+	# One tyre-print segment: tread lugs with feathered edges on every side,
+	# so overlapping segments blend instead of showing hard box edges.
+	var w := 64
+	var h := 96
+	var data := PackedByteArray()
+	data.resize(w * h * 4)
+	var idx := 0
+	for y in h:
+		var v := float(y) / float(h - 1)
+		var edge_y := clampf(minf(v, 1.0 - v) * 5.0, 0.0, 1.0)
+		for x in w:
+			var u := float(x) / float(w - 1)
+			var edge_x := clampf(minf(u, 1.0 - u) * 4.0, 0.0, 1.0)
+			var lug := 1.0 if ((x + y) % 14 < 7) else 0.45
+			var centre := 0.55 if (u > 0.42 and u < 0.58) else 1.0
+			var a := edge_x * edge_y * lug * centre
+			data[idx] = 18
+			data[idx + 1] = 17
+			data[idx + 2] = 15
+			data[idx + 3] = int(clampf(a, 0.0, 1.0) * 255.0)
+			idx += 4
+	return _tex(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
 
 static func _make_clock_dial() -> ImageTexture:
 	var s := 96
@@ -624,13 +730,13 @@ static func _make_clock_dial() -> ImageTexture:
 		img.set_pixel(c, clampi(c - t, 0, s - 1), Color(0.10, 0.10, 0.12))
 	for t in 20:
 		img.set_pixel(clampi(c + t, 0, s - 1), clampi(c - int(t * 0.4), 0, s - 1), Color(0.12, 0.12, 0.14))
-	return ImageTexture.create_from_image(img)
+	return _tex(img)
 
 static func _make_stencil_plate(txt: String, bg: Color, fg: Color) -> ImageTexture:
 	return _render_pixel_text(txt, bg, fg, 96, 48, 3)
 
 static func _make_banner(txt: String, bg: Color, fg: Color) -> ImageTexture:
-	var w := clampi(txt.length() * 14 + 24, 96, 256)
+	var w := clampi(txt.length() * 14 + 24, 96, 512)
 	return _render_pixel_text(txt, bg, fg, w, 48, 2)
 
 const GLYPHS := {
@@ -647,6 +753,19 @@ const GLYPHS := {
 	"Р": [0x7F,0x09,0x09,0x09,0x06], "С": [0x3E,0x41,0x41,0x41,0x22],
 	"Т": [0x01,0x01,0x7F,0x01,0x01], "У": [0x47,0x48,0x30,0x08,0x07],
 	"Ы": [0x7F,0x48,0x48,0x30,0x7F],
+	"2": [0x62,0x51,0x49,0x49,0x46], "5": [0x7F,0x49,0x49,0x49,0x31],
+	"6": [0x3E,0x49,0x49,0x49,0x26], "7": [0x01,0x71,0x09,0x05,0x03],
+	"8": [0x36,0x49,0x49,0x49,0x36], "9": [0x30,0x49,0x49,0x4A,0x3C],
+	"-": [0x08,0x08,0x08,0x08,0x08],
+	"Б": [0x7F,0x49,0x49,0x49,0x36], "Г": [0x7F,0x01,0x01,0x01,0x01],
+	"Е": [0x7F,0x49,0x49,0x49,0x41], "Ж": [0x22,0x14,0x7F,0x14,0x22],
+	"Й": [0x60,0x10,0x08,0x04,0x7F], "Н": [0x7F,0x08,0x08,0x08,0x7F],
+	"Ф": [0x0C,0x12,0x7F,0x12,0x0C], "Х": [0x22,0x14,0x08,0x14,0x22],
+	"Ц": [0x3F,0x20,0x20,0x20,0x7F], "Ч": [0x07,0x04,0x04,0x7F,0x04],
+	"Ш": [0x3F,0x20,0x20,0x20,0x3F], "Щ": [0x3F,0x20,0x20,0x20,0x7F],
+	"Ъ": [0x01,0x7F,0x48,0x48,0x30], "Ь": [0x7F,0x48,0x48,0x48,0x30],
+	"Э": [0x22,0x41,0x49,0x49,0x36], "Ю": [0x7F,0x08,0x1C,0x22,0x41],
+	"Я": [0x62,0x51,0x49,0x7F,0x40],
 }
 
 static func _render_pixel_text(txt: String, bg: Color, fg: Color, w: int, h: int, scale: int) -> ImageTexture:
@@ -668,4 +787,4 @@ static func _render_pixel_text(txt: String, bg: Color, fg: Color, w: int, h: int
 							var iy := sy + cy * scale + py
 							if ix >= 0 and ix < w and iy >= 0 and iy < h:
 								img.set_pixel(ix, iy, fg)
-	return ImageTexture.create_from_image(img)
+	return _tex(img)

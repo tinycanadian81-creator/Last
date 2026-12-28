@@ -140,11 +140,11 @@ func _ready() -> void:
 
 	_sync_layout()
 
-func show_result(victory: bool, mission_title: String, rank: String, elapsed_sec: float, kills: int, rams: int, hp_pct: int, saved_count: int, reward_c: int, reward_s: int, reward_x: int, next_id: String) -> void:
+func show_result(victory: bool, mission_title: String, rank: String, elapsed_sec: float, kills: int, rams: int, hp_pct: int, saved_count: int, reward_c: int, reward_s: int, reward_x: int, next_id: String, failure_reason: String = "") -> void:
 	_next_mission_id = next_id if victory else ""
-	_title_lbl.text = "МИССИЯ ВЫПОЛНЕНА" if victory else "ЭКИПАЖ ПОГИБ"
+	_title_lbl.text = "МИССИЯ ВЫПОЛНЕНА" if victory else ("МИССИЯ ПРОВАЛЕНА" if not failure_reason.is_empty() else "ЭКИПАЖ ПОГИБ")
 	_title_lbl.add_theme_color_override("font_color", Color(0.55, 0.95, 0.56) if victory else Color(0.98, 0.38, 0.34))
-	_sub_lbl.text = mission_title
+	_sub_lbl.text = mission_title if failure_reason.is_empty() else mission_title + "\n" + failure_reason
 	_rank_lbl.visible = victory
 	_rank_lbl.text = rank
 	var rank_col := Color(1.0, 0.86, 0.25) if rank == "S" else (Color(0.50, 0.92, 0.58) if rank == "A" else (Color(0.60, 0.80, 1.0) if rank == "B" else Color(0.82, 0.82, 0.82)))

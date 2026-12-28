@@ -1,7 +1,17 @@
 extends RefCounted
 class_name MilitaryBaseBuilder
 
-static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Node = null) -> Dictionary:
+## Start-location switch: true = reference GLB base (MilitaryBaseModel),
+## false = old procedural base below. Terrain, highway, outpost, repair pad
+## and base-upgrade visuals are shared by both paths so missions keep the
+## same contract (spawn, boom pivot, commander NPC, repair pad, upgrades).
+const USE_REFERENCE_BASE_MODEL := true
+static var _guard_segments: Array = []
+static var wind_mats: Array = []
+
+static var _voxels: Node = null
+static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Node = null, voxel_sys: Node = null) -> Dictionary:
+	_voxels = voxel_sys
 	var group := Node3D.new()
 	group.name = "BaseAndHighways"
 	world_root.add_child(group)
@@ -37,159 +47,235 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 	var mat_lamp_glow := StandardMaterial3D.new(); mat_lamp_glow.albedo_color = Color(1.0, 0.92, 0.74); mat_lamp_glow.emission_enabled = true; mat_lamp_glow.emission = Color(1.0, 0.88, 0.64); mat_lamp_glow.emission_energy_multiplier = 2.0
 
 	# World meadow terrain
-	var terrain := _box(Vector3(760.0, 0.4, 340.0), mat_grass, false)
-	terrain.position = Vector3(-200.0, -0.22, 0.0)
+	var terrain := _box(Vector3(1750.0, 0.4, 460.0), mat_grass, false)
+	terrain.position = Vector3(-650.0, -0.22, 0.0)
 	group.add_child(terrain)
 
-	# Perimeter rutted dirt ring road outside base walls + muddy puddles
-	for ds in [
-		[Vector3(-506.0, 0.015, -40.5), Vector3(92.0, 0.04, 7.5)],
-		[Vector3(-506.0, 0.015, 42.5), Vector3(92.0, 0.04, 7.5)],
-		[Vector3(-548.5, 0.015, 1.0), Vector3(7.5, 0.04, 88.0)],
-		[Vector3(-463.5, 0.015, 1.0), Vector3(7.5, 0.04, 88.0)],
-	]:
-		var dr := _box(ds[1], mat_dirt_sq, false)
-		dr.position = ds[0]
-		group.add_child(dr)
-	for pp in [Vector3(-464.0, 0.04, 18.0), Vector3(-486.0, 0.04, 42.0), Vector3(-548.0, 0.04, -14.0), Vector3(-518.0, 0.04, -40.5)]:
-		var pud := _box(Vector3(4.2, 0.02, 2.4), mat_water, false)
-		pud.position = pp
-		group.add_child(pud)
+	var boom_pivot: Node3D = null
+	var cmd_npc: Node3D = null
+	var base_model_data: Dictionary = {}
+	if USE_REFERENCE_BASE_MODEL:
+		base_model_data = MilitaryBaseModel.build(group, physics)
+		# The detailed Mi-24 from the model is the flyable helicopter and parks
+		# on the model's own helipad slab; no second procedural helicopter or
+		# extra pad is built on top of the reference base.
+		var gate_kit := _build_boom_and_commander(group, Vector3(-1375.9, 1.15, -4.4), Vector3(-1386.0, 0.0, 3.5))
+		boom_pivot = gate_kit["boom_pivot"]
+		cmd_npc = gate_kit["cmd_npc"]
+	else:
+		# Perimeter rutted dirt ring road outside base walls + muddy puddles
+		for ds in [
+			[Vector3(-1406.0, 0.015, -40.5), Vector3(92.0, 0.04, 7.5)],
+			[Vector3(-1406.0, 0.015, 42.5), Vector3(92.0, 0.04, 7.5)],
+			[Vector3(-1448.5, 0.015, 1.0), Vector3(7.5, 0.04, 88.0)],
+			[Vector3(-1363.5, 0.015, 1.0), Vector3(7.5, 0.04, 88.0)],
+		]:
+			var dr := _box(ds[1], mat_dirt_sq, false)
+			dr.position = ds[0]
+			group.add_child(dr)
+		for pp in [Vector3(-1364.0, 0.04, 18.0), Vector3(-1386.0, 0.04, 42.0), Vector3(-1448.0, 0.04, -14.0), Vector3(-1418.0, 0.04, -40.5)]:
+			var pud := _box(Vector3(4.2, 0.02, 2.4), mat_water, false)
+			pud.position = pp
+			group.add_child(pud)
 
-	# Base asphalt pad
-	var base_pad := _box(Vector3(72.0, 0.06, 72.0), mat_asphalt_plain, false)
-	base_pad.position = Vector3(-506.0, 0.01, 1.0)
-	group.add_child(base_pad)
+		# Base asphalt pad
+		var base_pad := _box(Vector3(72.0, 0.06, 72.0), mat_asphalt_plain, false)
+		base_pad.position = Vector3(-1406.0, 0.01, 1.0)
+		group.add_child(base_pad)
 
-	# HQ lawn & concrete curb island
-	var hq_curb := _box(Vector3(19.0, 0.14, 15.5), mat_sidewalk, false)
-	hq_curb.position = Vector3(-523.5, 0.05, -20.5)
-	group.add_child(hq_curb)
-	var hq_lawn := _box(Vector3(15.0, 0.08, 4.2), mat_grass, false)
-	hq_lawn.position = Vector3(-523.5, 0.08, -13.0)
-	group.add_child(hq_lawn)
+		# HQ lawn & concrete curb island
+		var hq_curb := _box(Vector3(19.0, 0.14, 15.5), mat_sidewalk, false)
+		hq_curb.position = Vector3(-1423.5, 0.05, -20.5)
+		group.add_child(hq_curb)
+		var hq_lawn := _box(Vector3(15.0, 0.08, 4.2), mat_grass, false)
+		hq_lawn.position = Vector3(-1423.5, 0.08, -13.0)
+		group.add_child(hq_lawn)
 
-	# Parade Ground (Плац) with white formation markings + curved streetlamps
-	var parade := _box(Vector3(23.0, 0.04, 17.0), mat_parade, false)
-	parade.position = Vector3(-504.0, 0.032, -1.5)
-	group.add_child(parade)
-	for lp in [Vector3(-513.0, 0.0, -9.8), Vector3(-495.0, 0.0, -9.8), Vector3(-513.0, 0.0, 7.2)]:
-		_build_streetlamp(group, lp, mat_dark, mat_lamp_glow)
+		# Parade Ground (Плац) with white formation markings + curved streetlamps
+		var parade := _box(Vector3(23.0, 0.04, 17.0), mat_parade, false)
+		parade.position = Vector3(-1404.0, 0.032, -1.5)
+		group.add_child(parade)
+		for lp in [Vector3(-1413.0, 0.0, -9.8), Vector3(-1395.0, 0.0, -9.8), Vector3(-1413.0, 0.0, 7.2)]:
+			_build_streetlamp(group, lp, mat_dark, mat_lamp_glow)
 
-	# Perimeter PO-2 ribbed concrete slab fence + pillars + barbed wire
-	_build_po2_perimeter(group, physics, mat_po2, mat_concrete, mat_dark, mat_rust_steel)
+		# Perimeter PO-2 ribbed concrete slab fence + pillars + barbed wire
+		_build_po2_perimeter(group, physics, mat_po2, mat_concrete, mat_dark, mat_rust_steel)
 
-	# 4 X-braced Guard Watchtowers at corners
-	for wt in [Vector3(-539.5, 0.0, -32.5), Vector3(-539.5, 0.0, 34.5), Vector3(-472.5, 0.0, -32.5), Vector3(-472.5, 0.0, 34.5)]:
-		_build_watchtower(group, physics, wt, mat_wood, mat_dark, mat_win, mat_roof_rust, mat_lamp_glow)
+		# 4 X-braced Guard Watchtowers at corners
+		for wt in [Vector3(-1439.5, 0.0, -32.5), Vector3(-1439.5, 0.0, 34.5), Vector3(-1372.5, 0.0, -32.5), Vector3(-1372.5, 0.0, 34.5)]:
+			_build_watchtower(group, physics, wt, mat_wood, mat_dark, mat_win, mat_roof_rust, mat_lamp_glow)
 
-	# 3-Story Weathered Brick HQ Building (Штаб) with fire escape, porch, sat dish, comms tower & flagpole
-	_build_hq_building(group, physics, Vector3(-523.5, 0.0, -21.0), mat_brick, mat_lintel, mat_win, mat_tar_roof, mat_rust_steel, mat_white, mat_red_tower, mat_dark)
+		# 3-Story Weathered Brick HQ Building (Штаб) with fire escape, porch, sat dish, comms tower & flagpole
+		_build_hq_building(group, physics, Vector3(-1423.5, 0.0, -21.0), mat_brick, mat_lintel, mat_win, mat_tar_roof, mat_rust_steel, mat_white, mat_red_tower, mat_dark)
 
-	# Flagpole with Russian tricolor in front of HQ
-	var pole := _box(Vector3(0.14, 9.2, 0.14), mat_white)
-	pole.position = Vector3(-515.5, 4.6, -12.6)
-	group.add_child(pole)
-	var flag_cols: Array[Color] = [Color(0.95, 0.96, 0.98), Color(0.12, 0.30, 0.72), Color(0.82, 0.16, 0.16)]
-	for fi in 3:
-		var fm := StandardMaterial3D.new(); fm.albedo_color = flag_cols[fi]; fm.roughness = 0.75
-		var stripe := _box(Vector3(2.5, 0.48, 0.08), fm)
-		stripe.position = Vector3(-514.25, 8.7 - float(fi) * 0.48, -12.6)
-		group.add_child(stripe)
+		# Flagpole with Russian tricolor in front of HQ
+		var pole := _box(Vector3(0.14, 9.2, 0.14), mat_white)
+		pole.position = Vector3(-1415.5, 4.6, -12.6)
+		group.add_child(pole)
+		var flag_cols: Array[Color] = [Color(0.95, 0.96, 0.98), Color(0.12, 0.30, 0.72), Color(0.82, 0.16, 0.16)]
+		for fi in 3:
+			var fm := StandardMaterial3D.new(); fm.albedo_color = flag_cols[fi]; fm.roughness = 0.75
+			var stripe := _box(Vector3(2.5, 0.48, 0.08), fm)
+			stripe.position = Vector3(-1414.25, 8.7 - float(fi) * 0.48, -12.6)
+			group.add_child(stripe)
 
-	# 2-Story Weathered Brick Barracks (Казарма)
-	_build_barracks_building(group, physics, Vector3(-503.0, 0.0, -27.2), mat_brick, mat_lintel, mat_win, mat_tar_roof, mat_dark)
+		# 2-Story Weathered Brick Barracks (Казарма)
+		_build_barracks_building(group, physics, Vector3(-1403.0, 0.0, -27.2), mat_brick, mat_lintel, mat_win, mat_tar_roof, mat_dark)
 
-	# 3 Connected Ribbed Steel Vehicle Hangars (Автопарк) with parked vehicles inside
-	_build_hangar_complex(group, physics, Vector3(-483.5, 0.0, -22.5), mat_metal, mat_dark, mat_wood, mat_olive_steel)
+		# 3 Connected Ribbed Steel Vehicle Hangars (Автопарк) with parked vehicles inside
+		_build_hangar_complex(group, physics, Vector3(-1383.5, 0.0, -22.5), mat_metal, mat_dark, mat_wood, mat_olive_steel)
 
-	# 1-Story Brick Duty Building (West side) + Rusty Corrugated Workshop Shed (SW)
-	_build_duty_house(group, physics, Vector3(-530.5, 0.0, 5.0), mat_brick_sm, mat_lintel, mat_win, mat_roof_slate)
-	_build_rusty_shed(group, physics, Vector3(-527.0, 0.0, 21.5), Vector3(12.5, 3.3, 6.2), mat_roof_rust, mat_wood, mat_win)
+		# 1-Story Brick Duty Building (West side) + Rusty Corrugated Workshop Shed (SW)
+		_build_duty_house(group, physics, Vector3(-1430.5, 0.0, 5.0), mat_brick_sm, mat_lintel, mat_win, mat_roof_slate)
+		_build_rusty_shed(group, physics, Vector3(-1427.0, 0.0, 21.5), Vector3(12.5, 3.3, 6.2), mat_roof_rust, mat_wood, mat_win)
 
-	# Twin Horizontal Fuel Cisterns (ГСМ), Red/White Lattice Radar Tower, Container & 2 Rusty Warehouses
-	_build_fuel_and_comms_compound(group, physics, mat_silver, mat_brick_sm, mat_rust_steel, mat_red_tower, mat_white, mat_olive_steel, mat_roof_rust, mat_wood, mat_dark)
+		# Twin Horizontal Fuel Cisterns (ГСМ), Red/White Lattice Radar Tower, Container & 2 Rusty Warehouses
+		_build_fuel_and_comms_compound(group, physics, mat_silver, mat_brick_sm, mat_rust_steel, mat_red_tower, mat_white, mat_olive_steel, mat_roof_rust, mat_wood, mat_dark)
 
-	# U-shaped Sandbag Revetment + Spare Tigr inside
-	_build_sandbag_revetment(group, physics, Vector3(-497.0, 0.0, 10.2), mat_sandbag)
-	var rev_tigr := TigrBuilder.build("commander")
-	var rt_root: Node3D = rev_tigr["root"]
-	rt_root.position = Vector3(-497.0, 0.0, 10.4)
-	rt_root.rotation.y = -PI * 0.45
-	group.add_child(rt_root)
+		# U-shaped Sandbag Revetment + Spare Tigr inside
+		_build_sandbag_revetment(group, physics, Vector3(-1397.0, 0.0, 10.2), mat_sandbag)
+		var rev_tigr := TigrBuilder.build("commander")
+		var rt_root: Node3D = rev_tigr["root"]
+		rt_root.position = Vector3(-1397.0, 0.0, 10.4)
+		rt_root.rotation.y = -PI * 0.45
+		group.add_child(rt_root)
 
-	# Concrete Helipad (South-East) matching Mi8Helicopter._parked_pos = (-482.5, 0.0, 21.5)
-	var helipad_base := _box(Vector3(14.8, 0.14, 14.8), mat_concrete, false)
-	helipad_base.position = Vector3(-482.5, 0.02, 21.5)
-	group.add_child(helipad_base)
-	var helipad := _box(Vector3(13.6, 0.08, 13.6), mat_helipad, false)
-	helipad.position = Vector3(-482.5, 0.075, 21.5)
-	group.add_child(helipad)
-	var mat_cone := StandardMaterial3D.new(); mat_cone.albedo_color = Color(0.92, 0.34, 0.12)
-	for cx in [-489.2, -475.8]:
-		for cz in [14.8, 28.2]:
-			var marker := _box(Vector3(0.35, 0.35, 0.35), mat_cone)
-			marker.position = Vector3(cx, 0.25, cz)
-			group.add_child(marker)
-	_build_crate_and_drum_pile(group, Vector3(-475.5, 0.0, 11.5), mat_wood, mat_olive_steel, mat_dark)
+		# Concrete helipad for the rollback procedural base
+		var helipad_base := _box(Vector3(14.8, 0.14, 14.8), mat_concrete, false)
+		helipad_base.position = Vector3(-1382.5, 0.02, 21.5)
+		group.add_child(helipad_base)
+		var helipad := _box(Vector3(13.6, 0.08, 13.6), mat_helipad, false)
+		helipad.position = Vector3(-1382.5, 0.075, 21.5)
+		group.add_child(helipad)
+		var mat_cone := StandardMaterial3D.new(); mat_cone.albedo_color = Color(0.92, 0.34, 0.12)
+		for cx in [-1389.2, -1375.8]:
+			for cz in [14.8, 28.2]:
+				var marker := _box(Vector3(0.35, 0.35, 0.35), mat_cone)
+				marker.position = Vector3(cx, 0.25, cz)
+				group.add_child(marker)
+		_build_crate_and_drum_pile(group, Vector3(-1375.5, 0.0, 11.5), mat_wood, mat_olive_steel, mat_dark)
 
-	# Decorative squad standing in formation along North edge of Parade Ground
-	_build_parade_formation(group, Vector3(-507.5, 0.04, -8.5))
+		# Decorative squad standing in formation along North edge of Parade Ground
+		_build_parade_formation(group, Vector3(-1407.5, 0.04, -8.5))
 
-	# KPP #1 Guard Booth + Overhanging Roof + Boom Barrier + Commander NPC + Outer Barriers & Bunker
-	var kpp := _box(Vector3(4.2, 3.0, 4.4), mat_concrete)
-	kpp.position = Vector3(-471.5, 1.5, -7.8)
-	group.add_child(kpp)
-	var kpp_roof := _box(Vector3(4.9, 0.28, 5.1), mat_roof_rust)
-	kpp_roof.position = Vector3(-471.5, 3.12, -7.8)
-	group.add_child(kpp_roof)
-	var kpp_win := _box(Vector3(4.28, 0.95, 2.8), mat_win)
-	kpp_win.position = Vector3(-471.5, 1.95, -7.8)
-	group.add_child(kpp_win)
-	physics.register_box(-471.5, -7.8, 2.2, 2.3)
+		# KPP #1 Guard Booth + Overhanging Roof + Boom Barrier + Commander NPC + Outer Barriers & Bunker
+		var kpp := _box(Vector3(4.2, 3.0, 4.4), mat_concrete)
+		kpp.position = Vector3(-1371.5, 1.5, -7.8)
+		group.add_child(kpp)
+		var kpp_roof := _box(Vector3(4.9, 0.28, 5.1), mat_roof_rust)
+		kpp_roof.position = Vector3(-1371.5, 3.12, -7.8)
+		group.add_child(kpp_roof)
+		var kpp_win := _box(Vector3(4.28, 0.95, 2.8), mat_win)
+		kpp_win.position = Vector3(-1371.5, 1.95, -7.8)
+		group.add_child(kpp_win)
+		physics.register_box(-1371.5, -7.8, 2.2, 2.3)
 
-	var kpp_sign := _box(Vector3(0.15, 0.85, 2.8), ProceduralTextures.make_material("sign_kpp", Color.WHITE, 0.6))
-	kpp_sign.position = Vector3(-469.25, 2.7, -7.8)
-	group.add_child(kpp_sign)
+		var kpp_sign := _box(Vector3(0.15, 0.85, 2.8), ProceduralTextures.make_material("sign_kpp", Color.WHITE, 0.6))
+		kpp_sign.position = Vector3(-1369.25, 2.7, -7.8)
+		group.add_child(kpp_sign)
 
-	var boom_pivot := Node3D.new()
-	boom_pivot.position = Vector3(-470.0, 1.25, -4.8)
-	group.add_child(boom_pivot)
-	for bi in 6:
-		var bm := StandardMaterial3D.new()
-		bm.albedo_color = Color(0.92, 0.16, 0.14) if (bi % 2 == 0) else Color(0.96, 0.96, 0.96)
-		var seg := _box(Vector3(0.14, 0.14, 1.65), bm)
-		seg.position = Vector3(0.0, 0.0, 0.85 + float(bi) * 1.65)
-		boom_pivot.add_child(seg)
+		boom_pivot = Node3D.new()
+		boom_pivot.position = Vector3(-1370.0, 1.25, -4.8)
+		group.add_child(boom_pivot)
+		for bi in 6:
+			var bm := StandardMaterial3D.new()
+			bm.albedo_color = Color(0.92, 0.16, 0.14) if (bi % 2 == 0) else Color(0.96, 0.96, 0.96)
+			var seg := _box(Vector3(0.14, 0.14, 1.65), bm)
+			seg.position = Vector3(0.0, 0.0, 0.85 + float(bi) * 1.65)
+			boom_pivot.add_child(seg)
 
-	var cmd_npc := _build_commander_npc()
-	cmd_npc.position = Vector3(-475.8, 0.0, -4.4)
-	group.add_child(cmd_npc)
+		cmd_npc = _build_commander_npc()
+		cmd_npc.position = Vector3(-1375.8, 0.0, -4.4)
+		group.add_child(cmd_npc)
 
 	# Concrete anti-tank Jersey barriers outside KPP + outer sandbag post
 	for jz in [-6.8, 7.6]:
 		var jb := _box(Vector3(3.4, 1.05, 0.85), mat_concrete)
-		jb.position = Vector3(-464.5, 0.52, jz)
+		jb.position = Vector3(-1364.5, 0.52, jz)
 		group.add_child(jb)
-		physics.register_box(-464.5, jz, 1.75, 0.48)
-	_build_sandbag_revetment(group, physics, Vector3(-463.8, 0.0, 14.5), mat_sandbag)
+		physics.register_box(-1364.5, jz, 1.75, 0.48)
+	_build_sandbag_revetment(group, physics, Vector3(-1363.8, 0.0, 14.5), mat_sandbag)
 
-	# Highway East from KPP
-	var hw1 := _box(Vector3(110.0, 0.06, 12.0), mat_asphalt, false)
-	hw1.position = Vector3(-414.5, 0.02, 0.0)
+	# Highway east from KPP to Mashgorodok outskirts: 2 lanes each way
+	# (15.5 m), longer filled stretch with guardrails, a gas station set
+	# back from the road with its own driveway, village houses, wrecks
+	# and zombie corpses.
+	var hw1 := _box(Vector3(1022.0, 0.06, 15.5), mat_asphalt, false) # ~1.5 km base-to-city run
+	hw1.position = Vector3(-864.0, 0.02, 0.0)
 	group.add_child(hw1)
-
-	var hw2 := _box(Vector3(60.0, 0.06, 12.0), ExternalAssetLoader.make_road_material("road_2x2", "asphalt_prospekt", Vector2(8.0, 1.0), 0.78), false)
+	var hw2 := _box(Vector3(62.0, 0.06, 15.5), ExternalAssetLoader.make_road_material("road_2x2", "asphalt_prospekt", Vector2(8.0, 1.0), 0.78), false)
 	hw2.position = Vector3(-177.0, 0.02, 0.0)
 	group.add_child(hw2)
-
-	for x_seg in [-452.0, -430.0, -408.0, -386.0, -190.0, -168.0]:
-		for gz in [-6.8, 6.8]:
-			var rail := _box(Vector3(18.0, 0.65, 0.25), mat_metal)
-			rail.position = Vector3(x_seg, 0.45, gz)
-			group.add_child(rail)
-			physics.register_box(x_seg, gz, 9.0, 0.25)
-
+	# Lane markings: double centre line + dashed lane dividers
+	var mat_line := StandardMaterial3D.new()
+	mat_line.albedo_color = Color(0.88, 0.86, 0.78)
+	mat_line.roughness = 0.8
+	for seg in [[-864.0, 1022.0], [-177.0, 62.0]]:
+		for cz in [-0.35, 0.35]:
+			var cl := _box(Vector3(seg[1], 0.02, 0.16), mat_line, false)
+			cl.position = Vector3(seg[0], 0.06, cz)
+			group.add_child(cl)
+		for dz in [-3.9, 3.9]:
+			var dx: float = seg[0] - seg[1] * 0.5 + 3.0
+			while dx < seg[0] + seg[1] * 0.5 - 2.0:
+				var dash := _box(Vector3(2.6, 0.02, 0.16), mat_line, false)
+				dash.position = Vector3(dx, 0.06, dz)
+				group.add_child(dash)
+				dx += 6.0
+	# Guardrails from the supplied model, both sides; gap at gas driveway
+	_build_guardrails(group, physics, -1372.0, -768.0, -8.6, 0.0, 0.0)
+	_build_guardrails(group, physics, -632.0, -356.0, -8.6, -424.0, -396.0) # no guardrail at Stary Sobor entrance
+	_build_guardrails(group, physics, -1372.0, -356.0, 8.6, 0.0, 0.0)
+	_build_guardrails(group, physics, -206.0, -148.0, -8.6, 0.0, 0.0)
+	_build_guardrails(group, physics, -206.0, -148.0, 8.6, 0.0, 0.0)
+	# Gas station set back south of the highway + driveway apron
+	var drive := _box(Vector3(30.0, 0.055, 26.0), mat_asphalt_plain, false)
+	drive.position = Vector3(-410.0, 0.025, -20.0)
+	group.add_child(drive)
+	var gas_scene: PackedScene = load("res://models/props/gas_station.glb")
+	var gas: Node3D = gas_scene.instantiate()
+	gas.position = Vector3(-410.0, 0.0, -42.0)
+	gas.scale = Vector3(0.88, 0.88, 0.88) # taller: canopy ~5.7 m, building reads at road distance
+	gas.rotation.y = PI
+	group.add_child(gas)
+	for mi in gas.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		(mi as MeshInstance3D).visibility_range_end = 300.0
+	physics.register_box(-410.0, -50.0, 16.0, 7.0, 9.0)
+	physics.register_box(-410.0, -32.0, 12.0, 3.5, 6.0)
+	var gas_sign := _box(Vector3(0.35, 7.5, 0.35), mat_metal)
+	gas_sign.position = Vector3(-424.0, 3.75, -11.0)
+	group.add_child(gas_sign)
+	var gas_sign_top := _box(Vector3(3.4, 1.7, 0.3), mat_red_tower)
+	gas_sign_top.position = Vector3(-424.0, 7.6, -11.0)
+	group.add_child(gas_sign_top)
+	# Village houses along the highway outskirts
+	var house_spots := [
+		[-452.0, 20.0, 0.1], [-438.0, 23.0, -0.08], [-424.0, 19.0, 0.15],
+		[-396.0, 21.0, -0.12], [-380.0, 24.0, 0.05], [-366.0, 19.5, -0.1],
+		[-446.0, -21.0, 3.05], [-376.0, -22.0, 3.2], [-362.0, -20.0, 3.0],
+	]
+	for hi in house_spots.size():
+		var hp: Array = house_spots[hi]
+		_build_village_house(group, physics, Vector3(hp[0], 0.0, hp[1]), hp[2], hi)
+	_build_stary_sobor(group, physics, mat_dirt)
+	_build_village_gas(group, physics, mat_dirt)
+	_build_po2_fence(group, physics)
+	_build_ural_ridge(group)
+	_build_roadside_houses(group, physics, effects)
+	_scatter_grass(group)
+	_scatter_trees(group, physics)
+	_place_road_signs(group)
+	# Zombie corpses on the road, driveway and by the houses
+	var corpse_spots := [
+		[-444.0, -2.0, 0.7], [-431.0, 3.5, 2.4], [-418.0, -14.0, 1.2],
+		[-405.0, -24.0, 2.9], [-398.0, 1.5, 0.3], [-388.0, -4.5, 1.8],
+		[-372.0, 4.0, 2.2], [-436.0, 14.0, 0.9], [-412.0, -33.0, 1.5],
+		[-186.0, -3.0, 2.0], [-164.0, 3.0, 0.5],
+	]
+	for ci in corpse_spots.size():
+		var cp: Array = corpse_spots[ci]
+		_build_corpse(group, Vector3(cp[0], 0.0, cp[1]), cp[2], ci % 12)
 	for dz in [-9.0, 9.0]:
 		var teeth := _box(Vector3(2.2, 1.1, 2.2), mat_concrete)
 		teeth.position = Vector3(-162.0, 0.55, dz)
@@ -197,29 +283,52 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		physics.register_box(-162.0, dz, 1.2, 1.2)
 
 	var outpost_root := Node3D.new()
-	outpost_root.position = Vector3(-26.0, 0.0, 20.0)
+	outpost_root.position = Vector3(88.0, 0.0, 3.0) # DK plaza, east end of prospekt Avtozavodtsev
 	group.add_child(outpost_root)
 	var outpost_stages := _build_outpost_stages(outpost_root, mat_wood, mat_metal, mat_concrete, mat_dark)
 
 	# Dense perimeter ring of Russian birch & spruce trees matching reference photo
 	if foliage != null:
-		for ti in 16:
-			var tx := -544.0 + float(ti) * 4.8
-			foliage.add_tree(Vector3(tx, 0.0, -45.5), 1 if (ti % 2 == 0) else 0)
-			foliage.add_tree(Vector3(tx, 0.0, 47.5), 0 if (ti % 3 == 0) else 1)
-		for si in 14:
-			var tz := -38.0 + float(si) * 5.8
-			foliage.add_tree(Vector3(-553.5, 0.0, tz), 1 if (si % 2 == 1) else 0)
-			if absf(tz) > 10.5:
-				foliage.add_tree(Vector3(-458.0, 0.0, tz), 0 if (si % 2 == 0) else 1)
+		if USE_REFERENCE_BASE_MODEL:
+			# Ring follows the reference-model perimeter (z -70.7..24.7),
+			# keeping the east gate / highway corridor clear.
+			for ti in 16:
+				var tx := -1444.0 + float(ti) * 4.8
+				foliage.add_tree(Vector3(tx, 0.0, -76.5), 1 if (ti % 2 == 0) else 0)
+				foliage.add_tree(Vector3(tx, 0.0, 30.5), 0 if (ti % 3 == 0) else 1)
+			for si in 18:
+				var tz := -72.0 + float(si) * 5.8
+				foliage.add_tree(Vector3(-1453.5, 0.0, tz), 1 if (si % 2 == 1) else 0)
+				if absf(tz) > 10.5:
+					foliage.add_tree(Vector3(-458.0, 0.0, tz), 0 if (si % 2 == 0) else 1)
+		else:
+			for ti in 16:
+				var tx := -1444.0 + float(ti) * 4.8
+				foliage.add_tree(Vector3(tx, 0.0, -45.5), 1 if (ti % 2 == 0) else 0)
+				foliage.add_tree(Vector3(tx, 0.0, 47.5), 0 if (ti % 3 == 0) else 1)
+			for si in 14:
+				var tz := -38.0 + float(si) * 5.8
+				foliage.add_tree(Vector3(-1453.5, 0.0, tz), 1 if (si % 2 == 1) else 0)
+				if absf(tz) > 10.5:
+					foliage.add_tree(Vector3(-458.0, 0.0, tz), 0 if (si % 2 == 0) else 1)
 
 	if effects != null:
 		effects.add_ambient_fire(Vector3(-440.0, 0.8, 7.6), 0.75)
 		effects.add_ambient_fire(Vector3(-196.0, 0.8, -8.5), 0.85)
 
-	var repair_pad_pos := Vector3(-486.0, 0.0, 12.0)
+	var repair_pad_pos := MilitaryBaseModel.REPAIR_PAD_POS if USE_REFERENCE_BASE_MODEL else Vector3(-1386.0, 0.0, 12.0)
 	_build_repair_pad(group, repair_pad_pos, mat_concrete, mat_dark)
-	var base_upgrade_nodes := _build_base_upgrade_visuals(group, mat_wood, mat_olive_steel, mat_metal, mat_dark, mat_red_tower, mat_white, mat_silver)
+	var upgrade_positions := {}
+	if USE_REFERENCE_BASE_MODEL:
+		# Placed on open ground inside the reference model, next to the
+		# matching buildings (warehouse / repair pad / HQ / barracks).
+		upgrade_positions = {
+			"armory": Vector3(-1402.4, 0.0, -51.9),
+			"repair_bay": repair_pad_pos,
+			"comms_hq": Vector3(-1399.0, 0.0, 9.3),
+			"barracks": Vector3(-1421.1, 0.0, 5.9),
+		}
+	var base_upgrade_nodes := _build_base_upgrade_visuals(group, mat_wood, mat_olive_steel, mat_metal, mat_dark, mat_red_tower, mat_white, mat_silver, upgrade_positions)
 
 	return {
 		"group": group,
@@ -230,27 +339,46 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		"road_meshes": [hw1, hw2],
 		"repair_pad_pos": repair_pad_pos,
 		"base_upgrade_nodes": base_upgrade_nodes,
+		"helipad_pos": MilitaryBaseModel.HELIPAD_POS if USE_REFERENCE_BASE_MODEL else Vector3(-1382.5, 0.0, 21.5),
+		"base_model_data": base_model_data,
 	}
 
+static func _build_boom_and_commander(group: Node3D, pivot_pos: Vector3, npc_pos: Vector3) -> Dictionary:
+	# Animated boom (MissionController rotates boom_pivot.rotation.x to -82
+	# degrees) spanning +Z from the hinge, plus the waving commander NPC.
+	var boom_pivot := Node3D.new()
+	boom_pivot.position = pivot_pos
+	group.add_child(boom_pivot)
+	for bi in 6:
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color(0.92, 0.16, 0.14) if (bi % 2 == 0) else Color(0.96, 0.96, 0.96)
+		var seg := _box(Vector3(0.14, 0.14, 1.65), bm)
+		seg.position = Vector3(0.0, 0.0, 0.85 + float(bi) * 1.65)
+		boom_pivot.add_child(seg)
+	var cmd_npc := _build_commander_npc()
+	cmd_npc.position = npc_pos
+	group.add_child(cmd_npc)
+	return {"boom_pivot": boom_pivot, "cmd_npc": cmd_npc}
+
 static func _build_po2_perimeter(group: Node3D, physics: Node, mat_po2: Material, mat_conc: Material, mat_dark: Material, mat_rust: Material) -> void:
-	# West wall (X=-542, Z=-35..37), North wall (Z=-35, X=-542..-470), South wall (Z=37, X=-542..-470), East wall (X=-470 with KPP gate gap Z=-4.8..5.6)
+	# West wall (X=-1442.0, Z=-35..37), North wall (Z=-35, X=-1442.0..-1370.0), South wall (Z=37, X=-1442.0..-1370.0), East wall (X=-1370.0 with KPP gate gap Z=-4.8..5.6)
 	var span_len := 4.5
 	# West wall
 	for i in 16:
 		var zc := -35.0 + (float(i) + 0.5) * span_len
 		var seg := _box(Vector3(0.32, 3.0, span_len - 0.25), mat_po2)
-		seg.position = Vector3(-542.0, 1.5, zc)
+		seg.position = Vector3(-1442.0, 1.5, zc)
 		group.add_child(seg)
 		var post := _box(Vector3(0.42, 3.25, 0.42), mat_conc)
-		post.position = Vector3(-542.0, 1.62, -35.0 + float(i) * span_len)
+		post.position = Vector3(-1442.0, 1.62, -35.0 + float(i) * span_len)
 		group.add_child(post)
-	var wire_w := _box(Vector3(0.28, 0.35, 72.0), mat_dark, false); wire_w.position = Vector3(-542.0, 3.22, 1.0); group.add_child(wire_w)
-	physics.register_box(-542.0, 1.0, 0.5, 36.2)
+	var wire_w := _box(Vector3(0.28, 0.35, 72.0), mat_dark, false); wire_w.position = Vector3(-1442.0, 3.22, 1.0); group.add_child(wire_w)
+	physics.register_box(-1442.0, 1.0, 0.5, 36.2)
 
 	# North & South walls
 	for wz in [-35.0, 37.0]:
 		for i in 16:
-			var xc := -542.0 + (float(i) + 0.5) * span_len
+			var xc := -1442.0 + (float(i) + 0.5) * span_len
 			if wz > 0.0 and i == 11:
 				var gate := _box(Vector3(span_len - 0.2, 2.8, 0.22), mat_rust)
 				gate.position = Vector3(xc, 1.4, wz)
@@ -260,10 +388,10 @@ static func _build_po2_perimeter(group: Node3D, physics: Node, mat_po2: Material
 				seg.position = Vector3(xc, 1.5, wz)
 				group.add_child(seg)
 			var post := _box(Vector3(0.42, 3.25, 0.42), mat_conc)
-			post.position = Vector3(-542.0 + float(i) * span_len, 1.62, wz)
+			post.position = Vector3(-1442.0 + float(i) * span_len, 1.62, wz)
 			group.add_child(post)
-		var wire_ns := _box(Vector3(72.0, 0.35, 0.28), mat_dark, false); wire_ns.position = Vector3(-506.0, 3.22, wz); group.add_child(wire_ns)
-		physics.register_box(-506.0, wz, 36.2, 0.5)
+		var wire_ns := _box(Vector3(72.0, 0.35, 0.28), mat_dark, false); wire_ns.position = Vector3(-1406.0, 3.22, wz); group.add_child(wire_ns)
+		physics.register_box(-1406.0, wz, 36.2, 0.5)
 
 	# East wall North section (Z=-35..-5) & South section (Z=5.5..37)
 	for es in [[-35.0, 6, 4.9], [5.8, 7, 4.45]]:
@@ -273,14 +401,14 @@ static func _build_po2_perimeter(group: Node3D, physics: Node, mat_po2: Material
 		for i in count:
 			var zc := start_z + (float(i) + 0.5) * step
 			var seg := _box(Vector3(0.32, 3.0, step - 0.24), mat_po2)
-			seg.position = Vector3(-470.0, 1.5, zc)
+			seg.position = Vector3(-1370.0, 1.5, zc)
 			group.add_child(seg)
 			var post := _box(Vector3(0.42, 3.25, 0.42), mat_conc)
-			post.position = Vector3(-470.0, 1.62, start_z + float(i) * step)
+			post.position = Vector3(-1370.0, 1.62, start_z + float(i) * step)
 			group.add_child(post)
 		var mid_z := start_z + float(count) * step * 0.5
-		var wire_e := _box(Vector3(0.28, 0.35, float(count) * step), mat_dark, false); wire_e.position = Vector3(-470.0, 3.22, mid_z); group.add_child(wire_e)
-		physics.register_box(-470.0, mid_z, 0.5, float(count) * step * 0.5)
+		var wire_e := _box(Vector3(0.28, 0.35, float(count) * step), mat_dark, false); wire_e.position = Vector3(-1370.0, 3.22, mid_z); group.add_child(wire_e)
+		physics.register_box(-1370.0, mid_z, 0.5, float(count) * step * 0.5)
 
 static func _build_watchtower(group: Node3D, physics: Node, pos: Vector3, mat_wood: Material, mat_dark: Material, mat_win: Material, mat_roof: Material, mat_glow: Material) -> void:
 	var n := Node3D.new()
@@ -417,7 +545,7 @@ static func _build_hangar_complex(group: Node3D, physics: Node, pos: Vector3, ma
 	# Bay 3: steel repair ramp + tracked tank hull sticking out cleanly
 	for rx in [-1.15, 1.15]:
 		var ramp := _box(Vector3(0.75, 0.45, 4.8), mat_dark); ramp.position = Vector3(pos.x + bay_w + rx, 0.25, pos.z + 5.8); ramp.rotation_degrees.x = 7.0; group.add_child(ramp)
-	var abrams := AbramsBuilder.build()
+	var abrams := T72Builder.build()
 	var a_root: Node3D = abrams["root"]
 	a_root.position = Vector3(pos.x + bay_w, 0.38, pos.z + 4.4)
 	a_root.rotation.y = PI
@@ -452,24 +580,24 @@ static func _build_fuel_and_comms_compound(group: Node3D, physics: Node, mat_sil
 	for fz in [22.5, 26.2]:
 		var cyl := CylinderMesh.new(); cyl.top_radius = 1.45; cyl.bottom_radius = 1.45; cyl.height = 5.6
 		var cmi := MeshInstance3D.new(); cmi.mesh = cyl; cmi.material_override = mat_silver
-		cmi.rotation_degrees.z = 90.0; cmi.position = Vector3(-511.0, 1.85, fz)
+		cmi.rotation_degrees.z = 90.0; cmi.position = Vector3(-1411.0, 1.85, fz)
 		group.add_child(cmi)
-		for cx in [-512.8, -509.2]:
+		for cx in [-1412.8, -1409.2]:
 			var cradle := _box(Vector3(0.7, 0.9, 2.4), mat_brick); cradle.position = Vector3(cx, 0.45, fz); group.add_child(cradle)
-	var pipe := _box(Vector3(0.3, 0.3, 4.4), mat_rust); pipe.position = Vector3(-511.0, 3.4, 24.35); group.add_child(pipe)
-	physics.register_box(-511.0, 24.35, 3.2, 3.4)
+	var pipe := _box(Vector3(0.3, 0.3, 4.4), mat_rust); pipe.position = Vector3(-1411.0, 3.4, 24.35); group.add_child(pipe)
+	physics.register_box(-1411.0, 24.35, 3.2, 3.4)
 
 	# Tall Red-and-White Lattice Radio/Radar Tower
-	var t_pos := Vector3(-502.5, 0.0, 19.5)
+	var t_pos := Vector3(-1402.5, 0.0, 19.5)
 	_build_lattice_mast(group, t_pos, 13.5, 1.9, mat_red, mat_white)
 	var dish := _box(Vector3(2.2, 1.6, 0.35), mat_dark); dish.position = t_pos + Vector3(0.0, 9.8, 1.1); dish.rotation_degrees.x = -18.0; group.add_child(dish)
 	physics.register_box(t_pos.x, t_pos.z, 1.3, 1.3)
 
 	# Olive steel shipping container + twin rusty warehouses along South fence
-	var cont := _box(Vector3(6.0, 2.6, 2.5), mat_olive); cont.position = Vector3(-499.0, 1.3, 25.5); group.add_child(cont)
-	physics.register_box(-499.0, 25.5, 3.1, 1.35)
-	_build_rusty_shed(group, physics, Vector3(-509.0, 0.0, 32.0), Vector3(8.5, 3.2, 5.2), mat_roof_rust, mat_wood, mat_dark)
-	_build_rusty_shed(group, physics, Vector3(-498.5, 0.0, 32.0), Vector3(8.5, 3.2, 5.2), mat_roof_rust, mat_wood, mat_dark)
+	var cont := _box(Vector3(6.0, 2.6, 2.5), mat_olive); cont.position = Vector3(-1399.0, 1.3, 25.5); group.add_child(cont)
+	physics.register_box(-1399.0, 25.5, 3.1, 1.35)
+	_build_rusty_shed(group, physics, Vector3(-1409.0, 0.0, 32.0), Vector3(8.5, 3.2, 5.2), mat_roof_rust, mat_wood, mat_dark)
+	_build_rusty_shed(group, physics, Vector3(-1398.5, 0.0, 32.0), Vector3(8.5, 3.2, 5.2), mat_roof_rust, mat_wood, mat_dark)
 
 static func _build_lattice_mast(parent: Node3D, base_pos: Vector3, height: float, base_w: float, mat_red: Material, mat_white: Material) -> void:
 	var n := Node3D.new(); n.position = base_pos; parent.add_child(n)
@@ -625,11 +753,11 @@ static func _build_repair_pad(group: Node3D, pos: Vector3, mat_concrete: Materia
 	sign_board.position = pos + Vector3(-3.5, 2.6, -2.8)
 	group.add_child(sign_board)
 
-static func _build_base_upgrade_visuals(group: Node3D, mat_wood: Material, mat_olive: Material, mat_metal: Material, mat_dark: Material, mat_red: Material, mat_white: Material, mat_silver: Material) -> Dictionary:
+static func _build_base_upgrade_visuals(group: Node3D, mat_wood: Material, mat_olive: Material, mat_metal: Material, mat_dark: Material, mat_red: Material, mat_white: Material, mat_silver: Material, positions: Dictionary = {}) -> Dictionary:
 	# Armory: reinforced ammo depot stack near helipad & KPP lane
 	var armory := Node3D.new()
 	armory.name = "Upgrade_Armory"
-	armory.position = Vector3(-479.0, 0.0, 8.0)
+	armory.position = positions.get("armory", Vector3(-1379.0, 0.0, 8.0))
 	armory.visible = false
 	group.add_child(armory)
 	var a_slab := _box(Vector3(5.2, 0.18, 3.8), mat_dark, false)
@@ -646,7 +774,7 @@ static func _build_base_upgrade_visuals(group: Node3D, mat_wood: Material, mat_o
 	# Repair bay: steel gantry arch & tool cabinet right over the repair pad
 	var repair_bay := Node3D.new()
 	repair_bay.name = "Upgrade_RepairBay"
-	repair_bay.position = Vector3(-486.0, 0.0, 12.0)
+	repair_bay.position = positions.get("repair_bay", Vector3(-1386.0, 0.0, 12.0))
 	repair_bay.visible = false
 	group.add_child(repair_bay)
 	for gx in [-3.4, 3.4]:
@@ -667,7 +795,7 @@ static func _build_base_upgrade_visuals(group: Node3D, mat_wood: Material, mat_o
 	# Comms HQ: secondary radar dish & red-white relay tower next to HQ
 	var comms_hq := Node3D.new()
 	comms_hq.name = "Upgrade_CommsHQ"
-	comms_hq.position = Vector3(-512.5, 0.0, -15.5)
+	comms_hq.position = positions.get("comms_hq", Vector3(-1412.5, 0.0, -15.5))
 	comms_hq.visible = false
 	group.add_child(comms_hq)
 	_build_lattice_mast(comms_hq, Vector3.ZERO, 9.6, 1.4, mat_red, mat_white)
@@ -682,7 +810,7 @@ static func _build_base_upgrade_visuals(group: Node3D, mat_wood: Material, mat_o
 	# Barracks expansion: extra green field tent module beside parade ground
 	var barracks := Node3D.new()
 	barracks.name = "Upgrade_Barracks"
-	barracks.position = Vector3(-516.5, 0.0, 6.5)
+	barracks.position = positions.get("barracks", Vector3(-1416.5, 0.0, 6.5))
 	barracks.visible = false
 	group.add_child(barracks)
 	var tent := _box(Vector3(6.4, 2.5, 4.2), mat_olive)
@@ -707,3 +835,419 @@ static func _box(sz: Vector3, mat: Material, shadow: bool = true) -> MeshInstanc
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+static func _place_house_model(group: Node3D, physics: Node, file: String, pos: Vector3, yaw: float, scale_v: float = 1.0) -> void:
+	var scene: PackedScene = load("res://models/houses/%s.glb" % file)
+	if scene == null:
+		return
+	var inst: Node3D = scene.instantiate()
+	inst.position = pos
+	inst.rotation.y = yaw
+	inst.scale = Vector3(scale_v, scale_v, scale_v)
+	group.add_child(inst)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		(mi as MeshInstance3D).visibility_range_end = 320.0
+	physics.register_box(pos.x, pos.z, 4.2 * scale_v, 3.8 * scale_v, 6.0)
+
+static func _build_stary_sobor(group: Node3D, physics: Node, mat_dirt: Material) -> void:
+	# Village "Stary Sobor" south of the highway at x=-700: muddy dirt
+	# road from the turnoff, 13 houses from the supplied models, a Dixi
+	# shop, roadside building and the optimised village scene behind.
+	var mud_mat := StandardMaterial3D.new()
+	mud_mat.albedo_texture = load("res://textures/mud_0.jpg")
+	mud_mat.uv1_scale = Vector3(2.0, 24.0, 1.0)
+	mud_mat.roughness = 0.62
+	var dirt := _box(Vector3(7.0, 0.05, 96.0), mud_mat, false)
+	dirt.position = Vector3(-700.0, 0.03, -56.0)
+	group.add_child(dirt)
+	var mud_mat2 := StandardMaterial3D.new()
+	mud_mat2.albedo_texture = load("res://textures/mud_0.jpg")
+	mud_mat2.uv1_scale = Vector3(24.0, 2.0, 1.0)
+	mud_mat2.roughness = 0.62
+	var street := _box(Vector3(96.0, 0.05, 6.5), mud_mat2, false)
+	street.position = Vector3(-700.0, 0.03, -96.0)
+	group.add_child(street)
+	for px in [-702.2, -697.8]:
+		var rut := _box(Vector3(0.9, 0.02, 96.0), ProceduralTextures.make_material("dirt", Color(0.32, 0.26, 0.20), 0.95, 0.0, Vector2(1.0, 18.0)), false)
+		rut.position = Vector3(px, 0.065, -56.0)
+		group.add_child(rut)
+	var models := ["house_old1", "house_old2", "house_old3", "house_country"]
+	var spots := [
+		[-728.0, -84.0, 0.0], [-714.0, -84.0, 0.06], [-686.0, -84.0, -0.05], [-672.0, -84.0, 0.0],
+		[-728.0, -108.0, PI], [-714.0, -108.0, PI + 0.05], [-686.0, -108.0, PI - 0.04], [-672.0, -108.0, PI],
+		[-712.0, -52.0, PI * 0.5], [-712.0, -68.0, PI * 0.5], [-688.0, -60.0, -PI * 0.5], [-688.0, -76.0, -PI * 0.5],
+		[-700.0, -122.0, 0.0], [-742.0, -84.0, 0.04], [-658.0, -84.0, -0.03],
+		[-742.0, -108.0, PI], [-658.0, -108.0, PI + 0.04], [-714.0, -122.0, 0.05],
+		[-686.0, -122.0, -0.04], [-728.0, -122.0, 0.0], [-672.0, -122.0, 0.03],
+		[-712.0, -36.0, PI * 0.5], [-688.0, -44.0, -PI * 0.5],
+	]
+	for i in spots.size():
+		var sp: Array = spots[i]
+		_place_house_model(group, physics, models[i % models.size()], Vector3(sp[0], 0.0, sp[1]), float(sp[2]), 1.15)
+	_place_house_model(group, physics, "dixi", Vector3(-700.0, 0.0, -84.0), 0.0, 0.85)
+	_place_house_model(group, physics, "roadside", Vector3(-688.0, 0.0, -34.0), -PI * 0.5, 1.1)
+	# Optimised whole-village scene as backdrop further south
+	var vscene: PackedScene = load("res://models/houses/village_scene.glb")
+	if vscene != null:
+		var vinst: Node3D = vscene.instantiate()
+		vinst.position = Vector3(-660.0, -1.5, -235.0)
+		vinst.rotation.y = PI * 0.5
+		vinst.scale = Vector3(0.55, 0.8, 0.55)
+		group.add_child(vinst)
+		for mi in vinst.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(mi as MeshInstance3D).visibility_range_end = 420.0
+	for ci in 6:
+		_build_corpse(group, Vector3(-706.0 + ci * 3.1, 0.0, -88.0 + (ci % 3) * 5.0), ci * 1.1, ci % 12)
+
+
+static func _scatter_grass(group: Node3D) -> void:
+	# Cross-quad grass tufts from the supplied models' blade textures:
+	# highway shoulders, village yards, fields and city edges.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	for variant in 2:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1.15, 0.72)
+		quad.center_offset = Vector3(0, 0.34, 0)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/wind_grass.gdshader")
+		mat.set_shader_parameter("albedo_tex", load("res://textures/grass_blades.png" if variant == 0 else "res://textures/grass_blades2.png"))
+		wind_mats.append(mat)
+		quad.material = mat
+		var spots: Array[Vector3] = []
+		for i in 1500:
+			var zone := rng.randf()
+			var pos := Vector3.ZERO
+			if zone < 0.45: # highway shoulders along the long run
+				pos = Vector3(rng.randf_range(-1370.0, -150.0), 0.0, (10.5 + rng.randf_range(0.0, 16.0)) * (1.0 if rng.randf() < 0.5 else -1.0))
+			elif zone < 0.75: # Stary Sobor yards and dirt road edges
+				pos = Vector3(rng.randf_range(-748.0, -652.0), 0.0, rng.randf_range(-128.0, -18.0))
+				if absf(pos.x + 700.0) < 4.5 or absf(pos.z + 96.0) < 4.0:
+					pos.x += 9.0
+			else: # fields / Mashgorodok and city fringes
+				pos = Vector3(rng.randf_range(-380.0, 130.0), 0.0, rng.randf_range(14.0, 90.0) * (1.0 if rng.randf() < 0.5 else -1.0))
+			spots.append(pos)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = quad
+		mm.instance_count = spots.size() * 2
+		for i in spots.size():
+			var sc := rng.randf_range(0.75, 1.5)
+			var yaw := rng.randf() * PI
+			mm.set_instance_transform(i * 2, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), spots[i]))
+			mm.set_instance_transform(i * 2 + 1, Transform3D(Basis(Vector3.UP, yaw + PI * 0.5).scaled(Vector3(sc, sc, sc)), spots[i]))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.custom_aabb = AABB(Vector3(-1450.0, -1.0, -160.0), Vector3(1650.0, 4.0, 320.0))
+		group.add_child(mmi)
+
+
+static func _scatter_trees(group: Node3D, physics: Node) -> void:
+	# Supplied tree models with wind-sway shader (branches move more
+	# than the trunk) and trunk collision.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	var tree_mat := ShaderMaterial.new()
+	tree_mat.shader = load("res://shaders/wind_tree.gdshader")
+	wind_mats.append(tree_mat)
+	var files := ["tree1", "tree2", "poplar"]
+	var spots: Array[Vector3] = []
+	for i in 210:
+		var zone := rng.randf()
+		var pos := Vector3.ZERO
+		if zone < 0.45:
+			pos = Vector3(rng.randf_range(-1370.0, -160.0), 0.0, rng.randf_range(14.0, 46.0) * (1.0 if rng.randf() < 0.5 else -1.0))
+		elif zone < 0.72:
+			pos = Vector3(rng.randf_range(-752.0, -648.0), 0.0, rng.randf_range(-132.0, -20.0))
+			if absf(pos.x + 700.0) < 6.0 or absf(pos.z + 96.0) < 5.5:
+				pos.x += 14.0
+		else:
+			pos = Vector3(rng.randf_range(-370.0, 135.0), 0.0, rng.randf_range(16.0, 80.0) * (1.0 if rng.randf() < 0.5 else -1.0))
+		spots.append(pos)
+	for i in spots.size():
+		var scene: PackedScene = load("res://models/props/%s.glb" % files[i % 3])
+		var inst: Node3D = scene.instantiate()
+		inst.position = spots[i]
+		inst.rotation.y = rng.randf() * TAU
+		var sc := rng.randf_range(0.85, 1.3)
+		inst.scale = Vector3(sc, sc, sc)
+		group.add_child(inst)
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).set_surface_override_material(0, tree_mat)
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			(mi as MeshInstance3D).visibility_range_end = 260.0
+		physics.register_box(spots[i].x, spots[i].z, 0.38, 0.38, 9.0)
+
+static func update_wind(wind: Vector3, strength: float, player_pos: Vector3) -> void:
+	var dir := Vector2(wind.x, wind.z)
+	if dir.length() > 0.01:
+		dir = dir.normalized()
+	for m in wind_mats:
+		(m as ShaderMaterial).set_shader_parameter("wind_dir", dir)
+		(m as ShaderMaterial).set_shader_parameter("wind_strength", clampf(strength, 0.05, 1.0))
+		(m as ShaderMaterial).set_shader_parameter("player_pos", player_pos)
+
+
+static func _place_road_signs(group: Node3D) -> void:
+	var signs := [
+		[Vector3(-1366, 0, -11), "ВОЕННАЯ БАЗА"],
+		[Vector3(-686, 0, -11), "СТАРЫЙ СОБОР"],
+		[Vector3(-356, 0, -11), "МАШГОРОДОК"],
+		[Vector3(-150, 0, -11), "МИАСС"],
+	]
+	for spec in signs:
+		var scene: PackedScene = load("res://models/props/road_sign.glb")
+		var inst: Node3D = scene.instantiate()
+		inst.position = spec[0]
+		inst.rotation.y = PI * 0.5
+		inst.scale = Vector3(1.6, 1.6, 1.6)
+		group.add_child(inst)
+		var label := Label3D.new()
+		label.text = spec[1]
+		label.font_size = 96
+		label.pixel_size = 0.0038
+		label.modulate = Color(0.05, 0.07, 0.10, 1.0)
+		label.outline_size = 0
+		label.no_depth_test = false
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.position = (spec[0] as Vector3) + Vector3(0, 2.55, 0.22)
+		var plate := MeshInstance3D.new()
+		var pb := BoxMesh.new()
+		pb.size = Vector3(3.4, 0.72, 0.06)
+		plate.mesh = pb
+		var pm := StandardMaterial3D.new()
+		pm.albedo_color = Color(0.93, 0.93, 0.90)
+		pm.roughness = 0.6
+		plate.material_override = pm
+		plate.position = (spec[0] as Vector3) + Vector3(0, 2.55, 0.10)
+		group.add_child(plate)
+		group.add_child(label)
+
+static func _build_guardrails(group: Node3D, physics: Node, x0: float, x1: float, z: float, gap0: float, gap1: float) -> void:
+	# Visible galvanised W-beam on posts with red reflectors, built as
+	# MultiMeshes; every 4.34 m segment is breakable under the BTR.
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = Vector3(4.34, 0.34, 0.09)
+	var beam_mat := StandardMaterial3D.new()
+	beam_mat.albedo_color = Color(0.78, 0.82, 0.86)
+	beam_mat.metallic = 0.72
+	beam_mat.roughness = 0.34
+	beam_mesh.material = beam_mat
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.14, 0.78, 0.14)
+	var post_mat := StandardMaterial3D.new()
+	post_mat.albedo_color = Color(0.45, 0.47, 0.50)
+	post_mat.metallic = 0.5
+	post_mat.roughness = 0.5
+	post_mesh.material = post_mat
+	var refl_mesh := BoxMesh.new()
+	refl_mesh.size = Vector3(0.22, 0.12, 0.05)
+	var refl_mat := StandardMaterial3D.new()
+	refl_mat.albedo_color = Color(0.9, 0.12, 0.10)
+	refl_mat.emission_enabled = true
+	refl_mat.emission = Color(0.9, 0.1, 0.08)
+	refl_mat.emission_energy_multiplier = 0.7
+	refl_mesh.material = refl_mat
+	var spots: Array[float] = []
+	var x := x0
+	while x < x1:
+		if gap1 <= gap0 or x < gap0 or x > gap1:
+			spots.append(x)
+		x += 4.34
+	var mmis: Array = []
+	for spec in [[beam_mesh, 0.72], [post_mesh, 0.39], [refl_mesh, 0.72]]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = spec[0]
+		mm.instance_count = spots.size()
+		for i in spots.size():
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(spots[i], spec[1], z)))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.custom_aabb = AABB(Vector3(-1500.0, -2.0, -40.0), Vector3(1700.0, 8.0, 80.0))
+		group.add_child(mmi)
+		mmis.append(mmi)
+	for i in spots.size():
+		var box_id: int = physics.register_breakable_box(spots[i], z, 2.17, 0.28, 1.0)
+		_guard_segments.append({"x": spots[i], "z": z, "mmis": mmis, "idx": i, "box": box_id, "broken": false, "physics": physics})
+
+static func break_guardrails_near(pos: Vector3, speed: float) -> int:
+	var broken := 0
+	for seg in _guard_segments:
+		if bool(seg["broken"]):
+			continue
+		var dx := pos.x - float(seg["x"])
+		var dz := pos.z - float(seg["z"])
+		if dx * dx < 30.0 and dz * dz < 13.0: # BTR weight breaks it before collision stops the hull
+			seg["broken"] = true
+			broken += 1
+			var hide := Transform3D(Basis(Vector3.RIGHT, 1.35).scaled(Vector3(1, 1, 1)), Vector3(seg["x"], 0.10, seg["z"] + (1.2 if seg["z"] > 0.0 else -1.2)))
+			for mmi in seg["mmis"]:
+				(mmi as MultiMeshInstance3D).multimesh.set_instance_transform(int(seg["idx"]), hide)
+			(seg["physics"] as Node).break_box(int(seg["box"]))
+	return broken
+
+static func _build_village_house(group: Node3D, physics: Node, pos: Vector3, yaw: float, seed_i: int) -> void:
+	var house := Node3D.new()
+	house.position = pos
+	house.rotation.y = yaw
+	group.add_child(house)
+	var wall_cols := [Color(0.72, 0.62, 0.48), Color(0.62, 0.58, 0.52), Color(0.55, 0.62, 0.55), Color(0.70, 0.55, 0.42)]
+	var mat_wall := ProceduralTextures.make_material("wood_log", wall_cols[seed_i % wall_cols.size()], 0.9)
+	var mat_roof := ProceduralTextures.make_material("roof_rust" if seed_i % 2 == 0 else "roof_slate", Color.WHITE, 0.85)
+	if _voxels != null:
+		_voxels.register_building(pos.x, pos.z, 7.5, 3.4, 6.0, wall_cols[seed_i % wall_cols.size()], yaw, "wood")
+	else:
+		var body := _box(Vector3(7.5, 3.4, 6.0), mat_wall)
+		body.position = Vector3(0.0, 1.7, 0.0)
+		house.add_child(body)
+	for side in [-1.0, 1.0]:
+		var slope := _box(Vector3(8.3, 0.18, 3.9), mat_roof)
+		slope.position = Vector3(0.0, 4.35, side * 1.55)
+		slope.rotation.x = side * 0.62
+		house.add_child(slope)
+	var mat_win2 := StandardMaterial3D.new()
+	mat_win2.albedo_color = Color(0.08, 0.10, 0.13)
+	mat_win2.roughness = 0.3
+	for wx in [-2.4, 0.0, 2.4]:
+		var win := _box(Vector3(1.1, 1.3, 0.12), mat_win2, false)
+		win.position = Vector3(wx, 1.9, -3.04)
+		house.add_child(win)
+	var door := _box(Vector3(1.0, 2.1, 0.12), mat_wall, false)
+	door.position = Vector3(1.2, 1.05, 3.04)
+	house.add_child(door)
+	var chimney := _box(Vector3(0.6, 1.6, 0.6), ProceduralTextures.make_material("brick_red", Color.WHITE, 0.9))
+	chimney.position = Vector3(-2.2, 5.2, 0.0)
+	house.add_child(chimney)
+	physics.register_box(pos.x, pos.z, 4.0, 3.3, 5.0)
+
+static func _build_corpse(group: Node3D, pos: Vector3, yaw: float, variant: int) -> void:
+	var scene: PackedScene = load("res://models/zombies/lod_%d.glb" % variant)
+	var inst: Node3D = scene.instantiate()
+	var holder := Node3D.new()
+	holder.position = pos + Vector3(0.0, 0.22, 0.0)
+	holder.rotation.y = yaw
+	inst.rotation.x = -PI * 0.5
+	inst.scale = Vector3(0.84, 0.84, 0.84)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).get_surface_override_material(0)
+		if m == null and (mi as MeshInstance3D).mesh != null:
+			m = (mi as MeshInstance3D).mesh.surface_get_material(0)
+		if m is StandardMaterial3D:
+			var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+			dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+			(mi as MeshInstance3D).set_surface_override_material(0, dup)
+	holder.add_child(inst)
+	group.add_child(holder)
+	var mat_blood := StandardMaterial3D.new()
+	mat_blood.albedo_texture = ProceduralTextures.get_texture("blood_splatter")
+	mat_blood.albedo_color = Color(0.66, 0.08, 0.08, 0.9)
+	mat_blood.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_blood.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var pool := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.4, 1.6)
+	pool.mesh = pm
+	pool.material_override = mat_blood
+	pool.position = pos + Vector3(0.0, 0.07, 0.0)
+	pool.rotation.y = yaw
+	group.add_child(pool)
+
+
+static func _build_ural_ridge(group: Node3D) -> void:
+	# Ural ridge backdrop: rocky forested ranges north and south.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1917
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.36, 0.38, 0.36)
+	rock_mat.roughness = 0.95
+	var forest_mat := StandardMaterial3D.new()
+	forest_mat.albedo_color = Color(0.16, 0.26, 0.15)
+	forest_mat.roughness = 0.95
+	for side in [-1.0, 1.0]:
+		for i in 46:
+			var x := -1500.0 + i * 38.0 + rng.randf_range(-9.0, 9.0)
+			var h := rng.randf_range(26.0, 58.0)
+			var peak := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = rng.randf_range(2.0, 7.0)
+			cone.bottom_radius = rng.randf_range(34.0, 58.0)
+			cone.height = h
+			cone.radial_segments = 7
+			peak.mesh = cone
+			peak.material_override = rock_mat if i % 3 == 0 else forest_mat
+			peak.position = Vector3(x, h * 0.5 - 2.0, side * rng.randf_range(185.0, 235.0))
+			peak.rotation.y = rng.randf() * TAU
+			peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			group.add_child(peak)
+		# rocky outcrops nearer the road
+		for i in 26:
+			var rock := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			var sc := rng.randf_range(1.2, 3.6)
+			bm.size = Vector3(sc, sc * 0.62, sc * 0.8)
+			rock.mesh = bm
+			rock.material_override = rock_mat
+			rock.position = Vector3(rng.randf_range(-1420.0, 80.0), sc * 0.24, side * rng.randf_range(46.0, 120.0))
+			rock.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+			group.add_child(rock)
+
+
+static func _build_roadside_houses(group: Node3D, physics: Node, effects: Node) -> void:
+	# Village houses along both sides of the highway: some burning,
+	# some with open doors and corpses, zombies already in the area.
+	var models := ["house_old1", "house_old2", "house_old3", "house_country"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4320
+	var idx := 0
+	for side in [-1.0, 1.0]:
+		var x := -1310.0
+		while x < -390.0:
+			if absf(x + 700.0) > 70.0 and absf(x + 410.0) > 45.0:
+				var z: float = side * rng.randf_range(19.0, 27.0)
+				var yaw := PI if side < 0.0 else 0.0
+				_place_house_model(group, physics, models[idx % models.size()], Vector3(x, 0, z), yaw + rng.randf_range(-0.08, 0.08), 1.1)
+				# open door: dark doorway facing the road
+				var door := MeshInstance3D.new()
+				var db := BoxMesh.new()
+				db.size = Vector3(1.0, 2.1, 0.08)
+				door.mesh = db
+				var dm := StandardMaterial3D.new()
+				dm.albedo_color = Color(0.03, 0.03, 0.03)
+				door.material_override = dm
+				door.position = Vector3(x + rng.randf_range(-1.5, 1.5), 1.05, z - side * 3.6)
+				group.add_child(door)
+				if idx % 3 == 0 and effects != null:
+					effects.add_ambient_fire(Vector3(x, 1.6, z), 1.15)
+				if idx % 2 == 0:
+					_build_corpse(group, Vector3(x + 2.2, 0, z - side * 5.2), rng.randf() * TAU, idx % 12)
+				idx += 1
+			x += rng.randf_range(78.0, 118.0)
+
+
+static func _build_village_gas(group: Node3D, physics: Node, mat_dirt: Material) -> void:
+	pass # soviet gas station removed by Sasha
+
+static func _build_po2_fence(group: Node3D, physics: Node) -> void:
+	# Supplied PO-2 concrete fence panels along the base east perimeter.
+	var scene: PackedScene = load("res://models/props/fence_po2.glb")
+	if scene == null:
+		return
+	for i in 34:
+		var z := -68.0 + float(i) * 2.9
+		if z > -6.0 and z < 8.0:
+			continue # gate opening
+		var inst: Node3D = scene.instantiate()
+		inst.position = Vector3(-1374.5, 1.55, z)
+		inst.scale = Vector3(2.2, 2.2, 2.05)
+		inst.rotation.y = PI * 0.5
+		group.add_child(inst)
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			(mi as MeshInstance3D).visibility_range_end = 260.0

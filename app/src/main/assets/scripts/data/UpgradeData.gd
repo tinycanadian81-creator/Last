@@ -3,21 +3,29 @@ class_name UpgradeData
 
 # Economy catalog: unlockable vehicles, 6 vehicle upgrade tracks, and 4 base facilities.
 
-const VEHICLE_ORDER: Array[String] = ["btr80a", "abrams", "tigr", "ural"]
+const VEHICLE_ORDER: Array[String] = ["btr80a", "abrams", "bmp2", "tigr", "ural"]
 
 const VEHICLES := {
 	"btr80a": {
 		"name": "БТР-80А (№300)",
 		"role": "Колёсная БМП 8×8 • 30мм 2А72",
-		"desc": "Сбалансированная боевая машина с высокой скорострельностью, ПКТ и десантом.",
+		"desc": "30-мм автоматическая пушка 2А72, спаренный ПКТ и десант. Сбалансированная боевая машина с высокой скорострельностью.",
 		"cost_credits": 0,
 		"cost_scrap": 0,
 		"default_unlocked": true,
 	},
 	"abrams": {
-		"name": "M1A2 Abrams",
+		"name": "Т-72 «Урал»",
 		"role": "Тяжёлый ОБТ • 120мм M256",
 		"desc": "Тяжёлая броня, мощный таран и фугасный залп большого радиуса (5.4м).",
+		"cost_credits": 0,
+		"cost_scrap": 0,
+		"default_unlocked": true,
+	},
+	"bmp2": {
+		"name": "БМП-2",
+		"role": "Гусеничная БМП • 30мм 2А42",
+		"desc": "30-мм пушка 2А42, гусеницы и десант. Быстрая и злая.",
 		"cost_credits": 0,
 		"cost_scrap": 0,
 		"default_unlocked": true,
@@ -25,7 +33,7 @@ const VEHICLES := {
 	"tigr": {
 		"name": "ГАЗ «Тигр»",
 		"role": "Быстрый бронеавтомобиль • Корд 12.7мм",
-		"desc": "Максимальная манёвренность и скорость. Автопушка Корд отлично косит орду.",
+		"desc": "Максимальная манёвренность и скорость. Крупнокалиберный пулемёт «Корд» отлично косит орду.",
 		"cost_credits": 220,
 		"cost_scrap": 25,
 		"default_unlocked": false,

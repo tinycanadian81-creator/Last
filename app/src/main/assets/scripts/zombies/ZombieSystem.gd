@@ -5,7 +5,7 @@ class_name ZombieSystem
 #   ZombieCrowdManager, ZombiePerception, ZombieNavigation, ZombieStateMachine,
 #   ZombieCombat, ZombieDamage, ZombieAnimation.
 # Preserves full API compatibility with GameMain, MissionController, ProjectileSystem,
-# InfantrySquad, TigrSupportUnit, Mi8Helicopter, PlayerVehicle, and WorldPhysicsManager.
+# InfantrySquad, TigrSupportUnit, Mi24Helicopter, PlayerVehicle, and WorldPhysicsManager.
 
 const Cfg := preload("res://scripts/core/GameConfig.gd")
 const CrowdCls := preload("res://scripts/zombies/ZombieCrowdManager.gd")
@@ -34,11 +34,12 @@ var _combat: ZombieCombat = CombatCls.new()
 var _damage: ZombieDamage = DmgCls.new()
 var _anim: ZombieAnimation = AnimCls.new()
 
-var _mmi: MultiMeshInstance3D
+var _mmis: Array[MultiMeshInstance3D] = []
 var _hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -100.0, 0.0))
 var _diag_logged_tier0_first: bool = false
 var _last_effects: Node = null
 var _last_t: float = 0.0
+var _groan_timer: float = 1.0
 
 func _ready() -> void:
 	_crowd.init_pool(MAX_ZOMBIES)
@@ -47,20 +48,29 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.86
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # baked LOD winding is mirrored
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = AnimCls.build_silhouette_mesh()
-	mm.instance_count = MAX_ZOMBIES
-	for i in MAX_ZOMBIES:
-		mm.set_instance_transform(i, _hide_xf)
-
-	_mmi = MultiMeshInstance3D.new()
-	_mmi.multimesh = mm
-	_mmi.material_override = mat
-	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_mmi)
+	# Mid LOD: 12 baked low-poly pack models (~750 tris) in MultiMeshes,
+	# one per variant, so distant zombies are real models, not silhouettes.
+	for variant in AnimCls.PACK_FILES.size():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var lod_scene: PackedScene = load("res://models/zombies/lod_%d.glb" % variant)
+		var lod_inst: Node3D = lod_scene.instantiate()
+		var lod_mi := lod_inst.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		mm.mesh = lod_mi.mesh
+		lod_inst.free()
+		mm.instance_count = MAX_ZOMBIES
+		mm.visible_instance_count = 0
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # blob+tier0 shadows only: horde shadow pass was a heater
+		mmi.custom_aabb = AABB(Vector3(-1550.0, -5.0, -250.0), Vector3(1800.0, 20.0, 500.0))
+		add_child(mmi)
+		_mmis.append(mmi)
+		_anim.lod_mms.append(mm)
 
 	_anim.init_pool(self, ANIM_POOL_SIZE)
 
@@ -74,11 +84,11 @@ func _on_building_collapsed(_building_id: int, _center: Vector3) -> void:
 func set_anim_pool_limit(limit: int) -> void:
 	_anim.set_pool_limit(limit)
 	var released := _anim.release_excess_slots(zombies, _last_effects)
-	if _mmi != null and _mmi.multimesh != null:
-		var mm := _mmi.multimesh
-		for zi in released:
-			if zi >= 0 and zi < zombies.size() and bool(zombies[zi]["alive"]) and String(zombies[zi]["kind"]) != "boss":
-				_anim.update_multimesh_instance(mm, zi, zombies[zi], _last_t)
+	_anim.begin_lod_frame()
+	for zi in released:
+		if zi >= 0 and zi < zombies.size() and bool(zombies[zi]["alive"]) and String(zombies[zi]["kind"]) != "boss":
+			_anim.update_multimesh_instance(zombies[zi], _last_t)
+	_anim.end_lod_frame()
 
 func invalidate_navigation() -> void:
 	_nav.invalidate()
@@ -95,9 +105,8 @@ func clear_all() -> void:
 	_diag_logged_tier0_first = false
 	_last_t = 0.0
 	_sync_stats()
-	var mm := _mmi.multimesh
-	for i in MAX_ZOMBIES:
-		mm.set_instance_transform(i, _hide_xf)
+	for mmi in _mmis:
+		mmi.multimesh.visible_instance_count = 0
 
 func spawn_zombie(pos: Vector3, kind: String = "slow", zone: String = "city") -> int:
 	var idx := _crowd.alloc_and_spawn(pos, kind, zone)
@@ -110,13 +119,16 @@ func spawn_zombie(pos: Vector3, kind: String = "slow", zone: String = "city") ->
 func populate_initial_world(physics: Node) -> void:
 	clear_all()
 	# Highway pickets
-	for i in 22:
-		var x := -445.0 + float(i) * 4.2 + randf_range(-1.5, 1.5)
+	for i in 90:
+		var x := -1360.0 + float(i) * 11.0 + randf_range(-3.0, 3.0)
 		var z := randf_range(-12.0, 12.0)
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(i, i > 4), "highway")
 
-	# Village Beregovoy initial zombies (~65)
-	for i in 65:
+	# Stary Sobor village zombies
+	for i in 42:
+		spawn_zombie(Vector3(randf_range(-740.0, -660.0), 0.0, randf_range(-118.0, -40.0)), _crowd.pick_spawn_kind(i, true), "highway")
+	# Mashgorodok initial zombies, denser around Medeo/prospekt
+	for i in 130:
 		var x := randf_range(-345.0, -215.0)
 		var z := randf_range(-34.0, 34.0)
 		if physics != null and physics.is_point_blocked(x, z, 0.7):
@@ -124,13 +136,14 @@ func populate_initial_world(physics: Node) -> void:
 			z = randf_range(-9.0, 9.0)
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(i, true), "village")
 
-	# Miass City massive garrison (~780 zombies across all blocks & streets)
+	# Miass Avtozavod district garrison (~1020 zombies across the real
+	# prospekt Avtozavodtsev blocks, DK square and Predzavodskaya square)
 	var spawned := 0
 	var attempts := 0
-	while spawned < 780 and attempts < 2400:
+	while spawned < 1020 and attempts < 4600:
 		attempts += 1
-		var x := randf_range(-132.0, 134.0)
-		var z := randf_range(-112.0, 112.0)
+		var x := randf_range(-138.0, 140.0)
+		var z := randf_range(-105.0, 95.0)
 		if physics != null and physics.is_point_blocked(x, z, 0.7):
 			continue
 		spawn_zombie(Vector3(x, 0.0, z), _crowd.pick_spawn_kind(spawned, true), "city")
@@ -151,15 +164,16 @@ func spawn_village_wave(count: int, center: Vector3, physics: Node) -> int:
 
 func spawn_city_horde(count: int, center: Vector3, physics: Node) -> int:
 	var added := 0
+	# Horde converges on the DK plaza outpost from the district streets.
 	var anchors := [
-		Vector3(-96, 0, -76), Vector3(0, 0, -86), Vector3(92, 0, -76),
-		Vector3(-106, 0, 0), Vector3(114, 0, 0),
-		Vector3(-88, 0, 78), Vector3(12, 0, 86), Vector3(96, 0, 76),
+		Vector3(40, 0, -60), Vector3(88, 0, -72), Vector3(130, 0, -42),
+		Vector3(28, 0, 0), Vector3(134, 0, 0),
+		Vector3(40, 0, 58), Vector3(88, 0, 66), Vector3(128, 0, 48),
 	]
 	for i in count:
 		var a: Vector3 = anchors[i % anchors.size()]
 		var off := Vector3(randf_range(-10.0, 10.0), 0.0, randf_range(-10.0, 10.0))
-		var p := Vector3(clampf(a.x + off.x, -135.0, 135.0), 0.0, clampf(a.z + off.z, -118.0, 118.0))
+		var p := Vector3(clampf(a.x + off.x, -140.0, 142.0), 0.0, clampf(a.z + off.z, -108.0, 98.0))
 		if p.distance_to(center) < 18.0:
 			p = a
 		if physics != null and physics.is_point_blocked(p.x, p.z, 0.6):
@@ -192,7 +206,7 @@ func damage_zombie(z: Dictionary, dmg: float, effects: Node, audio: Node, by_ram
 	var res := _damage.apply_damage(z, dmg, hit_dir, eff_kind, _crowd, _combat, effects, audio, bus)
 	var kills := int(res["kills"])
 	if kills > 0:
-		_mmi.multimesh.set_instance_transform(int(z["idx"]), _hide_xf)
+		_anim.hide_lod_instance(z)
 		if String(z["kind"]) == "boss":
 			_anim.remove_boss_visual(effects)
 		if bool(res["should_detonate"]):
@@ -236,7 +250,39 @@ func _sync_stats() -> void:
 	ram_streak = _damage.ram_streak
 	boss_killed = _damage.boss_killed
 
+var _dust_timer: float = 0.0
+var _director_timer: float = 4.0
 func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node, effects: Node, audio: Node) -> void:
+	# Spawn director (Zombie Driver logic): budget of active zombies,
+	# reinforcements run out of buildings around the player.
+	_director_timer -= dt
+	if _director_timer <= 0.0 and player != null:
+		_director_timer = 5.0
+		var near_active := 0
+		for z in zombies:
+			if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(player.position) < 8100.0:
+				near_active += 1
+		if near_active < 400:
+			for i in 20: # spawner_zombie_limit=20 like Zombie Driver
+				var ang := randf() * TAU
+				var dist := randf_range(48.0, 72.0)
+				var sp: Vector3 = player.position + Vector3(cos(ang) * dist, 0, sin(ang) * dist)
+				# Keep spawns at least 200m east of the base.
+				if sp.x < -1200.0:
+					sp.x = -1200.0 + randf_range(0.0, 40.0)
+				spawn_zombie(sp, "runner" if i % 4 == 0 else "slow", "city")
+	# Crowd dust: shuffling horde raises dust around the player squad.
+	_dust_timer -= dt
+	if _dust_timer <= 0.0 and effects != null and player != null:
+		_dust_timer = 0.30
+		var near := 0
+		for z in zombies:
+			if bool(z.get("alive", false)) and (z["pos"] as Vector3).distance_squared_to(player.position) < 3600.0:
+				near += 1
+				if near % 24 == 0:
+					effects.spawn_dust((z["pos"] as Vector3) + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)), Vector3(randf_range(-0.4, 0.4), 0.5, randf_range(-0.4, 0.4)), 1.25)
+		if near > 60:
+			_dust_timer = 0.18
 	if player == null:
 		return
 	_last_effects = effects
@@ -246,6 +292,18 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 	var p_radius: float = float(player.get_hull_radius()) if player.has_method("get_hull_radius") else 2.15
 	var bus := get_node_or_null("/root/EventBus")
 
+	# Ambient groans from a random nearby zombie (voice-capped in AudioManager)
+	_groan_timer -= dt
+	if _groan_timer <= 0.0:
+		_groan_timer = randf_range(0.9, 2.4)
+		if audio != null and audio.has_method("play_zombie_at") and not zombies.is_empty():
+			for attempt in 8:
+				var rz: Dictionary = zombies[randi() % zombies.size()]
+				if bool(rz.get("alive", false)):
+					var rp: Vector3 = rz["pos"]
+					if rp.distance_squared_to(p_pos) < 3600.0:
+						audio.play_zombie_at("groan", rp)
+						break
 	_combat.tick(dt)
 	_damage.tick(dt)
 	_perception.tick_noises(dt)
@@ -265,8 +323,8 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			if s_id >= 0 and s_id < 63:
 				alive_soldier_mask |= (1 << s_id)
 
-	var mm := _mmi.multimesh
 	var nearby: Array[Dictionary] = []
+	_anim.begin_lod_frame()
 
 	for i in MAX_ZOMBIES:
 		var z: Dictionary = zombies[i]
@@ -339,6 +397,8 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 
 		var sm := StateCls.step(z, dt, perc, in_atk_range, float(arch["windup"]))
 		if bool(sm["attack_release"]):
+			if audio != null and audio.has_method("play_zombie_at") and randf() < 0.30:
+				audio.play_zombie_at("scream" if randf() < 0.6 else "screech", pos)
 			var expl_detonate := _combat.execute_attack(z, bool(z["tgt_is_soldier"]), int(z["tgt_soldier_idx"]), player, infantry, effects)
 			if expl_detonate:
 				if damage_zombie(z, 999.0, effects, audio, false, Vector3.ZERO, "exploder") > 0:
@@ -354,21 +414,30 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 			var move_dir := Vector3.ZERO
 			var mmode := String(sm["move_mode"])
 			if mmode == "chase" or mmode == "investigate":
-				move_dir = _nav.sample_flow_dir(pos, z["tgt_pos"], bool(sm["use_flow"]))
+				var goal_pos: Vector3 = z["tgt_pos"]
+				if mmode == "chase" and not bool(z["tgt_is_soldier"]) and d2_p < 196.0:
+					# Spread around the hull instead of queueing at one point:
+					# each zombie owns a slot angle around the vehicle.
+					var slot_a := float(z["phase"]) * 2.399963
+					goal_pos = p_pos + Vector3(cos(slot_a), 0.0, sin(slot_a)) * (p_radius + 0.55)
+				move_dir = _nav.sample_flow_dir(pos, goal_pos, bool(sm["use_flow"]) and d2_p >= 196.0)
 			elif mmode == "wander":
 				var wand := t * 0.55 + float(z["phase"])
 				move_dir = Vector3(cos(wand), 0.0, sin(wand))
-			if d2_p < 5625.0 and move_dir.length_squared() > 0.001:
+			if d2_p < 2025.0 and move_dir.length_squared() > 0.001:
 				var sep := _nav.compute_separation(z, zombies, _crowd.grid)
 				move_dir = (move_dir + sep * 0.95).normalized()
 			if move_dir.length_squared() > 0.001:
 				var tgt_yaw := atan2(-move_dir.x, -move_dir.z)
 				z["yaw"] = lerp_angle(float(z["yaw"]), tgt_yaw, clampf(dt * 9.0, 0.0, 1.0))
-				next_pos += move_dir * (float(z["speed"]) * float(sm["speed_mult"]) * dt)
+				var lunge := 1.0
+				if mmode == "chase" and d2_p > 6.0 and d2_p < 20.0:
+					lunge = 1.45 # final lunge onto the vehicle
+				next_pos += move_dir * (float(z["speed"]) * float(sm["speed_mult"]) * lunge * dt)
 		next_pos.y = 0.0
 
 		var zr := float(z["r"])
-		if world_physics != null and d2_p < 10000.0:
+		if world_physics != null and d2_p < 3600.0:
 			var col_r: Dictionary = world_physics.resolve_circle(next_pos, zr, 0.0, false)
 			next_pos = col_r["pos"]
 		next_pos.x = clampf(next_pos.x, Cfg.MAP_MIN_X + zr, Cfg.MAP_MAX_X - zr)
@@ -380,7 +449,7 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		# Player vehicle ramming / collision scaled by archetype mass
 		var ram_res := _damage.handle_ram(z, p_pos, p_speed, p_radius, player, _crowd, _combat, effects, audio, bus)
 		if bool(ram_res["killed"]):
-			mm.set_instance_transform(i, _hide_xf)
+			_anim.hide_lod_instance(z)
 			if bool(ram_res["should_detonate"]):
 				_trigger_exploder_blast(ram_res["detonate_pos"], effects, audio)
 			continue
@@ -436,16 +505,17 @@ func tick(dt: float, t: float, player: Node, infantry: Node, world_physics: Node
 		_crowd.grid.insert_point(i, next_pos.x, next_pos.z)
 
 		if String(z["kind"]) == "boss":
-			mm.set_instance_transform(i, _hide_xf)
+			_anim.hide_lod_instance(z)
 			_anim.update_boss(z, t, effects)
 		else:
 			if d2_p < AnimCls.EXIT_DIST2:
 				nearby.append({"d2": d2_p, "z": z, "idx": i})
-			if not bool(z["in_tier0"]):
-				_anim.update_multimesh_instance(mm, i, z, t)
+			if not bool(z["in_tier0"]) and d2_p < 14400.0:
+				_anim.update_multimesh_instance(z, t)
 
 	if not _diag_logged_tier0_first and nearby.size() > 0:
 		_diag_logged_tier0_first = true
 		print("[DIAG][M2] first_tier0_activation nearby=%d pool_limit=%d active=%d" % [nearby.size(), int(_anim.pool_limit), active_count])
-	_anim.update_tier0_pool(zombies, nearby, mm, p_pos, effects)
+	_anim.update_tier0_pool(zombies, nearby, p_pos, effects, t)
+	_anim.end_lod_frame()
 	_sync_stats()

@@ -186,14 +186,14 @@ static func build(variant: String = "gun_support") -> Dictionary:
 	for wz in [-1.42, 1.42]:
 		for side in [-1.0, 1.0]:
 			var steer := Node3D.new()
-			steer.position = Vector3(side * 1.06, 0.56, wz)
+			steer.position = Vector3(side * 0.92, 0.48, wz * 0.92)
 			root.add_child(steer)
 			var spin := Node3D.new()
 			steer.add_child(spin)
 
 			var tm := CylinderMesh.new()
-			tm.top_radius = 0.56
-			tm.bottom_radius = 0.56
+			tm.top_radius = 0.48
+			tm.bottom_radius = 0.48
 			tm.height = 0.34
 			tm.radial_segments = 16
 			var tmi := MeshInstance3D.new()
@@ -213,10 +213,28 @@ static func build(variant: String = "gun_support") -> Dictionary:
 			rmi.rotation_degrees.z = 90.0
 			spin.add_child(rmi)
 
+			spin.visible = false
 			wheels.append(spin)
 			if wz < 0.0:
 				steer_pivots.append(steer)
 
+	# GLB Tigr body (Sasha's model), procedural turret/wheels kept for anim.
+	for ch in body_pivot.get_children():
+		if ch != turret:
+			(ch as Node3D).visible = false
+	if turret != null:
+		var gunner_scene: PackedScene = load("res://models/soldier2/fsb.glb")
+		if gunner_scene != null:
+			var gunner := gunner_scene.instantiate() as Node3D
+			gunner.scale = Vector3.ONE * 0.01
+			gunner.position = Vector3(0.0, -1.05, 0.15)
+			turret.add_child(gunner)
+	var glb_scene: PackedScene = load("res://models/tigr/tigr.glb")
+	if glb_scene != null:
+		var glb := glb_scene.instantiate() as Node3D
+		glb.scale = Vector3.ONE * 0.016
+		glb.position = Vector3(1.28, 0.0, 0.0)
+		body_pivot.add_child(glb)
 	return {
 		"root": root,
 		"body_pivot": body_pivot,

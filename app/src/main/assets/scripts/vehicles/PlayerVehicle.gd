@@ -61,7 +61,9 @@ func configure(p_vehicle_id: String, start_pos: Vector3, start_yaw: float = -PI 
 		spec = VehicleData.get_spec(vehicle_id)
 
 	if vehicle_id == "abrams":
-		model_refs = AbramsBuilder.build()
+		model_refs = T72Builder.build()
+	elif vehicle_id == "bmp2":
+		model_refs = Bmp2Builder.build()
 	elif vehicle_id == "tigr":
 		model_refs = TigrBuilder.build("gun_support")
 	elif vehicle_id == "ural":
@@ -125,11 +127,16 @@ func _ensure_ural_turret(refs: Dictionary) -> void:
 
 func _setup_headlights() -> void:
 	_headlight_lenses.clear()
+	if vehicle_id == "abrams": # T-72: no headlights per owner request
+		_headlight = null
+		return
 	var front_z := -3.05
 	var lamp_x := 0.92
 	var lamp_y := 1.42
 	if vehicle_id == "abrams":
-		front_z = -3.35; lamp_x = 1.15; lamp_y = 1.28
+		front_z = -2.52; lamp_x = 0.88; lamp_y = 0.84
+	elif vehicle_id == "bmp2":
+		model_refs = Bmp2Builder.build()
 	elif vehicle_id == "tigr":
 		front_z = -2.48; lamp_x = 0.84; lamp_y = 1.14
 	elif vehicle_id == "ural":
@@ -353,6 +360,9 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 		body_pivot.position.y = susp_heave
 
 	var wheel_roll_delta := -(speed * dt) / 0.56
+	if vehicle_id == "abrams": # T-72: scroll track/wheel texture
+		for tm in model_refs.get("track_mats", []):
+			(tm as StandardMaterial3D).uv1_offset.x += wheel_roll_delta * 0.14
 	for w in model_refs.get("wheels", []):
 		(w as Node3D).rotation.x += wheel_roll_delta
 	for sp in model_refs.get("steer_pivots", []):
@@ -375,25 +385,42 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 		recoil_offset = maxf(0.0, recoil_offset - dt * 1.45)
 	var br: Node3D = model_refs.get("barrel_recoil", null)
 	if br != null:
-		br.position.z = recoil_offset
+		if vehicle_id == "abrams":
+			br.position.x = -recoil_offset
+		else:
+			br.position.z = recoil_offset
 
 	_update_turret_transform()
 
+	# Engine exhaust smoke, driven by engine load. The old puffs (0.38 m,
+	# 0.48 s life, alpha capped at 0.42 in the pool) were effectively
+	# invisible from the 34 m gameplay camera. Load combines throttle,
+	# acceleration and speed, so idle wisps stay faint while pulling away
+	# or ramming throws a darker, denser plume. Rate is capped by the
+	# timer: at most ~2 puffs per 0.055 s, ~35 alive in the shared pool.
 	exhaust_timer -= dt
 	if exhaust_timer <= 0.0:
-		var moving := absf(speed) > 1.2 or absf(throttle) > 0.1
-		exhaust_timer = 0.12 if moving else 0.28
+		var load := clampf(absf(throttle) * 0.62 + clampf(absf(long_acc) / 6.0, 0.0, 0.5) + clampf(absf(speed) / float(spec.get("max_fwd", 14.0)), 0.0, 1.0) * 0.28, 0.0, 1.0)
+		exhaust_timer = lerpf(0.20, 0.055, load)
 		if effects != null and effects.has_method("spawn_smoke"):
 			var ex_list: Array = model_refs.get("exhausts", [])
 			if ex_list.is_empty() and model_refs.has("exhaust") and model_refs["exhaust"] != null:
 				ex_list = [model_refs["exhaust"]]
+			var puff_size := lerpf(0.75, 1.75, load)
+			var puff_ttl := lerpf(0.65, 1.15, load)
+			var puff_col := Color(0.42, 0.43, 0.45).lerp(Color(0.12, 0.12, 0.13), load)
+			if ex_list.is_empty():
+				# Fallback model without exhaust markers: rear hull point.
+				var rear := position - fwd * 3.4 + Vector3(0.0, 1.1, 0.0)
+				effects.spawn_smoke(rear, -fwd * (2.0 + load * 3.0) + Vector3(0.0, 1.5 + load, 0.0), puff_col, puff_size, puff_ttl, lerpf(0.9, 2.0, load))
 			for ex in ex_list:
 				var ex_pos := (ex as Node3D).global_position
-				var back_vel := -fwd * (2.2 + absf(speed) * 0.25) + Vector3(0.0, 1.6, 0.0)
-				effects.spawn_smoke(ex_pos - fwd * 0.25, back_vel, Color(0.28, 0.29, 0.31) if moving else Color(0.36, 0.38, 0.40), 0.38 if moving else 0.24, 0.48)
+				var jitter := Vector3(randf_range(-0.06, 0.06), randf_range(0.0, 0.08), randf_range(-0.06, 0.06))
+				var back_vel := -fwd * (2.0 + load * 3.2 + absf(speed) * 0.18) + Vector3(0.0, 1.5 + load * 1.1, 0.0)
+				effects.spawn_smoke(ex_pos - fwd * 0.2 + jitter, back_vel, puff_col, puff_size, puff_ttl, lerpf(0.9, 2.0, load))
 
 	trail_accum += absf(speed) * dt
-	if trail_accum >= 0.42 and effects != null and effects.has_method("spawn_tire_track"):
+	if trail_accum >= 0.48 and effects != null and effects.has_method("spawn_tire_track"):
 		trail_accum = 0.0
 		var r_dir := Vector3(cos(hull_yaw), 0.0, -sin(hull_yaw))
 		var tw: float = float(spec.get("track_width", 1.25))
@@ -460,10 +487,16 @@ func tick(dt: float, throttle: float, steer_in: float, turret_delta: float, want
 func _update_turret_transform() -> void:
 	var t_node: Node3D = model_refs.get("turret", null)
 	if t_node != null:
-		t_node.rotation.y = wrapf(turret_yaw - hull_yaw, -PI, PI)
+		if vehicle_id == "abrams": # T-72 model space: Z is up
+			t_node.rotation.z = wrapf(turret_yaw - hull_yaw, -PI, PI)
+		else:
+			t_node.rotation.y = wrapf(turret_yaw - hull_yaw, -PI, PI)
 	var gp: Node3D = model_refs.get("gun_pivot", null)
 	if gp != null:
-		gp.rotation.x = barrel_pitch
+		if vehicle_id == "abrams":
+			gp.rotation.y = barrel_pitch
+		else:
+			gp.rotation.x = barrel_pitch
 
 func _update_aim_reticle() -> void:
 	if _reticle_root == null or not is_instance_valid(_reticle_root):

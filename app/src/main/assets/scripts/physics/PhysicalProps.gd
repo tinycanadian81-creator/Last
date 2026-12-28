@@ -82,8 +82,8 @@ static func _spawn_destructibles(group: Node3D, physics: Node) -> void:
 		Vector3(-114, 0, -1.8), Vector3(-84, 0, 2.2), Vector3(-52, 0, -2.0),
 		Vector3(-28, 0, 1.8), Vector3(0, 0, 2.5), Vector3(18, 0, -2.2),
 		Vector3(48, 0, 1.5), Vector3(72, 0, -1.8), Vector3(98, 0, 2.4),
-		Vector3(122, 0, -1.5), Vector3(-61, 0, -28.0), Vector3(61, 0, -28.0),
-		Vector3(-61, 0, 32.0), Vector3(61, 0, 32.0),
+		Vector3(122, 0, -1.5), Vector3(-42, 0, -14.0), Vector3(25, 0, -14.0), Vector3(-652, 0, -64), Vector3(-650.5, 0, -65.5), Vector3(-658, 0, -72), Vector3(-700, 0, -78), Vector3(-272, 0, -18),
+		Vector3(-42, 0, 14.0), Vector3(25, 0, 14.0),
 	]
 	for ci in crate_pts.size():
 		var cp: Vector3 = crate_pts[ci]
@@ -104,8 +104,8 @@ static func _spawn_destructibles(group: Node3D, physics: Node) -> void:
 		Vector3(-424, 0, 3.6), Vector3(-388, 0, -4.0), Vector3(-312, 0, 3.4),
 		Vector3(-244, 0, -3.5), Vector3(-164, 0, 3.4), Vector3(-108, 0, 3.2),
 		Vector3(-70, 0, -3.8), Vector3(-36, 0, 3.8), Vector3(14, 0, -3.8),
-		Vector3(52, 0, 3.5), Vector3(88, 0, -3.6), Vector3(-60, 0, 16.0),
-		Vector3(60, 0, -18.0),
+		Vector3(52, 0, 3.5), Vector3(104, 0, -3.6), Vector3(-38, 0, 12.0),
+		Vector3(25, 0, -14.0), Vector3(-652, 0, -64), Vector3(-650.5, 0, -65.5), Vector3(-658, 0, -72), Vector3(-700, 0, -78), Vector3(-272, 0, -18),
 	]
 	for bp in barrel_pts:
 		var bn := Node3D.new()
@@ -119,10 +119,10 @@ static func _spawn_destructibles(group: Node3D, physics: Node) -> void:
 
 	# Military ammo supply crates (refill finite cannon shells when driven over!)
 	var ammo_pts := [
-		Vector3(-478, 0, 4.5), Vector3(-400, 0, -2.0), Vector3(-330, 0, 0.5),
+		Vector3(-1366.0, 0, 4.5), Vector3(-400, 0, -2.0), Vector3(-330, 0, 0.5),
 		Vector3(-270, 0, -4.2), Vector3(-190, 0, -0.5), Vector3(-118, 0, 0.0),
 		Vector3(-48, 0, 0.8), Vector3(4, 0, -4.8), Vector3(62, 0, 0.2),
-		Vector3(106, 0, -2.8), Vector3(-26, 0, 18.0),
+		Vector3(106, 0, -2.8), Vector3(82, 0, 7.0),
 	]
 	for ap in ammo_pts:
 		var an := Node3D.new()

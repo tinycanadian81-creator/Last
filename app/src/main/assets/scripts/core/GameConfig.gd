@@ -2,12 +2,12 @@ extends RefCounted
 class_name GameConfig
 
 # Single source of truth for world bounds, spatial grids, and simulation budgets.
-const MAP_MIN_X: float = -544.0
+const MAP_MIN_X: float = -1444.0
 const MAP_MAX_X: float = 144.0
-const MAP_MIN_Z: float = -144.0
-const MAP_MAX_Z: float = 144.0
+const MAP_MIN_Z: float = -190.0
+const MAP_MAX_Z: float = 190.0
 
-const WRECK_MIN_X: float = -540.0
+const WRECK_MIN_X: float = -1440.0
 const WRECK_MAX_X: float = 142.0
 const WRECK_MIN_Z: float = -142.0
 const WRECK_MAX_Z: float = 142.0
@@ -18,7 +18,7 @@ const BUILDING_CELL_SIZE: float = 24.0
 const ZOMBIE_CELL_SIZE: float = 8.0
 
 # Simulation limits
-const MAX_ZOMBIES: int = 1150
+const MAX_ZOMBIES: int = 1600 # RESTAND-density crowds
 const DEFAULT_ANIM_POOL_SIZE: int = 16
 const AMMO_CRATE_AMOUNT: int = 20
 const AMMO_RESERVE_BONUS: int = 30

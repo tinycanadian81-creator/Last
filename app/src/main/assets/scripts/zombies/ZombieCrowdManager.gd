@@ -49,6 +49,7 @@ func init_pool(max_zombies: int) -> void:
 			"tgt_is_soldier": false,
 			"tgt_soldier_idx": -1,
 			"anim_intent": "idle",
+			"appearance": 0,
 			"in_tier0": false,
 			"sees_target": false,
 		})
@@ -103,7 +104,22 @@ func alloc_and_spawn(pos: Vector3, kind: String, zone: String) -> int:
 			z["detonated"] = false
 			z["kind"] = kind
 			z["zone"] = zone
-			z["col"] = arch["color"]
+			z["appearance"] = randi() % 12
+			# Types by appearance: police tougher, spetsnaz armored.
+			var app_i := int(z["appearance"])
+			var hp_mult := 1.0
+			if app_i == 3:
+				hp_mult = 1.7
+			elif app_i == 4:
+				hp_mult = 2.6
+			elif app_i == 10:
+				hp_mult = 4.5
+			elif app_i == 11:
+				hp_mult = 7.0
+			z["hp"] = float(z["hp"]) * hp_mult
+			z["max_hp"] = float(z["max_hp"]) * hp_mult
+			var tints := [Color(0.92, 1.0, 0.95), Color(0.95, 0.92, 1.02), Color(0.88, 0.96, 0.90), Color(0.45, 0.55, 0.85), Color(0.30, 0.35, 0.45), Color(0.75, 0.70, 0.65), Color(1.02, 0.85, 0.90), Color(0.80, 0.72, 0.85), Color(0.65, 0.80, 1.05), Color(1.10, 0.75, 0.45), Color(0.45, 0.60, 0.45), Color(0.28, 0.32, 0.30)] # pack variant colours for far crowd
+			z["col"] = (arch["color"] as Color).lerp(tints[int(z["appearance"])], 0.55)
 			z["phase"] = randf() * TAU
 			z["ai_dir"] = Vector3.ZERO
 			z["tgt_pos"] = pos

@@ -42,7 +42,7 @@ var kamaz_refs: Dictionary = {}
 var kamaz_node: Node3D = null
 var kamaz_yaw: float = 0.0
 var vips: Array[Dictionary] = []
-var pickup_pos: Vector3 = Vector3(58.0, 0.0, -40.0)
+var pickup_pos: Vector3 = Vector3(-72.0, 0.0, 0.0)
 var boarded_count: int = 0
 var is_route_blocked: bool = false
 
