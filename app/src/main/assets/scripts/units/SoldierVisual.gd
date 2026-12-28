@@ -300,6 +300,6 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 		for pair in [["Bip01_L_Thigh", ph], ["Bip01_R_Thigh", -ph], ["Bip01_L_UpperArm", -ph*0.15], ["Bip01_R_UpperArm", ph*0.15]]:
 			for i in skel.get_bone_count():
 				if pair[0] in skel.get_bone_name(i):
-					skel.set_bone_pose_rotation(i, Quaternion(Vector3.RIGHT, float(pair[1]) * 0.6))
+					skel.set_bone_pose_rotation(i, Quaternion(Vector3.RIGHT, float(pair[1]) * 0.25))
 					break
 	_muzzle.position.y = (1.05 if current_pose == "kneel" else 1.27) + bob
