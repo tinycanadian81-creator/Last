@@ -200,6 +200,18 @@ func _initialize() -> void:
 				quit(1)
 				return
 	print("[SMOKE] Stary Gorod river/bridges/trees OK: bridges=", MiassOldTownData.BRIDGES.size(), " trees=", tree_pos.size())
+	# Level audit: river and pond share one flat water surface, banks
+	# just above it, bridge decks flush with road decks (zero step at
+	# both entries), piers below the deck, rails outside the deck edge.
+	if absf(MiassOldTownBuilder.DECK_TOP_Y - MiassOldTownBuilder.ROAD_TOP_Y) > 0.02 \
+			or MiassOldTownBuilder.WATER_TOP_Y >= MiassOldTownBuilder.DECK_TOP_Y \
+			or MiassOldTownBuilder.BANK_TOP_Y <= MiassOldTownBuilder.WATER_TOP_Y \
+			or MiassOldTownBuilder.BANK_TOP_Y >= MiassOldTownBuilder.ROAD_TOP_Y \
+			or MiassOldTownBuilder.PIER_TOP_Y > MiassOldTownBuilder.DECK_TOP_Y - 0.12:
+		printerr("[SMOKE] FAIL: Stary Gorod water/bridge levels uneven: water=", MiassOldTownBuilder.WATER_TOP_Y, " bank=", MiassOldTownBuilder.BANK_TOP_Y, " road=", MiassOldTownBuilder.ROAD_TOP_Y, " deck=", MiassOldTownBuilder.DECK_TOP_Y, " pier=", MiassOldTownBuilder.PIER_TOP_Y)
+		quit(1)
+		return
+	print("[SMOKE] Stary Gorod levels OK: water=", MiassOldTownBuilder.WATER_TOP_Y, " bank=", MiassOldTownBuilder.BANK_TOP_Y, " road/deck=", MiassOldTownBuilder.ROAD_TOP_Y)
 	# Twelve pack zombie variants, rigged with Take 001 animation
 	if ZombieAnimation.appearance_count() != 12:
 		printerr("[SMOKE] FAIL: expected 12 pack zombie variants")

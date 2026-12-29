@@ -16,6 +16,15 @@ class_name MiassOldTownBuilder
 const ENTRY_X := -720.0
 const PROLETARSKAYA_POINT := Vector2(-568.0, 140.0)
 const DISTRICT_RECT := Rect2(-730.0, 0.0, 320.0, 310.0)
+# One level datum for the whole district (audited 29 Dec): river and
+# pond water share one flat surface, banks sit just above it, road
+# and bridge decks share one top so bridge entries have zero step.
+const WATER_TOP_Y := 0.10
+const BANK_TOP_Y := 0.12
+const ROAD_TOP_Y := 0.19
+const DECK_TOP_Y := 0.19
+const PIER_TOP_Y := 0.07
+const RAIL_THICKNESS := 0.22
 
 static func build(world_root: Node3D, physics: Node, foliage: Node = null) -> Dictionary:
 	var group := Node3D.new()
@@ -55,41 +64,75 @@ static func build(world_root: Node3D, physics: Node, foliage: Node = null) -> Di
 static func _water_material() -> ShaderMaterial:
 	# Identical living-water shader to MiassCityBuilder._build_river_bridge.
 	var sh := Shader.new()
-	sh.code = "shader_type spatial; render_mode blend_mix, depth_prepass_alpha; void fragment(){ float w = sin(UV.x*90.0 + TIME*1.6)*0.5 + sin(UV.y*160.0 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
+	sh.code = "shader_type spatial; render_mode blend_mix, depth_prepass_alpha, cull_disabled; void fragment(){ float w = sin(UV.x*0.16 + UV.y*0.11 + TIME*1.6)*0.5 + sin(UV.y*0.21 - UV.x*0.07 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	return sm
 
 static func _build_river_pond(group: Node3D) -> void:
-	# River ribbon along the real centreline: dirt banks under a
-	# narrower water ribbon, both MultiMesh segment boxes. Water top
-	# y=0.10 stays below road decks (top y=0.19), so streets and
-	# houses are never flooded; bridges carry roads over it.
-	var bank_xf: Array[Transform3D] = []
-	var water_xf: Array[Transform3D] = []
-	var pts: Array = MiassOldTownData.RIVER
-	for i in pts.size() - 1:
-		var a := Vector2(float(pts[i][0]), float(pts[i][1]))
-		var c := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
-		var mid := (a + c) * 0.5
-		var length := a.distance_to(c)
-		var yaw := -atan2(c.y - a.y, c.x - a.x)
-		bank_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + 6.0, 0.10, 16.0)), Vector3(mid.x, 0.03, mid.y)))
-		water_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + 4.0, 0.08, 11.0)), Vector3(mid.x, 0.06, mid.y)))
+	# River as ONE continuous ribbon mesh along the real OSM
+	# centreline (miter joints, no segment boxes fanning at bends),
+	# dirt bank strips along both edges, city pond as one shore
+	# polygon. River and pond share WATER_TOP_Y and the ribbon
+	# starts inside the pond polygon, so the join is continuous.
+	# Water stays below road/bridge decks (ROAD_TOP_Y).
+	var pts: Array[Vector2] = []
+	for q in MiassOldTownData.RIVER:
+		pts.append(Vector2(float(q[0]), float(q[1])))
 	var bank_mat := ProceduralTextures.make_material("dirt", Color(0.40, 0.35, 0.26), 0.95)
-	_make_mm(bank_xf, bank_mat, group, false)
-	_make_mm(water_xf, _water_material(), group, false)
-	# City pond: triangulated shore polygon (west/south-west), plus
-	# the southern shore strip below the south cluster.
+	bank_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_ribbon(group, pts, 1.3, BANK_TOP_Y, bank_mat, -6.8)
+	_add_ribbon(group, pts, 1.3, BANK_TOP_Y, bank_mat, 6.8)
+	_add_ribbon(group, pts, 5.5, WATER_TOP_Y, _water_material(), 0.0)
 	var poly := PackedVector2Array()
-	for p in MiassOldTownData.POND:
-		poly.append(Vector2(float(p[0]), float(p[1])))
-	_add_water_polygon(group, poly, 0.06)
-	var south := PackedVector2Array([
-		Vector2(-770.0, 322.0), Vector2(-724.0, 312.0), Vector2(-688.0, 296.0),
-		Vector2(-650.0, 286.0), Vector2(-560.0, 278.0), Vector2(-440.0, 278.0),
-		Vector2(-420.0, 322.0)])
-	_add_water_polygon(group, south, 0.05)
+	for q in MiassOldTownData.POND:
+		poly.append(Vector2(float(q[0]), float(q[1])))
+	_add_water_polygon(group, poly, WATER_TOP_Y)
+
+static func _add_ribbon(group: Node3D, pts: Array[Vector2], half_width: float, y: float, mat: Material, offset: float) -> void:
+	# Flat triangulated strip with miter joints: one smooth surface
+	# at height y, UV.x = metres along the river, UV.y = across.
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var normals := PackedVector3Array()
+	var dist := 0.0
+	for i in pts.size():
+		var dir := Vector2.ZERO
+		if i > 0:
+			dir += (pts[i] - pts[i - 1]).normalized()
+			dist += pts[i].distance_to(pts[i - 1])
+		if i < pts.size() - 1:
+			dir += (pts[i + 1] - pts[i]).normalized()
+		dir = dir.normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var centre: Vector2 = pts[i] + side * offset
+		var left: Vector2 = centre - side * half_width
+		var right: Vector2 = centre + side * half_width
+		verts.append(Vector3(left.x, y, left.y))
+		verts.append(Vector3(right.x, y, right.y))
+		uvs.append(Vector2(dist, -half_width))
+		uvs.append(Vector2(dist, half_width))
+		normals.append(Vector3.UP)
+		normals.append(Vector3.UP)
+	var idx := PackedInt32Array()
+	for i in pts.size() - 1:
+		var a := i * 2
+		idx.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 420.0
+	mi.custom_aabb = AABB(Vector3(-790.0, -2.0, -90.0), Vector3(380.0, 10.0, 430.0))
+	group.add_child(mi)
 
 static func _add_water_polygon(group: Node3D, poly: PackedVector2Array, y: float) -> void:
 	var idx := Geometry2D.triangulate_polygon(poly)
@@ -101,7 +144,7 @@ static func _add_water_polygon(group: Node3D, poly: PackedVector2Array, y: float
 	for i in idx:
 		var p := poly[i]
 		verts.append(Vector3(p.x, y, p.y))
-		uvs.append(Vector2(p.x * 0.02, p.y * 0.02))
+		uvs.append(Vector2(p.x, p.y))
 		normals.append(Vector3.UP)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -133,16 +176,16 @@ static func _build_bridges(group: Node3D) -> void:
 		var mid := (a + c) * 0.5
 		var length := a.distance_to(c)
 		var yaw := -atan2(c.y - a.y, c.x - a.x)
-		var deck := _add_box(group, Vector3(mid.x, 0.13, mid.y), Vector3(length, 0.12, width), asphalt_mat, false)
+		var deck := _add_box(group, Vector3(mid.x, DECK_TOP_Y - 0.06, mid.y), Vector3(length, 0.12, width), asphalt_mat, false)
 		deck.rotation.y = yaw
 		var side := Vector2(-(c.y - a.y), c.x - a.x).normalized()
 		for s in [-1.0, 1.0]:
-			var rp: Vector2 = mid + side * s * (width * 0.5 - 0.15)
-			var rail := _add_box(group, Vector3(rp.x, 0.62, rp.y), Vector3(length, 0.85, 0.22), rail_mat, false)
+			var rp: Vector2 = mid + side * s * (width * 0.5 + RAIL_THICKNESS * 0.5)
+			var rail := _add_box(group, Vector3(rp.x, DECK_TOP_Y + 0.43, rp.y), Vector3(length, 0.85, RAIL_THICKNESS), rail_mat, false)
 			rail.rotation.y = yaw
 		for t in [0.22, 0.5, 0.78]:
 			var pp: Vector2 = a.lerp(c, t)
-			var pier := _add_box(group, Vector3(pp.x, -0.35, pp.y), Vector3(1.6, 1.1, width - 1.0), pier_mat, false)
+			var pier := _add_box(group, Vector3(pp.x, PIER_TOP_Y - 0.5, pp.y), Vector3(1.6, 1.0, width - 1.0), pier_mat, false)
 			pier.rotation.y = yaw
 
 static func _dist_to_segment(p: Vector2, a: Vector2, c: Vector2) -> float:
@@ -258,7 +301,7 @@ static func _build_roads(group: Node3D) -> void:
 		var yaw := -atan2(c.y - a.y, c.x - a.x)
 		var width := float(r[4])
 		shoulder_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + width * 0.35, 0.08, width + 1.6)), Vector3(mid.x, 0.08, mid.y)))
-		road_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + width * 0.35, 0.12, width)), Vector3(mid.x, 0.13, mid.y)))
+		road_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + width * 0.35, 0.12, width)), Vector3(mid.x, ROAD_TOP_Y - 0.06, mid.y)))
 	var dirt_mat := ProceduralTextures.make_material("dirt", Color(0.42, 0.36, 0.28), 0.95)
 	_make_mm(shoulder_xf, dirt_mat, group, false)
 	var road_mat := StandardMaterial3D.new()
