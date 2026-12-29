@@ -212,6 +212,47 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[SMOKE] Stary Gorod levels OK: water=", MiassOldTownBuilder.WATER_TOP_Y, " bank=", MiassOldTownBuilder.BANK_TOP_Y, " road/deck=", MiassOldTownBuilder.ROAD_TOP_Y)
+	# Road-network connectivity: junction discs fill every crossing
+	# corner, near-miss dead ends are stitched, and the key route
+	# turnoff -> Sverdlova -> Proletarskaya -> both bridges -> Lenina
+	# side streets lies on road/deck and is not blocked.
+	var junction_patches := int(oldtown.get_meta("oldtown_junction_patches", 0))
+	var gap_links := int(oldtown.get_meta("oldtown_gap_links", 0))
+	if junction_patches < 250 or gap_links < 5:
+		printerr("[SMOKE] FAIL: Stary Gorod junction patches/gap links thin: patches=", junction_patches, " links=", gap_links)
+		quit(1)
+		return
+	for route_pt in [Vector2(-720.0, 0.0), Vector2(-720.0, 84.0), Vector2(-720.0, 168.0), Vector2(-691.0, 168.0), Vector2(-640.5, 157.1), Vector2(-568.0, 140.0), Vector2(-552.4, 192.5), Vector2(-569.5, 52.0), Vector2(-611.3, 91.0), Vector2(-620.1, 121.1)]:
+		if phys.is_point_blocked(route_pt.x, route_pt.y, 1.4):
+			printerr("[SMOKE] FAIL: Stary Gorod route point blocked: ", route_pt)
+			quit(1)
+			return
+		var on_road: bool = route_pt.x > -726.0 and route_pt.x < -714.0 and route_pt.y > -4.0 and route_pt.y < 172.0
+		if not on_road:
+			for r in MiassOldTownData.ROADS:
+				var ra2 := Vector2(float(r[0]), float(r[1]))
+				var rc2 := Vector2(float(r[2]), float(r[3]))
+				var ab2 := rc2 - ra2
+				var tt2 := 0.0
+				if ab2.length_squared() > 0.0001:
+					tt2 = clampf((route_pt - ra2).dot(ab2) / ab2.length_squared(), 0.0, 1.0)
+				if route_pt.distance_to(ra2 + ab2 * tt2) <= float(r[4]) * 0.5 + 0.6:
+					on_road = true
+					break
+		if not on_road:
+			for br2 in MiassOldTownData.BRIDGES:
+				var ba2 := Vector2(float(br2[0]), float(br2[1]))
+				var bc2 := Vector2(float(br2[2]), float(br2[3]))
+				var ab3 := bc2 - ba2
+				var tt3 := clampf((route_pt - ba2).dot(ab3) / ab3.length_squared(), 0.0, 1.0)
+				if route_pt.distance_to(ba2 + ab3 * tt3) <= float(br2[4]) * 0.5 + 0.6:
+					on_road = true
+					break
+		if not on_road:
+			printerr("[SMOKE] FAIL: Stary Gorod route point off road: ", route_pt)
+			quit(1)
+			return
+	print("[SMOKE] Stary Gorod connectivity OK: junction patches=", junction_patches, " gap links=", gap_links)
 	# Twelve pack zombie variants, rigged with Take 001 animation
 	if ZombieAnimation.appearance_count() != 12:
 		printerr("[SMOKE] FAIL: expected 12 pack zombie variants")

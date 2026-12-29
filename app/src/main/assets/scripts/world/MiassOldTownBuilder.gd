@@ -40,12 +40,19 @@ static func build(world_root: Node3D, physics: Node, foliage: Node = null) -> Di
 	# same living-water shader as the river east of the DK district.
 	_build_river_pond(group)
 	_build_bridges(group)
-	# Entrance connector: highway turnoff -> Sverdlova, flush with the
-	# highway deck (y~0.1) and the district roads, no step.
-	_add_box(group, Vector3(ENTRY_X, 0.09, 84.0), Vector3(10.0, 0.12, 172.0), asphalt_mat, false)
-	_add_box(group, Vector3(-704.0, 0.09, 168.0), Vector3(42.0, 0.12, 9.0), asphalt_mat, false)
+	# Entrance connector: highway turnoff -> Sverdlova as one gentle
+	# ramp, top flush with the highway deck (y=0.05) at z=-3 and with
+	# the district roads (ROAD_TOP_Y) at z=171, then east box flush
+	# with Sverdlova. No step at either end (audited 29 Dec: the old
+	# flat connector sat 0.10 above the highway and 0.04 below the
+	# district roads).
+	var ramp := _add_box(group, Vector3(ENTRY_X, 0.06, 84.0), Vector3(10.0, 0.12, 174.0), asphalt_mat, false)
+	ramp.rotation.x = -atan2(ROAD_TOP_Y - 0.05, 174.0)
+	_add_box(group, Vector3(-704.0, ROAD_TOP_Y - 0.06, 168.0), Vector3(42.0, 0.12, 9.0), asphalt_mat, false)
 
-	_build_roads(group)
+	var road_stats := _build_roads(group)
+	group.set_meta("oldtown_junction_patches", int(road_stats["junction_patches"]))
+	group.set_meta("oldtown_gap_links", int(road_stats["gap_links"]))
 	_build_buildings(group, physics)
 	var tree_positions := _plant_trees(foliage)
 	group.set_meta("oldtown_trees", tree_positions.size())
@@ -286,22 +293,112 @@ static func _plant_trees(foliage: Node) -> PackedVector2Array:
 		foliage.add_tree(Vector3(p.x, 0.0, p.y), placed.size() % 3)
 	return placed
 
-static func _build_roads(group: Node3D) -> void:
+static func _build_roads(group: Node3D) -> Dictionary:
 	# Dirt shoulders under the asphalt (wider, lower) + asphalt on top,
 	# both single MultiMeshes along the real OSM centrelines.
+	# Junction audit (29 Dec): OSM node rounding splits many joints
+	# into endpoint pairs 0.2-1.1 m apart and box segments leave
+	# corner holes at sharp turns, so every junction cluster gets a
+	# flat asphalt disc (top = ROAD_TOP_Y) filling the corner, and
+	# near-miss dead ends within 3.6 m of another endpoint (the gaps
+	# that isolated 21 segments into 6 fragments) are stitched with a
+	# short asphalt link of the narrower width. Real OSM cul-de-sacs
+	# and bbox-edge stubs stay open. Bridge ends and the entrance
+	# junctions get discs too, so deck/road/connector widths blend
+	# with no lateral offset or step.
 	var shoulder_xf: Array[Transform3D] = []
 	var road_xf: Array[Transform3D] = []
-	for r in MiassOldTownData.ROADS:
+	var endpoints: Array = [] # [pos, seg_index, width]
+	for si in MiassOldTownData.ROADS.size():
+		var r: Array = MiassOldTownData.ROADS[si]
 		var a := Vector2(float(r[0]), float(r[1]))
 		var c := Vector2(float(r[2]), float(r[3]))
+		var width := float(r[4])
+		endpoints.append([a, si, width])
+		endpoints.append([c, si, width])
 		var mid := (a + c) * 0.5
 		var length := a.distance_to(c)
 		if length <= 0.8:
 			continue
 		var yaw := -atan2(c.y - a.y, c.x - a.x)
-		var width := float(r[4])
 		shoulder_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + width * 0.35, 0.08, width + 1.6)), Vector3(mid.x, 0.08, mid.y)))
 		road_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + width * 0.35, 0.12, width)), Vector3(mid.x, ROAD_TOP_Y - 0.06, mid.y)))
+	# Cluster endpoints within 1.6 m into junction clusters.
+	var clusters: Array = [] # {centre, segs:{}, max_width, spread}
+	var ep_cluster: Array[int] = []
+	for ep in endpoints:
+		var pos: Vector2 = ep[0]
+		var found := -1
+		for ci in clusters.size():
+			if pos.distance_to(clusters[ci]["centre"]) <= 1.6:
+				found = ci
+				break
+		if found < 0:
+			clusters.append({"centre": pos, "segs": {}, "max_width": 0.0, "spread": 0.0, "count": 0})
+			found = clusters.size() - 1
+		var cl: Dictionary = clusters[found]
+		var n := int(cl["count"])
+		cl["centre"] = (cl["centre"] * float(n) + pos) / float(n + 1)
+		cl["count"] = n + 1
+		cl["segs"][int(ep[1])] = true
+		cl["max_width"] = maxf(float(cl["max_width"]), float(ep[2]))
+		ep_cluster.append(found)
+	for ei in endpoints.size():
+		var cl2: Dictionary = clusters[ep_cluster[ei]]
+		cl2["spread"] = maxf(float(cl2["spread"]), endpoints[ei][0].distance_to(cl2["centre"]))
+	var disc_xf: Array[Transform3D] = []
+	var disc_shoulder_xf: Array[Transform3D] = []
+	var junction_patches := 0
+	for cl in clusters:
+		if cl["segs"].size() < 2:
+			continue
+		var centre: Vector2 = cl["centre"]
+		var radius := float(cl["max_width"]) * 0.5 + minf(float(cl["spread"]), 0.6)
+		disc_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(radius, 0.12, radius)), Vector3(centre.x, ROAD_TOP_Y - 0.06, centre.y)))
+		disc_shoulder_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(radius + 0.8, 0.08, radius + 0.8)), Vector3(centre.x, 0.08, centre.y)))
+		junction_patches += 1
+	# Stitch near-miss dead ends (single-segment clusters) to the
+	# nearest other endpoint within 3.6 m.
+	var gap_links := 0
+	var linked_pairs := {}
+	for ci in clusters.size():
+		var cl3: Dictionary = clusters[ci]
+		if cl3["segs"].size() != 1:
+			continue
+		var centre3: Vector2 = cl3["centre"]
+		var best := -1
+		var best_d := 3.6
+		for cj in clusters.size():
+			if cj == ci:
+				continue
+			var d := centre3.distance_to(clusters[cj]["centre"])
+			if d > 0.15 and d <= best_d:
+				best_d = d
+				best = cj
+		if best < 0:
+			continue
+		var pair_key := "%d_%d" % [mini(ci, best), maxi(ci, best)]
+		if linked_pairs.has(pair_key):
+			continue
+		linked_pairs[pair_key] = true
+		var other: Vector2 = clusters[best]["centre"]
+		var link_w := minf(float(cl3["max_width"]), float(clusters[best]["max_width"]))
+		var lmid := (centre3 + other) * 0.5
+		var llen := centre3.distance_to(other)
+		var lyaw := -atan2(other.y - centre3.y, other.x - centre3.x)
+		shoulder_xf.append(Transform3D(Basis(Vector3.UP, lyaw).scaled(Vector3(llen + link_w * 0.35, 0.08, link_w + 1.6)), Vector3(lmid.x, 0.08, lmid.y)))
+		road_xf.append(Transform3D(Basis(Vector3.UP, lyaw).scaled(Vector3(llen + link_w * 0.35, 0.12, link_w)), Vector3(lmid.x, ROAD_TOP_Y - 0.06, lmid.y)))
+		disc_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(link_w * 0.5, 0.12, link_w * 0.5)), Vector3(lmid.x, ROAD_TOP_Y - 0.06, lmid.y)))
+		gap_links += 1
+	# Bridge-end and entrance junction discs: deck width 7.0 blends
+	# into road width 6.0 / connector width 10.0 with no offset step.
+	for b in MiassOldTownData.BRIDGES:
+		for bp in [Vector2(float(b[0]), float(b[1])), Vector2(float(b[2]), float(b[3]))]:
+			disc_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(3.5, 0.12, 3.5)), Vector3(bp.x, ROAD_TOP_Y - 0.06, bp.y)))
+			junction_patches += 1
+	for jp in [Vector2(ENTRY_X, 168.0), Vector2(-691.0, 168.0)]:
+		disc_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(4.5, 0.12, 4.5)), Vector3(jp.x, ROAD_TOP_Y - 0.06, jp.y)))
+		junction_patches += 1
 	var dirt_mat := ProceduralTextures.make_material("dirt", Color(0.42, 0.36, 0.28), 0.95)
 	_make_mm(shoulder_xf, dirt_mat, group, false)
 	var road_mat := StandardMaterial3D.new()
@@ -312,6 +409,32 @@ static func _build_roads(group: Node3D) -> void:
 	road_mat.roughness = 0.92
 	road_mat.albedo_color = Color(1.3, 1.3, 1.3)
 	_make_mm(road_xf, road_mat, group, false)
+	_make_disc_mm(disc_shoulder_xf, dirt_mat, group)
+	_make_disc_mm(disc_xf, road_mat, group)
+	return {"junction_patches": junction_patches, "gap_links": gap_links}
+
+static func _make_disc_mm(xforms: Array, mat: Material, parent: Node3D) -> MultiMeshInstance3D:
+	# Flat cylinder discs (unit radius/height, scaled per instance)
+	# filling junction corners at exactly road-deck height.
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0
+	cyl.bottom_radius = 1.0
+	cyl.height = 1.0
+	cyl.radial_segments = 20
+	mm.mesh = cyl
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 340.0
+	mmi.custom_aabb = AABB(Vector3(-740.0, -2.0, -10.0), Vector3(340.0, 40.0, 330.0))
+	parent.add_child(mmi)
+	return mmi
 
 static func _build_buildings(group: Node3D, physics: Node) -> void:
 	# kind -> [texture or procedural key, triplanar scale]
