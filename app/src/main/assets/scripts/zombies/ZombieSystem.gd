@@ -51,6 +51,8 @@ func _ready() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # baked LOD winding is mirrored
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+	mat.no_depth_test = false
 
 	# Mid LOD: 12 baked low-poly pack models (~750 tris) in MultiMeshes,
 	# one per variant, so distant zombies are real models, not silhouettes.
@@ -62,6 +64,9 @@ func _ready() -> void:
 		var lod_inst: Node3D = lod_scene.instantiate()
 		var lod_mi := lod_inst.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		mm.mesh = lod_mi.mesh
+		if variant == 0 and mm.mesh != null:
+			var arrs := mm.mesh.surface_get_arrays(0)
+			print("[ZombieLOD] lod_0 has_vertex_color=", (arrs.size() > Mesh.ARRAY_COLOR and arrs[Mesh.ARRAY_COLOR] != null), " surfs=", mm.mesh.get_surface_count())
 		lod_inst.free()
 		mm.instance_count = MAX_ZOMBIES
 		mm.visible_instance_count = 0

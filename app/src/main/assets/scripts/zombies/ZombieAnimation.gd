@@ -87,6 +87,10 @@ static func make_pack_zombie(idx: int) -> Node3D:
 					dup.cull_mode = BaseMaterial3D.CULL_DISABLED
 					dup.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 					dup.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+					dup.alpha_scissor_threshold = 0.0
+					dup.albedo_color = Color(dup.albedo_color.r, dup.albedo_color.g, dup.albedo_color.b, 1.0)
+					dup.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					dup.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 					dup.roughness = 0.90
 					(mi as MeshInstance3D).set_surface_override_material(si, dup)
 		(mi as MeshInstance3D).visibility_range_end = 90.0
@@ -267,7 +271,8 @@ func update_multimesh_instance(z: Dictionary, t: float) -> void:
 	var bob := absf(sin(t * 7.2 + float(z["phase"]))) * 0.07
 	var lean := 0.14 if kind == "fast" else (sin(t * 7.2 + float(z["phase"])) * 0.07)
 	var hit_f := float(z["hit_flash"])
-	var col: Color = (z["col"] as Color).lerp(Color(0.50, 0.50, 0.50, 1.0), 0.50) # LOD mesh has real vertex colours
+	var col: Color = (z["col"] as Color).lerp(Color(0.92, 0.90, 0.88, 1.0), 0.72)
+	col.a = 1.0
 	if hit_f > 0.0:
 		col = col.lerp(Color(1.0, 0.92, 0.72), clampf(hit_f / 0.14, 0.0, 0.85))
 	elif kind == "exploder":

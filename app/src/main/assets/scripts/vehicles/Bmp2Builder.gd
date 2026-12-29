@@ -21,24 +21,6 @@ static func _mesh_aabb_in_ancestor(mi: MeshInstance3D, ancestor: Node3D) -> AABB
 				out = out.expand(xf * corner)
 	return out
 
-static func _is_turret_part_name(nm_low: String) -> bool:
-	var deny: Array[String] = [
-		"hull", "track", "wheel", "tyre", "skirt", "guard",
-		"port.", "hatches", "interior", "object01", "grill", "irlens", "antenna",
-	]
-	for d in deny:
-		if d in nm_low:
-			return false
-	var keys: Array[String] = [
-		"turret.002", "bmp2-turret", "bmp2-atgm", "bmp1-turret",
-		"mount", "weapon", "ammo3", "lens01", "lens02", "lens.005",
-		"smoke", "launcherint",
-	]
-	for k in keys:
-		if k in nm_low:
-			return true
-	return false
-
 static func build() -> Dictionary:
 	var root := Node3D.new()
 	root.name = "BMP2_Model"
@@ -52,9 +34,9 @@ static func build() -> Dictionary:
 	turret_pivot.position = Vector3(0.0, 1.55, -0.30)
 	body_pivot.add_child(turret_pivot)
 
-	var moved_names: Array[String] = []
 	var muzzle_local := Vector3(0.0, 0.15, -2.85)
 	var gun_pivot_local := Vector3(0.0, 0.15, -0.40)
+	var moved_ok: bool = false
 
 	var scene: PackedScene = load("res://models/vehicles/bmp2_new.glb")
 	if scene != null:
@@ -87,82 +69,53 @@ static func build() -> Dictionary:
 							track_mats.append(dup)
 						mi.set_surface_override_material(si, dup)
 
-		var turret_shell: Node3D = null
-		for n in hull.find_children("*", "Node3D", true, false):
-			var nd := n as Node3D
-			var low: String = String(nd.name).to_lower()
-			if "turret.002" in low and not ("hatch" in low) and not ("mount" in low) and not ("smoke" in low):
-				if nd is MeshInstance3D:
-					turret_shell = nd
+		# Move ONLY the single real turret group node [5] turret.002 as ONE welded piece.
+		# Its children already include gun, ATGM, turret hatches, sights, and ALL smoke launchers.
+		# Hull doors (port.*), hull hatches (hatch3..8), and driver periscopes (lens.004/lens.005)
+		# remain attached to [3] hull.002.
+		var turret_node: Node3D = hull.find_child("turret.002", true, false) as Node3D
+		if turret_node != null:
+			var turret_mesh: MeshInstance3D = null
+			for n in turret_node.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				if "turret.002_bmp2-turret" in String(mi.name).to_lower():
+					turret_mesh = mi
 					break
-				elif turret_shell == null:
-					turret_shell = nd
-
-		if turret_shell != null:
-			if turret_shell is MeshInstance3D and (turret_shell as MeshInstance3D).mesh != null:
-				var tab: AABB = _mesh_aabb_in_ancestor(turret_shell as MeshInstance3D, body_pivot)
+			if turret_mesh != null and turret_mesh.mesh != null:
+				var tab: AABB = _mesh_aabb_in_ancestor(turret_mesh, body_pivot)
 				var ctr: Vector3 = tab.get_center()
 				turret_pivot.position = Vector3(ctr.x, tab.position.y, ctr.z)
 			else:
-				var txf: Transform3D = _transform_to_ancestor(turret_shell, body_pivot)
+				var txf: Transform3D = _transform_to_ancestor(turret_node, body_pivot)
 				turret_pivot.position = Vector3(txf.origin.x, maxf(1.20, txf.origin.y), txf.origin.z)
 
-		var candidates: Array[Node3D] = []
-		for n in hull.find_children("*", "Node3D", true, false):
-			var nd := n as Node3D
-			if _is_turret_part_name(String(nd.name).to_lower()):
-				candidates.append(nd)
-
-		var cand_set: Dictionary = {}
-		for c in candidates:
-			cand_set[c] = true
-
-		var to_move: Array[Node3D] = []
-		for c in candidates:
-			var has_cand_ancestor: bool = false
-			var p: Node = c.get_parent()
-			while p != null and p != hull:
-				if cand_set.has(p):
-					has_cand_ancestor = true
-					break
-				p = p.get_parent()
-			if not has_cand_ancestor:
-				to_move.append(c)
-
-		var pivot_inv: Transform3D = turret_pivot.transform.affine_inverse()
-		var best_muzzle_z: float = -1.2
-		var found_weapon_tip: bool = false
-		var w_tip := Vector3.ZERO
-		for n in hull.find_children("*", "MeshInstance3D", true, false):
-			var mi := n as MeshInstance3D
-			var low: String = String(mi.name).to_lower()
-			if ("weapon.002" in low or "weapon2.002" in low) and mi.mesh != null:
-				var wab: AABB = _mesh_aabb_in_ancestor(mi, body_pivot)
-				var p_min: Vector3 = pivot_inv * wab.position
-				var p_max: Vector3 = pivot_inv * (wab.position + wab.size)
-				var tip_z: float = minf(p_min.z, p_max.z)
-				if tip_z < best_muzzle_z:
-					best_muzzle_z = tip_z
-					w_tip = Vector3((p_min.x + p_max.x) * 0.5, (p_min.y + p_max.y) * 0.5, tip_z - 0.12)
-					found_weapon_tip = true
-		if found_weapon_tip:
-			gun_pivot_local = Vector3(w_tip.x, w_tip.y, -0.35)
-			muzzle_local = Vector3(0.0, 0.0, w_tip.z - gun_pivot_local.z)
-
-		for nd in to_move:
-			var nlow: String = String(nd.name).to_lower()
-			if nd is MeshInstance3D and (nd as MeshInstance3D).mesh != null and not ("weapon" in nlow or "ammo3" in nlow or "smoke" in nlow or "launcherint" in nlow or "turret.002" in nlow):
-				var ab_c: Vector3 = pivot_inv * _mesh_aabb_in_ancestor(nd as MeshInstance3D, body_pivot).get_center()
-				if absf(ab_c.z) > 1.35 or absf(ab_c.x) > 1.35:
-					continue
-			var bp_xf: Transform3D = _transform_to_ancestor(nd, body_pivot)
-			var old_p: Node = nd.get_parent()
+			var pivot_inv: Transform3D = turret_pivot.transform.affine_inverse()
+			var bp_xf: Transform3D = _transform_to_ancestor(turret_node, body_pivot)
+			var old_p: Node = turret_node.get_parent()
 			if old_p != null:
-				old_p.remove_child(nd)
-			nd.owner = null
-			turret_pivot.add_child(nd)
-			nd.transform = pivot_inv * bp_xf
-			moved_names.append(String(nd.name))
+				old_p.remove_child(turret_node)
+			turret_node.owner = null
+			turret_pivot.add_child(turret_node)
+			turret_node.transform = pivot_inv * bp_xf
+			moved_ok = true
+
+			var best_muzzle_z: float = -1.2
+			var found_tip: bool = false
+			var w_tip := Vector3.ZERO
+			for n in turret_node.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				var low: String = String(mi.name).to_lower()
+				if ("weapon.002" in low or "weapon2.002" in low) and mi.mesh != null:
+					var wab: AABB = _mesh_aabb_in_ancestor(mi, turret_pivot)
+					var tip_z: float = wab.position.z
+					if tip_z < best_muzzle_z:
+						best_muzzle_z = tip_z
+						var wc: Vector3 = wab.get_center()
+						w_tip = Vector3(wc.x, wc.y, tip_z - 0.12)
+						found_tip = true
+			if found_tip:
+				gun_pivot_local = Vector3(w_tip.x, w_tip.y, -0.35)
+				muzzle_local = Vector3(0.0, 0.0, w_tip.z - gun_pivot_local.z)
 
 	var gun_pivot := Node3D.new()
 	gun_pivot.name = "GunPivot"
@@ -214,7 +167,7 @@ static func build() -> Dictionary:
 	exhaust.position = Vector3(-0.85, 1.15, 2.35)
 	body_pivot.add_child(exhaust)
 
-	print("[BMP2] moved=", moved_names, " turret_pivot=", turret_pivot.position, " tracks=", track_mats.size(), " muzzle=", muzzle_local)
+	print("[BMP2] welded_turret=", moved_ok, " turret_pivot=", turret_pivot.position, " tracks=", track_mats.size(), " muzzle=", muzzle_local)
 
 	return {
 		"root": root,
