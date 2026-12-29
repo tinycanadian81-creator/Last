@@ -10,6 +10,11 @@ static var _guard_segments: Array = []
 static var wind_mats: Array = []
 
 static var _voxels: Node = null
+# Stary Gorod district rect (MiassOldTownBuilder): keep scatter decor,
+# ridge peaks and roadside houses out of the real street layout.
+static func _in_oldtown(x: float, z: float) -> bool:
+	return x > -805.0 and x < -335.0 and z > 4.0 and z < 325.0
+
 static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Node = null, voxel_sys: Node = null) -> Dictionary:
 	_voxels = voxel_sys
 	var group := Node3D.new()
@@ -225,7 +230,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 	# Guardrails from the supplied model, both sides; gap at gas driveway
 	_build_guardrails(group, physics, -1372.0, -768.0, -8.6, 0.0, 0.0)
 	_build_guardrails(group, physics, -632.0, -356.0, -8.6, -424.0, -396.0) # no guardrail at Stary Sobor entrance
-	_build_guardrails(group, physics, -1372.0, -356.0, 8.6, 0.0, 0.0)
+	_build_guardrails(group, physics, -1372.0, -356.0, 8.6, -729.0, -711.0) # gap at Stary Gorod turnoff
 	_build_guardrails(group, physics, -206.0, -148.0, -8.6, 0.0, 0.0)
 	_build_guardrails(group, physics, -206.0, -148.0, 8.6, 0.0, 0.0)
 	# Gas station set back south of the highway + driveway apron
@@ -929,7 +934,8 @@ static func _scatter_grass(group: Node3D) -> void:
 					pos.x += 9.0
 			else: # fields / Mashgorodok and city fringes
 				pos = Vector3(rng.randf_range(-380.0, 130.0), 0.0, rng.randf_range(14.0, 90.0) * (1.0 if rng.randf() < 0.5 else -1.0))
-			spots.append(pos)
+			if not _in_oldtown(pos.x, pos.z):
+				spots.append(pos)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = quad
@@ -967,7 +973,8 @@ static func _scatter_trees(group: Node3D, physics: Node) -> void:
 				pos.x += 14.0
 		else:
 			pos = Vector3(rng.randf_range(-370.0, 135.0), 0.0, rng.randf_range(16.0, 80.0) * (1.0 if rng.randf() < 0.5 else -1.0))
-		spots.append(pos)
+		if not _in_oldtown(pos.x, pos.z):
+			spots.append(pos)
 	for i in spots.size():
 		var scene: PackedScene = load("res://models/props/%s.glb" % files[i % 3])
 		var inst: Node3D = scene.instantiate()
@@ -996,6 +1003,7 @@ static func _place_road_signs(group: Node3D) -> void:
 	var signs := [
 		[Vector3(-1366, 0, -11), "ВОЕННАЯ БАЗА"],
 		[Vector3(-686, 0, -11), "СТАРЫЙ СОБОР"],
+		[Vector3(-714, 0, -11), "СТАРЫЙ ГОРОД"],
 		[Vector3(-356, 0, -11), "МАШГОРОДОК"],
 		[Vector3(-150, 0, -11), "МИАСС"],
 	]
@@ -1183,6 +1191,8 @@ static func _build_ural_ridge(group: Node3D) -> void:
 			peak.mesh = cone
 			peak.material_override = rock_mat if i % 3 == 0 else forest_mat
 			peak.position = Vector3(x, h * 0.5 - 2.0, side * rng.randf_range(185.0, 235.0))
+			if _in_oldtown(peak.position.x, peak.position.z):
+				continue
 			peak.rotation.y = rng.randf() * TAU
 			peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			group.add_child(peak)
@@ -1195,6 +1205,8 @@ static func _build_ural_ridge(group: Node3D) -> void:
 			rock.mesh = bm
 			rock.material_override = rock_mat
 			rock.position = Vector3(rng.randf_range(-1420.0, 80.0), sc * 0.24, side * rng.randf_range(46.0, 120.0))
+			if _in_oldtown(rock.position.x, rock.position.z):
+				continue
 			rock.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 			group.add_child(rock)
 
@@ -1209,7 +1221,7 @@ static func _build_roadside_houses(group: Node3D, physics: Node, effects: Node) 
 	for side in [-1.0, 1.0]:
 		var x := -1310.0
 		while x < -390.0:
-			if absf(x + 700.0) > 70.0 and absf(x + 410.0) > 45.0:
+			if absf(x + 700.0) > 70.0 and absf(x + 410.0) > 45.0 and not (side > 0.0 and x > -740.0 and x < -405.0):
 				var z: float = side * rng.randf_range(19.0, 27.0)
 				var yaw := PI if side < 0.0 else 0.0
 				_place_house_model(group, physics, models[idx % models.size()], Vector3(x, 0, z), yaw + rng.randf_range(-0.08, 0.08), 1.1)

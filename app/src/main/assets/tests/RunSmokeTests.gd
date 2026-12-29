@@ -141,6 +141,28 @@ func _initialize() -> void:
 		printerr("[SMOKE] FAIL: Medeo mall has no collision")
 		quit(1)
 		return
+	# Stary Gorod (old town Miass, OSM): district ~700 m east of base,
+	# north of the highway; entrance -> Sverdlova -> Proletarskaya open,
+	# buildings solid, highway and Stary Sobor untouched.
+	var oldtown: Node = inst.get_node_or_null("WorldRoot/MiassOldTownDistrict")
+	if oldtown == null or MiassOldTownData.BUILDINGS.size() < 800 or MiassOldTownData.ROADS.size() < 350:
+		printerr("[SMOKE] FAIL: Stary Gorod missing/thin: node=", oldtown, " buildings=", MiassOldTownData.BUILDINGS.size(), " roads=", MiassOldTownData.ROADS.size())
+		quit(1)
+		return
+	for open_pt in [Vector2(-720.0, 0.0), Vector2(-720.0, 60.0), Vector2(-720.0, 168.0), Vector2(-690.0, 168.0), Vector2(-568.0, 140.0), Vector2(-700.0, 0.0)]:
+		if phys.is_point_blocked(open_pt.x, open_pt.y, 1.4):
+			printerr("[SMOKE] FAIL: Stary Gorod entrance/Proletarskaya point blocked: ", open_pt)
+			quit(1)
+			return
+	var solid_found := 0
+	for b in MiassOldTownData.BUILDINGS:
+		if int(b[6]) < 10 and phys.is_point_blocked(float(b[0]), float(b[1]), 0.3):
+			solid_found += 1
+	if solid_found < 700:
+		printerr("[SMOKE] FAIL: Stary Gorod buildings lack collision: ", solid_found)
+		quit(1)
+		return
+	print("[SMOKE] Stary Gorod OK: buildings=", MiassOldTownData.BUILDINGS.size(), " roads=", MiassOldTownData.ROADS.size(), " solid=", solid_found)
 	# Twelve pack zombie variants, rigged with Take 001 animation
 	if ZombieAnimation.appearance_count() != 12:
 		printerr("[SMOKE] FAIL: expected 12 pack zombie variants")

@@ -110,6 +110,7 @@ func _ready() -> void:
 	_world_root.add_child(_foliage)
 
 	var base_data := MilitaryBaseBuilder.build(_world_root, _physics, _effects, _foliage, _voxels)
+	var oldtown_data := MiassOldTownBuilder.build(_world_root, _physics)
 	var village_data := MashgorodokBuilder.build(_world_root, _physics, _foliage, _effects)
 	var city_data := MiassCityBuilder.build(_world_root, _voxels, _physics, _foliage, _effects)
 	_voxels.finalize_mesh()
@@ -187,6 +188,7 @@ func _ready() -> void:
 
 	var world_data := {}
 	world_data.merge(base_data)
+	world_data.merge(oldtown_data)
 	world_data.merge(village_data)
 	world_data.merge(city_data)
 	world_data["road_meshes"] = all_roads

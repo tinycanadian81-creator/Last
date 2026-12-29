@@ -7,7 +7,7 @@ class_name MinimapWidget
 const MAP_MIN_X := -1445.0
 const MAP_MAX_X := 148.0
 const MAP_MIN_Z := -128.0
-const MAP_MAX_Z := 128.0
+const MAP_MAX_Z := 320.0 # includes Stary Gorod north of the highway
 
 var _player_pos: Vector3 = Vector3(-1406.0, 0.0, 1.0)
 var _player_yaw: float = -PI * 0.5

@@ -5,12 +5,12 @@ class_name GameConfig
 const MAP_MIN_X: float = -1444.0
 const MAP_MAX_X: float = 144.0
 const MAP_MIN_Z: float = -190.0
-const MAP_MAX_Z: float = 190.0
+const MAP_MAX_Z: float = 320.0 # Stary Gorod district + pond south of it
 
 const WRECK_MIN_X: float = -1440.0
 const WRECK_MAX_X: float = 142.0
 const WRECK_MIN_Z: float = -142.0
-const WRECK_MAX_Z: float = 142.0
+const WRECK_MAX_Z: float = 300.0
 
 # Spatial hash cell sizes (meters)
 const PHYSICS_CELL_SIZE: float = 12.0
