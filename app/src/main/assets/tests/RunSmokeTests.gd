@@ -163,6 +163,43 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[SMOKE] Stary Gorod OK: buildings=", MiassOldTownData.BUILDINGS.size(), " roads=", MiassOldTownData.ROADS.size(), " solid=", solid_found)
+	# River + bridges + trees: both OSM bridge decks passable end to
+	# end, trees planted off the road centrelines.
+	if MiassOldTownData.BRIDGES.size() < 2 or MiassOldTownData.RIVER.size() < 20:
+		printerr("[SMOKE] FAIL: Stary Gorod river/bridges missing")
+		quit(1)
+		return
+	for br in MiassOldTownData.BRIDGES:
+		var ba := Vector2(float(br[0]), float(br[1]))
+		var bc := Vector2(float(br[2]), float(br[3]))
+		if float(br[4]) < 6.0:
+			printerr("[SMOKE] FAIL: Stary Gorod bridge too narrow: ", br)
+			quit(1)
+			return
+		for bt in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			var bp := ba.lerp(bc, bt)
+			if phys.is_point_blocked(bp.x, bp.y, 1.4):
+				printerr("[SMOKE] FAIL: Stary Gorod bridge deck blocked: ", bp)
+				quit(1)
+				return
+	var tree_pos: PackedVector2Array = oldtown.get_meta("oldtown_tree_positions", PackedVector2Array())
+	if tree_pos.size() < 100:
+		printerr("[SMOKE] FAIL: Stary Gorod trees missing/thin: ", tree_pos.size())
+		quit(1)
+		return
+	for tp in tree_pos:
+		for r in MiassOldTownData.ROADS:
+			var ra := Vector2(float(r[0]), float(r[1]))
+			var rc := Vector2(float(r[2]), float(r[3]))
+			var ab := rc - ra
+			var tt := 0.0
+			if ab.length_squared() > 0.0001:
+				tt = clampf((tp - ra).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			if tp.distance_to(ra + ab * tt) < float(r[4]) * 0.5 + 2.0:
+				printerr("[SMOKE] FAIL: Stary Gorod tree on road: ", tp)
+				quit(1)
+				return
+	print("[SMOKE] Stary Gorod river/bridges/trees OK: bridges=", MiassOldTownData.BRIDGES.size(), " trees=", tree_pos.size())
 	# Twelve pack zombie variants, rigged with Take 001 animation
 	if ZombieAnimation.appearance_count() != 12:
 		printerr("[SMOKE] FAIL: expected 12 pack zombie variants")

@@ -17,19 +17,20 @@ const ENTRY_X := -720.0
 const PROLETARSKAYA_POINT := Vector2(-568.0, 140.0)
 const DISTRICT_RECT := Rect2(-730.0, 0.0, 320.0, 310.0)
 
-static func build(world_root: Node3D, physics: Node) -> Dictionary:
+static func build(world_root: Node3D, physics: Node, foliage: Node = null) -> Dictionary:
 	var group := Node3D.new()
 	group.name = "MiassOldTownDistrict"
 	world_root.add_child(group)
 
 	var grass_mat := ExternalAssetLoader.make_road_material("grass_real", "grass", Vector2(10.0, 10.0), 0.92)
 	var asphalt_mat := ExternalAssetLoader.make_road_material("road_yard", "asphalt", Vector2(16.0, 10.0), 0.84)
-	# District ground, pond to the south (as on the map), far bank.
+	# District ground and far bank south of the pond shore.
 	_add_box(group, Vector3(-570.0, 0.02, 138.0), Vector3(300.0, 0.08, 268.0), grass_mat, false)
-	_add_box(group, Vector3(-570.0, 0.0, 312.0), Vector3(320.0, 0.1, 18.0), grass_mat, false)
-	_add_water(group, Vector3(-570.0, 0.04, 287.0), Vector2(320.0, 36.0))
-	# Miass river fragment east of Proletarskaya (from the GeoJSON).
-	_add_water(group, Vector3(-509.0, 0.05, 99.5), Vector2(11.0, 24.0))
+	_add_box(group, Vector3(-570.0, 0.0, 326.0), Vector3(340.0, 0.1, 22.0), grass_mat, false)
+	# Real Miass river along its OSM centreline + city pond polygon,
+	# same living-water shader as the river east of the DK district.
+	_build_river_pond(group)
+	_build_bridges(group)
 	# Entrance connector: highway turnoff -> Sverdlova, flush with the
 	# highway deck (y~0.1) and the district roads, no step.
 	_add_box(group, Vector3(ENTRY_X, 0.09, 84.0), Vector3(10.0, 0.12, 172.0), asphalt_mat, false)
@@ -37,13 +38,210 @@ static func build(world_root: Node3D, physics: Node) -> Dictionary:
 
 	_build_roads(group)
 	_build_buildings(group, physics)
+	var tree_positions := _plant_trees(foliage)
+	group.set_meta("oldtown_trees", tree_positions.size())
+	group.set_meta("oldtown_tree_positions", tree_positions)
+	group.set_meta("oldtown_bridges", MiassOldTownData.BRIDGES.size())
 	return {
 		"group": group,
 		"oldtown_entry": Vector3(ENTRY_X, 0.0, 0.0),
 		"oldtown_proletarskaya": Vector3(PROLETARSKAYA_POINT.x, 0.0, PROLETARSKAYA_POINT.y),
 		"oldtown_buildings": MiassOldTownData.BUILDINGS.size(),
 		"oldtown_roads": MiassOldTownData.ROADS.size(),
+		"oldtown_bridges": MiassOldTownData.BRIDGES.size(),
+		"oldtown_trees": tree_positions.size(),
 	}
+
+static func _water_material() -> ShaderMaterial:
+	# Identical living-water shader to MiassCityBuilder._build_river_bridge.
+	var sh := Shader.new()
+	sh.code = "shader_type spatial; render_mode blend_mix, depth_prepass_alpha; void fragment(){ float w = sin(UV.x*90.0 + TIME*1.6)*0.5 + sin(UV.y*160.0 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	return sm
+
+static func _build_river_pond(group: Node3D) -> void:
+	# River ribbon along the real centreline: dirt banks under a
+	# narrower water ribbon, both MultiMesh segment boxes. Water top
+	# y=0.10 stays below road decks (top y=0.19), so streets and
+	# houses are never flooded; bridges carry roads over it.
+	var bank_xf: Array[Transform3D] = []
+	var water_xf: Array[Transform3D] = []
+	var pts: Array = MiassOldTownData.RIVER
+	for i in pts.size() - 1:
+		var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+		var c := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+		var mid := (a + c) * 0.5
+		var length := a.distance_to(c)
+		var yaw := -atan2(c.y - a.y, c.x - a.x)
+		bank_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + 6.0, 0.10, 16.0)), Vector3(mid.x, 0.03, mid.y)))
+		water_xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(length + 4.0, 0.08, 11.0)), Vector3(mid.x, 0.06, mid.y)))
+	var bank_mat := ProceduralTextures.make_material("dirt", Color(0.40, 0.35, 0.26), 0.95)
+	_make_mm(bank_xf, bank_mat, group, false)
+	_make_mm(water_xf, _water_material(), group, false)
+	# City pond: triangulated shore polygon (west/south-west), plus
+	# the southern shore strip below the south cluster.
+	var poly := PackedVector2Array()
+	for p in MiassOldTownData.POND:
+		poly.append(Vector2(float(p[0]), float(p[1])))
+	_add_water_polygon(group, poly, 0.06)
+	var south := PackedVector2Array([
+		Vector2(-770.0, 322.0), Vector2(-724.0, 312.0), Vector2(-688.0, 296.0),
+		Vector2(-650.0, 286.0), Vector2(-560.0, 278.0), Vector2(-440.0, 278.0),
+		Vector2(-420.0, 322.0)])
+	_add_water_polygon(group, south, 0.05)
+
+static func _add_water_polygon(group: Node3D, poly: PackedVector2Array, y: float) -> void:
+	var idx := Geometry2D.triangulate_polygon(poly)
+	if idx.is_empty():
+		return
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var normals := PackedVector3Array()
+	for i in idx:
+		var p := poly[i]
+		verts.append(Vector3(p.x, y, p.y))
+		uvs.append(Vector2(p.x * 0.02, p.y * 0.02))
+		normals.append(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _water_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 420.0
+	mi.custom_aabb = AABB(Vector3(-780.0, -2.0, 150.0), Vector3(380.0, 10.0, 190.0))
+	group.add_child(mi)
+
+static func _build_bridges(group: Node3D) -> void:
+	# Drivable bridges where district roads cross the river (OSM
+	# bridge=yes): deck top flush with the road deck (y=0.19), no
+	# step, metal rails and concrete piers like the DK river bridge.
+	# No collision on rails/piers, so the deck stays fully passable.
+	var asphalt_mat := ExternalAssetLoader.make_road_material("road_yard", "asphalt", Vector2(16.0, 10.0), 0.84)
+	var rail_mat := ProceduralTextures.make_material("metal", Color(0.45, 0.47, 0.50), 0.45)
+	var pier_mat := ProceduralTextures.make_material("concrete", Color(0.55, 0.55, 0.53), 0.9)
+	for b in MiassOldTownData.BRIDGES:
+		var a := Vector2(float(b[0]), float(b[1]))
+		var c := Vector2(float(b[2]), float(b[3]))
+		var width := float(b[4])
+		var mid := (a + c) * 0.5
+		var length := a.distance_to(c)
+		var yaw := -atan2(c.y - a.y, c.x - a.x)
+		var deck := _add_box(group, Vector3(mid.x, 0.13, mid.y), Vector3(length, 0.12, width), asphalt_mat, false)
+		deck.rotation.y = yaw
+		var side := Vector2(-(c.y - a.y), c.x - a.x).normalized()
+		for s in [-1.0, 1.0]:
+			var rp: Vector2 = mid + side * s * (width * 0.5 - 0.15)
+			var rail := _add_box(group, Vector3(rp.x, 0.62, rp.y), Vector3(length, 0.85, 0.22), rail_mat, false)
+			rail.rotation.y = yaw
+		for t in [0.22, 0.5, 0.78]:
+			var pp: Vector2 = a.lerp(c, t)
+			var pier := _add_box(group, Vector3(pp.x, -0.35, pp.y), Vector3(1.6, 1.1, width - 1.0), pier_mat, false)
+			pier.rotation.y = yaw
+
+static func _dist_to_segment(p: Vector2, a: Vector2, c: Vector2) -> float:
+	var ab := c - a
+	var t := 0.0
+	if ab.length_squared() > 0.0001:
+		t = clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+static func _tree_spot_ok(p: Vector2) -> bool:
+	if p.x < -712.0 or p.x > -428.0 or p.y < 14.0 or p.y > 272.0:
+		return false
+	# Entrance corridor and the "STARY GOROD" sign stay clear.
+	if p.x > -738.0 and p.x < -702.0 and p.y < 182.0:
+		return false
+	if p.distance_to(Vector2(ENTRY_X, 6.0)) < 18.0:
+		return false
+	for r in MiassOldTownData.ROADS:
+		var a := Vector2(float(r[0]), float(r[1]))
+		var c := Vector2(float(r[2]), float(r[3]))
+		if _dist_to_segment(p, a, c) < float(r[4]) * 0.5 + 2.4:
+			return false
+	for b in MiassOldTownData.BUILDINGS:
+		var bp := Vector2(float(b[0]), float(b[1]))
+		if p.distance_to(bp) < maxf(float(b[2]), float(b[3])) * 0.5 + 2.2:
+			return false
+	var pts: Array = MiassOldTownData.RIVER
+	for i in pts.size() - 1:
+		var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+		var c := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+		if _dist_to_segment(p, a, c) < 9.0:
+			return false
+	var poly := PackedVector2Array()
+	for q in MiassOldTownData.POND:
+		poly.append(Vector2(float(q[0]), float(q[1])))
+	if Geometry2D.is_point_in_polygon(p, poly):
+		return false
+	return true
+
+static func _plant_trees(foliage: Node) -> PackedVector2Array:
+	# Old-town trees through the shared WindFoliageSystem (wind sway,
+	# visibility_range_end 155 like the rest of the world): along
+	# streets, in yards and on the river/pond banks, never on roads,
+	# houses, the entrance or the sign. Deterministic seed.
+	var placed := PackedVector2Array()
+	if foliage == null or not foliage.has_method("add_tree"):
+		return placed
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261229
+	var candidates: Array[Vector2] = []
+	for r in MiassOldTownData.ROADS:
+		var a := Vector2(float(r[0]), float(r[1]))
+		var c := Vector2(float(r[2]), float(r[3]))
+		var length := a.distance_to(c)
+		if length < 16.0:
+			continue
+		var dir := (c - a) / length
+		var side := Vector2(-dir.y, dir.x)
+		var steps := int(length / 15.0)
+		for s in steps:
+			var base := a + dir * (7.5 + float(s) * 15.0)
+			var off := float(r[4]) * 0.5 + rng.randf_range(3.2, 5.5)
+			candidates.append(base + side * off)
+			candidates.append(base - side * off)
+	var pts: Array = MiassOldTownData.RIVER
+	for i in pts.size() - 1:
+		var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+		var c := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+		var length := a.distance_to(c)
+		if length < 10.0:
+			continue
+		var dir := (c - a) / length
+		var side := Vector2(-dir.y, dir.x)
+		var steps := int(length / 13.0)
+		for s in steps:
+			var base := a + dir * (6.5 + float(s) * 13.0)
+			candidates.append(base + side * rng.randf_range(9.5, 13.0))
+			candidates.append(base - side * rng.randf_range(9.5, 13.0))
+	for i in 500:
+		candidates.append(Vector2(rng.randf_range(-705.0, -435.0), rng.randf_range(18.0, 268.0)))
+	# Deterministic shuffle so streets/banks/yards mix evenly.
+	for i in range(candidates.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Vector2 = candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = tmp
+	for p in candidates:
+		if placed.size() >= 150:
+			break
+		var too_close := false
+		for q in placed:
+			if p.distance_squared_to(q) < 64.0:
+				too_close = true
+				break
+		if too_close or not _tree_spot_ok(p):
+			continue
+		placed.append(p)
+		foliage.add_tree(Vector3(p.x, 0.0, p.y), placed.size() % 3)
+	return placed
 
 static func _build_roads(group: Node3D) -> void:
 	# Dirt shoulders under the asphalt (wider, lower) + asphalt on top,
@@ -162,17 +360,3 @@ static func _add_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
 	parent.add_child(mi)
 	return mi
 
-static func _add_water(parent: Node3D, pos: Vector3, size: Vector2) -> void:
-	var water := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = size
-	water.mesh = plane
-	var sh := Shader.new()
-	sh.code = "shader_type spatial; render_mode blend_mix, depth_prepass_alpha; void fragment(){ float w = sin(UV.x*90.0 + TIME*1.6)*0.5 + sin(UV.y*160.0 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
-	var sm := ShaderMaterial.new()
-	sm.shader = sh
-	water.material_override = sm
-	water.position = pos
-	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	water.visibility_range_end = 420.0
-	parent.add_child(water)
