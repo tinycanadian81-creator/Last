@@ -423,7 +423,7 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 				var ls := pulse * float(lay[0])
 				var off := Vector3(float(lay[3]) * pulse * 0.35, 0.58 * pulse * float(lay[1]), float(lay[3]) * pulse * 0.2)
 				f_mm.set_instance_transform(f_idx, Transform3D(Basis().scaled(Vector3(ls, ls * float(lay[1]), ls)), fp + off))
-				f_mm.set_instance_color(f_idx, Color(1.2, 1.0, 0.9, 0.94))
+				if f_mm.use_colors: f_mm.set_instance_color(f_idx, Color(1.2, 1.0, 0.9, 0.94))
 				f_mm.set_instance_custom_data(f_idx, Color(float(f.get("phase", 0.0)) + float(li) * 1.7, 11.0, 0.94, float(lay[2])))
 				f_idx += 1
 		elif f_idx < MAX_FIRES:
@@ -454,7 +454,7 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 			var bpos := (bf["pos"] as Vector3) + Vector3(0.0, (1.0 - ratio) * 1.1, 0.0)
 			f_mm.set_instance_transform(f_idx, Transform3D(Basis().scaled(Vector3(bsc, bsc * 1.1, bsc)), bpos))
 			if _use_batched_fire:
-				f_mm.set_instance_color(f_idx, Color(1.35, 1.05, 0.85, ratio))
+				if f_mm.use_colors: f_mm.set_instance_color(f_idx, Color(1.35, 1.05, 0.85, ratio))
 				f_mm.set_instance_custom_data(f_idx, Color(float(bf["phase"]), 16.0, ratio, 0.0))
 			f_idx += 1
 		bi -= 1
