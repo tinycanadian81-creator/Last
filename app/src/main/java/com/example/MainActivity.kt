@@ -24,7 +24,18 @@ class MainActivity : GodotActivity() {
     }
 
     override fun getCommandLine(): MutableList<String> {
-        return mutableListOf("--rendering-driver", "opengl3")
+        // Renderer choice saved by the in-game settings (user://rendering_method.txt).
+        // Default is GL Compatibility: the safe first launch on any device.
+        val choice = try {
+            java.io.File(filesDir, "rendering_method.txt").readText().trim()
+        } catch (e: Exception) {
+            ""
+        }
+        return if (choice == "mobile") {
+            mutableListOf("--rendering-method", "mobile", "--rendering-driver", "vulkan")
+        } else {
+            mutableListOf("--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3")
+        }
     }
 
     private fun applyImmersiveLandscape() {

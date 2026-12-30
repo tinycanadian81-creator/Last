@@ -842,6 +842,20 @@ static func _box(sz: Vector3, mat: Material, shadow: bool = true) -> MeshInstanc
 	return mi
 
 
+static var _house_vcol_mat: StandardMaterial3D = null
+
+static func _house_material() -> StandardMaterial3D:
+	# House GLBs are vertex-coloured with a white metallic "car" material;
+	# under sun + RESTAND grade the walls/roofs blew out to white. Multiply
+	# the vertex colours by a warm tint and kill the metallic specular.
+	if _house_vcol_mat == null:
+		_house_vcol_mat = StandardMaterial3D.new()
+		_house_vcol_mat.vertex_color_use_as_albedo = true
+		_house_vcol_mat.albedo_color = Color(0.72, 0.66, 0.59)
+		_house_vcol_mat.roughness = 0.95
+		_house_vcol_mat.metallic = 0.0
+	return _house_vcol_mat
+
 static func _place_house_model(group: Node3D, physics: Node, file: String, pos: Vector3, yaw: float, scale_v: float = 1.0) -> void:
 	var scene: PackedScene = load("res://models/houses/%s.glb" % file)
 	if scene == null:
@@ -852,6 +866,7 @@ static func _place_house_model(group: Node3D, physics: Node, file: String, pos: 
 	inst.scale = Vector3(scale_v, scale_v, scale_v)
 	group.add_child(inst)
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = _house_material()
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		(mi as MeshInstance3D).visibility_range_end = 320.0
 	physics.register_box(pos.x, pos.z, 4.2 * scale_v, 3.8 * scale_v, 6.0)
@@ -902,6 +917,7 @@ static func _build_stary_sobor(group: Node3D, physics: Node, mat_dirt: Material)
 		vinst.scale = Vector3(0.55, 0.8, 0.55)
 		group.add_child(vinst)
 		for mi in vinst.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = _house_material()
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			(mi as MeshInstance3D).visibility_range_end = 420.0
 	for ci in 6:

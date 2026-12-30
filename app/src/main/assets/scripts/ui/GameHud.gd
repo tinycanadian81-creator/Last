@@ -36,7 +36,10 @@ var _rep_cd_bar: ProgressBar
 var _air_cd_bar: ProgressBar
 
 func _ready() -> void:
-	layer = 5
+	# Above the RESTAND grade layer (5): the pixelation/grade overlay must
+	# only affect the 3D world, never the HUD. Was 5, same as the grade,
+	# and the grade rect is added later, so it pixelated the whole HUD.
+	layer = 12
 	_root = Control.new()
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = UiThemeHelper.get_theme()

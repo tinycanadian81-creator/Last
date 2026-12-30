@@ -135,66 +135,132 @@ static func _build_bone_lookup(skel: Skeleton3D) -> Dictionary:
 	return map
 
 static func _retarget_mixamo_anim(src_anim: Animation, src_inst: Node3D, src_skel: Skeleton3D, dst_inst: Node3D, dst_skel: Skeleton3D, dst_skel_rel: String, dst_lookup: Dictionary, loop_it: bool) -> Dictionary:
+	# Absolute-orientation retarget, sampled at 30 fps from the source
+	# tracks. The old delta-from-rest formula preserved the fsb rig's
+	# baked rest bend on top of every Mixamo clip, so soldiers walked and
+	# aimed hunched like monsters with the rifle sideways. Here each dst
+	# bone gets the same model-space orientation as the source bone:
+	#   G_dst = dst_skel_q^-1 * src_skel_q * G_src
+	# and the local track rotation is parent_desired^-1 * G_dst.
 	var dst := Animation.new()
 	dst.length = maxf(0.05, src_anim.length)
 	dst.loop_mode = Animation.LOOP_LINEAR if loop_it else Animation.LOOP_NONE
+	if src_skel == null or dst_skel == null:
+		return {"anim": dst, "mapped": 0}
 
 	var src_lookup: Dictionary = _build_bone_lookup(src_skel)
-	var src_skel_q := Quaternion.IDENTITY
+	var src_skel_q: Quaternion = _transform_to_ancestor(src_skel, src_inst).basis.orthonormalized().get_rotation_quaternion()
 	var dst_skel_q: Quaternion = _transform_to_ancestor(dst_skel, dst_inst).basis.orthonormalized().get_rotation_quaternion()
-	if src_skel != null:
-		src_skel_q = _transform_to_ancestor(src_skel, src_inst).basis.orthonormalized().get_rotation_quaternion()
+	var map_q: Quaternion = dst_skel_q.inverse() * src_skel_q
 
-	var mapped: int = 0
+	# Source rotation track per normalized bone key + hips position track.
+	var src_rot_track: Dictionary = {}
+	var src_pos_track: int = -1
 	for ti in src_anim.get_track_count():
-		if src_anim.track_get_type(ti) != Animation.TYPE_ROTATION_3D:
-			continue
 		var tp: String = String(src_anim.track_get_path(ti))
 		var colon: int = tp.find(":")
 		if colon < 0:
 			continue
-		var src_bone_name: String = tp.substr(colon + 1)
-		var key: String = _norm_bone(src_bone_name)
-		if not dst_lookup.has(key):
-			continue
-		var di: int = int(dst_lookup[key])
-		var dst_bone_name: String = dst_skel.get_bone_name(di)
+		var key: String = _norm_bone(tp.substr(colon + 1))
+		if src_anim.track_get_type(ti) == Animation.TYPE_ROTATION_3D:
+			src_rot_track[key] = ti
+		elif src_anim.track_get_type(ti) == Animation.TYPE_POSITION_3D and key == "hips":
+			src_pos_track = ti
 
-		var has_pair: bool = (src_skel != null and src_lookup.has(key))
-		var si: int = int(src_lookup[key]) if has_pair else -1
-
-		var r_src := Quaternion.IDENTITY
-		var g_src := Quaternion.IDENTITY
-		var r_dst: Quaternion = dst_skel.get_bone_rest(di).basis.orthonormalized().get_rotation_quaternion()
-		var g_dst: Quaternion = dst_skel_q * dst_skel.get_bone_global_rest(di).basis.orthonormalized().get_rotation_quaternion()
-		if has_pair and si >= 0:
-			r_src = src_skel.get_bone_rest(si).basis.orthonormalized().get_rotation_quaternion()
-			g_src = src_skel_q * src_skel.get_bone_global_rest(si).basis.orthonormalized().get_rotation_quaternion()
-
-		var dt_idx: int = dst.add_track(Animation.TYPE_ROTATION_3D)
-		dst.track_set_path(dt_idx, NodePath(dst_skel_rel + ":" + dst_bone_name))
-		dst.track_set_interpolation_type(dt_idx, src_anim.track_get_interpolation_type(ti))
-
-		var r_src_inv: Quaternion = r_src.inverse()
-		var g_src_inv: Quaternion = g_src.inverse()
-		var g_dst_inv: Quaternion = g_dst.inverse()
-
-		var k_count: int = src_anim.track_get_key_count(ti)
-		for ki in k_count:
-			var kt: float = src_anim.track_get_key_time(ti, ki)
-			var raw_v: Variant = src_anim.track_get_key_value(ti, ki)
-			if not (raw_v is Quaternion):
+	# Dst bones in parent-first order.
+	var order: Array[int] = []
+	var placed: Dictionary = {}
+	var guard: int = 0
+	while order.size() < dst_skel.get_bone_count() and guard < 10000:
+		guard += 1
+		for di in dst_skel.get_bone_count():
+			if placed.has(di):
 				continue
-			var q_src: Quaternion = (raw_v as Quaternion).normalized()
-			var q_dst: Quaternion = q_src
-			if has_pair and si >= 0:
-				var d_src: Quaternion = r_src_inv * q_src
-				var delta_model: Quaternion = g_src * d_src * g_src_inv
-				var d_dst: Quaternion = g_dst_inv * delta_model * g_dst
-				q_dst = (r_dst * d_dst).normalized()
-			dst.rotation_track_insert_key(dt_idx, kt, q_dst)
-		mapped += 1
+			var p: int = dst_skel.get_bone_parent(di)
+			if p < 0 or placed.has(p):
+				placed[di] = true
+				order.append(di)
+
+	# Create dst tracks for mapped bones.
+	var dst_track: Dictionary = {}
+	var mapped: int = 0
+	for di in order:
+		var key: String = _norm_bone(dst_skel.get_bone_name(di))
+		if src_lookup.has(key) and src_rot_track.has(key):
+			var dt_idx: int = dst.add_track(Animation.TYPE_ROTATION_3D)
+			dst.track_set_path(dt_idx, NodePath(dst_skel_rel + ":" + dst_skel.get_bone_name(di)))
+			dst_track[di] = dt_idx
+			mapped += 1
+	var hips_di: int = int(dst_lookup.get("hips", -1))
+	var hips_pos_track: int = -1
+	var hips_ratio: float = 1.0
+	var hips_parent_rest := Transform3D.IDENTITY
+	if hips_di >= 0 and src_pos_track >= 0 and src_lookup.has("hips"):
+		hips_pos_track = dst.add_track(Animation.TYPE_POSITION_3D)
+		dst.track_set_path(hips_pos_track, NodePath(dst_skel_rel + ":" + dst_skel.get_bone_name(hips_di)))
+		var src_hips_rest_len: float = src_skel.get_bone_global_rest(int(src_lookup["hips"])).origin.length()
+		var dst_hips_rest_len: float = dst_skel.get_bone_global_rest(hips_di).origin.length()
+		if src_hips_rest_len > 0.001:
+			hips_ratio = dst_hips_rest_len / src_hips_rest_len
+		var hp: int = dst_skel.get_bone_parent(hips_di)
+		if hp >= 0:
+			hips_parent_rest = dst_skel.get_bone_global_rest(hp)
+
+	var fps: float = 30.0
+	var steps: int = maxi(1, int(ceil(dst.length * fps)))
+	var hips_start := Vector3.ZERO
+	if src_pos_track >= 0:
+		hips_start = src_anim.position_track_interpolate(src_pos_track, 0.0)
+	for step in steps + 1:
+		var t: float = minf(dst.length, float(step) / fps)
+		# Source global orientations (skeleton space), parent-first by index
+		# chain recursion with memo.
+		var src_global: Dictionary = {}
+		for key in src_lookup.keys():
+			_src_global_q(src_skel, src_lookup, src_rot_track, src_anim, t, String(key), src_global)
+		var dst_desired: Dictionary = {}
+		for di in order:
+			var key: String = _norm_bone(dst_skel.get_bone_name(di))
+			var g: Quaternion
+			if dst_track.has(di) and src_global.has(key):
+				g = (map_q * (src_global[key] as Quaternion)).normalized()
+			else:
+				g = dst_skel.get_bone_global_rest(di).basis.orthonormalized().get_rotation_quaternion()
+			dst_desired[di] = g
+			if dst_track.has(di):
+				var p: int = dst_skel.get_bone_parent(di)
+				var g_parent: Quaternion = (dst_desired[p] as Quaternion) if p >= 0 else Quaternion.IDENTITY
+				var q_local: Quaternion = (g_parent.inverse() * g).normalized()
+				dst.rotation_track_insert_key(int(dst_track[di]), t, q_local)
+		if hips_pos_track >= 0:
+			var sp: Vector3 = src_anim.position_track_interpolate(src_pos_track, t)
+			if loop_it:
+				# Strip root motion: locomotion clips travel forward in
+				# +Z; the squad node already moves the soldier.
+				sp.x = hips_start.x
+				sp.z = hips_start.z
+			var desired_origin: Vector3 = (map_q * sp) * hips_ratio
+			var local_pos: Vector3 = hips_parent_rest.affine_inverse() * desired_origin
+			dst.position_track_insert_key(hips_pos_track, t, local_pos)
 	return {"anim": dst, "mapped": mapped}
+
+static func _src_global_q(src_skel: Skeleton3D, src_lookup: Dictionary, src_rot_track: Dictionary, src_anim: Animation, t: float, key: String, memo: Dictionary) -> Quaternion:
+	if memo.has(key):
+		return memo[key]
+	var si: int = int(src_lookup[key])
+	var q_local: Quaternion
+	if src_rot_track.has(key):
+		q_local = src_anim.rotation_track_interpolate(int(src_rot_track[key]), t).normalized()
+	else:
+		q_local = src_skel.get_bone_rest(si).basis.orthonormalized().get_rotation_quaternion()
+	var p: int = src_skel.get_bone_parent(si)
+	var g: Quaternion = q_local
+	if p >= 0:
+		var pkey: String = _norm_bone(src_skel.get_bone_name(p))
+		if src_lookup.has(pkey):
+			g = (_src_global_q(src_skel, src_lookup, src_rot_track, src_anim, t, pkey, memo) * q_local).normalized()
+	memo[key] = g
+	return g
 
 static func _ensure_mixamo_lib(dst_inst: Node3D, dst_skel: Skeleton3D, dst_ap: AnimationPlayer) -> void:
 	if _mixamo_loaded:

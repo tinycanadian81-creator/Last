@@ -605,5 +605,45 @@ func _initialize() -> void:
 	fake_targets.free()
 	fake_proj.free()
 
+	# Regression 2026-12-30: HUD must sit above the RESTAND grade layer (5),
+	# otherwise pixelation eats the interface; soldier spine must stay
+	# upright in the aim clip (absolute retarget, not hunched monsters);
+	# house/tree materials must not blow out to white.
+	var hud_check := GameHud.new()
+	get_root().add_child(hud_check)
+	if hud_check.layer <= 5:
+		printerr("[SMOKE] FAIL: HUD layer ", hud_check.layer, " not above RESTAND grade")
+		quit(1)
+		return
+	hud_check.free()
+	var sv_check := SoldierVisual.new()
+	get_root().add_child(sv_check)
+	sv_check.set_rifle_mode("aim")
+	sv_check.animate(0.016, 0.0, "shoot")
+	if sv_check._ap != null:
+		sv_check._ap.seek(0.1, true)
+	var sk_check: Skeleton3D = sv_check._skel
+	var hips_i := -1
+	var head_i := -1
+	for bi in sk_check.get_bone_count():
+		var bn := SoldierVisual._norm_bone(sk_check.get_bone_name(bi))
+		if bn == "hips":
+			hips_i = bi
+		elif bn == "head":
+			head_i = bi
+	var hips_w: Vector3 = sk_check.global_transform * sk_check.get_bone_global_pose(hips_i).origin
+	var head_w: Vector3 = sk_check.global_transform * sk_check.get_bone_global_pose(head_i).origin
+	var spine_lean := Vector2(head_w.x - hips_w.x, head_w.z - hips_w.z).length()
+	if head_w.y - hips_w.y < 0.35 or spine_lean > 0.38:
+		printerr("[SMOKE] FAIL: soldier spine hunched, dy=", head_w.y - hips_w.y, " lean=", spine_lean)
+		quit(1)
+		return
+	sv_check.free()
+	if MilitaryBaseBuilder._house_material().albedo_color.r >= 0.95:
+		printerr("[SMOKE] FAIL: house material tint too bright (white houses)")
+		quit(1)
+		return
+	print("[SMOKE] HUD/grade layer, upright soldier spine, house tint OK")
+
 	print("[SMOKE] ALL CHECKS PASSED SUCCESSFULLY!")
 	quit(0)

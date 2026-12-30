@@ -97,6 +97,18 @@ func _ready() -> void:
 	_bright_slider = _add_slider(gfx, "Яркость освещения:", 0.6, 1.5, 0.05, 1.0, func(v: float): brightness_changed.emit(v))
 	_view_slider = _add_slider(gfx, "Дальность прорисовки, м:", 160.0, 420.0, 10.0, 380.0, func(v: float): view_dist_changed.emit(v))
 	_pixel_slider = _add_slider(gfx, "Пиксельный стиль RESTAND (0 = выкл):", 0.0, 6.0, 1.0, 0.0, func(v: float): pixel_size_changed.emit(v))
+	var renderer_btn := Button.new()
+	renderer_btn.custom_minimum_size = Vector2(0, 50)
+	renderer_btn.text = _renderer_label()
+	renderer_btn.pressed.connect(func():
+		var next := "gl_compatibility" if _saved_renderer() == "mobile" else "mobile"
+		var f := FileAccess.open("user://rendering_method.txt", FileAccess.WRITE)
+		if f != null:
+			f.store_string(next)
+			f.close()
+		renderer_btn.text = _renderer_label() + " — ЗАКРОЙ И ОТКРОЙ ИГРУ"
+	)
+	gfx.add_child(renderer_btn)
 	_weather_btn = Button.new()
 	_weather_btn.text = "ПОГОДА: ДИНАМИЧЕСКАЯ"
 	_weather_btn.disabled = true
@@ -175,6 +187,22 @@ func _add_slider(parent: VBoxContainer, label_text: String, min_v: float, max_v:
 	sl.value_changed.connect(on_chg)
 	parent.add_child(sl)
 	return sl
+
+func _saved_renderer() -> String:
+	if FileAccess.file_exists("user://rendering_method.txt"):
+		var f := FileAccess.open("user://rendering_method.txt", FileAccess.READ)
+		if f != null:
+			var v := f.get_as_text().strip_edges()
+			f.close()
+			if v == "mobile":
+				return "mobile"
+	return "gl_compatibility"
+
+func _renderer_label() -> String:
+	var current := RenderingServer.get_current_rendering_method()
+	var cur_name := "VULKAN" if current == "mobile" else "GL"
+	var sel_name := "VULKAN" if _saved_renderer() == "mobile" else "GL"
+	return "РЕНДЕР: СЕЙЧАС " + cur_name + ", ВЫБРАН " + sel_name + " (нажми, чтобы сменить)"
 
 func set_weather_label(w_mode: String) -> void:
 	if _weather_btn != null:

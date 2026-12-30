@@ -18,7 +18,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 tint = mix(vec3(0.32, 0.24, 0.16), vec3(0.30, 0.46, 0.22), hgt);
-	ALBEDO = COLOR.rgb * tint * 2.2;
+	// Tree GLBs carry all-white vertex colours, so this tint IS the albedo.
+	// It used to be multiplied by 2.2, which blew the crown out to pale
+	// neon/white under the RESTAND grade. Keep it in a natural range.
+	vec3 tint = mix(vec3(0.30, 0.22, 0.15), vec3(0.15, 0.31, 0.13), hgt);
+	ALBEDO = COLOR.rgb * tint;
 	ROUGHNESS = 0.95;
 }
