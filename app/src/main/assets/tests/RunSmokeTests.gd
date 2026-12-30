@@ -351,6 +351,36 @@ func _initialize() -> void:
 		return
 	print("[SMOKE] Panelki OK: ", pk)
 
+	# Ural landscape belt: terrain ring, forest, TV tower, LEP,
+	# private detail, GeoJSON archetype classification.
+	var ul: Dictionary = UralLandscapeBuilder.stats
+	if int(ul.get("terrain_verts", 0)) < 3000 \
+			or int(ul.get("forest_conifers", 0)) < 1500 \
+			or int(ul.get("forest_birches", 0)) < 200 \
+			or int(ul.get("lep_poles", 0)) < 30 \
+			or int(ul.get("garages", 0)) < 16 \
+			or int(ul.get("draw_calls", 99)) > 24 \
+			or float(ul.get("tower_height", 0.0)) < 18.0:
+		printerr("[SMOKE] FAIL: ural landscape thin/over budget: ", ul)
+		quit(1)
+		return
+	# Belt rises outside the playable rect, flat inside it.
+	if UralLandscapeBuilder.height_at(Vector2(60, 0)) > 0.0 \
+			or UralLandscapeBuilder.height_at(Vector2(60, -330)) < 18.0 \
+			or UralLandscapeBuilder.height_at(Vector2(-570, 140)) > 0.0:
+		printerr("[SMOKE] FAIL: ural belt height profile wrong")
+		quit(1)
+		return
+	for arch_case in [[400.0, 9, "", "panel_block"], [60.0, 1, "", "village_house"],
+			[200.0, 3, "", "shop"], [900.0, 1, "", "industrial"],
+			[30.0, 1, "garage", "garage_row"], [80.0, 1, "fuel", "gas_station"],
+			[2000.0, 3, "mall", "mall"]]:
+		if UralLandscapeBuilder.classify(arch_case[0], arch_case[1], arch_case[2]) != arch_case[3]:
+			printerr("[SMOKE] FAIL: archetype classify: ", arch_case)
+			quit(1)
+			return
+	print("[SMOKE] Ural landscape OK: ", ul)
+
 	# Material strength + burning: wood breaks under a ram hit that only
 	# chips concrete, metal roof voxels resist, fire eats the structure.
 	var vsys := VoxelBuildingSystem.new()

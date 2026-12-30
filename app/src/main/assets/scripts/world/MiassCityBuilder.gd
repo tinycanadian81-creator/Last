@@ -970,10 +970,13 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 	for b in MiassGisData.BUILDINGS:
 		var area := float(b[2]) * float(b[3])
 		var floors := int(b[4])
+		# GeoJSON archetype classification (tags absent in the baked
+		# data, so footprint/floors decide); buckets stay the same.
+		var arch := UralLandscapeBuilder.classify(area, floors)
 		var kind := "residential"
-		if area > 500.0 or (floors <= 2 and area > 90.0):
+		if arch == "industrial" or arch == "mall" or arch == "gas_station":
 			kind = "industrial"
-		elif floors <= 5 and area > 150.0:
+		elif arch == "shop":
 			kind = "commercial"
 		buckets[kind].append(b)
 	# Panelki dressing + windows for near residential GIS blocks.

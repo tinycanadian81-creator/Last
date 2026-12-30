@@ -113,6 +113,9 @@ func _ready() -> void:
 	var oldtown_data := MiassOldTownBuilder.build(_world_root, _physics, _foliage)
 	var village_data := MashgorodokBuilder.build(_world_root, _physics, _foliage, _effects)
 	var city_data := MiassCityBuilder.build(_world_root, _voxels, _physics, _foliage, _effects)
+	# Ural foothill belt + forest + TV tower + LEP/private detail,
+	# after districts so their layout/collisions stay untouched.
+	UralLandscapeBuilder.build(_world_root)
 	_voxels.finalize_mesh()
 	VehicleWreckSystem.spawn_all(_world_root, _physics, _effects)
 	PhysicalProps.populate(_world_root, _physics)
