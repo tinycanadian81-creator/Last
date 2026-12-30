@@ -45,6 +45,20 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_soviet_panel(Color(0.94, 0.92, 0.88))
 		"panel_concrete":
 			tex = _make_soviet_panel(Color(0.43, 0.43, 0.41))
+		# Facade finish variants (plain panel, no baked windows) so
+		# neighbouring blocks are not clones; picked per building seed.
+		"panel_facade_beige":
+			tex = _make_soviet_panel(Color(0.96, 0.88, 0.74))
+		"panel_facade_grey":
+			tex = _make_soviet_panel(Color(0.78, 0.80, 0.82))
+		"panel_facade_green":
+			tex = _make_soviet_panel(Color(0.72, 0.84, 0.74))
+		"panel_facade_rose":
+			tex = _make_soviet_panel(Color(0.94, 0.80, 0.74))
+		"sign_atlas":
+			tex = _make_sign_atlas()
+		"window_atlas":
+			tex = _make_window_atlas()
 		"wood_log":
 			tex = _make_wood_log()
 		"roof_slate":
@@ -908,6 +922,42 @@ static func _make_laundry() -> ImageTexture:
 	for i in 4:
 		_rect(img, 8 + i * 46, 14, 38, 78 + (i % 2) * 22, cols[i])
 	_rect(img, 0, 8, 192, 5, Color(0.25, 0.26, 0.28))
+	return _tex(img)
+
+# Retail sign atlas: 2 cols x 4 rows of 512x128 cells in a 1024x512
+# mipmapped texture. All names invented in the spirit of street signs;
+# no real brand logos/trademarks. Cell index = category (see
+# PanelkiGenerator.SHOP_CATEGORIES); swap a cell to rebrand a slot.
+const SIGN_CELLS := [
+	["ПРОДУКТЫ", Color(0.13, 0.38, 0.22), Color(0.98, 0.94, 0.74)],
+	["АПТЕКА 24", Color(0.08, 0.46, 0.34), Color(0.96, 1.0, 0.96)],
+	["ПВЗ ВЫДАЧА", Color(0.36, 0.16, 0.52), Color(0.96, 0.92, 1.0)],
+	["ПЕКАРНЯ", Color(0.62, 0.36, 0.12), Color(1.0, 0.95, 0.84)],
+	["ХОЗТОВАРЫ", Color(0.16, 0.30, 0.46), Color(0.90, 0.95, 1.0)],
+	["ОПТИКА", Color(0.10, 0.42, 0.48), Color(0.92, 0.99, 1.0)],
+	["СВЯЗЬ", Color(0.08, 0.24, 0.54), Color(0.86, 0.93, 1.0)],
+	["ЦВЕТЫ", Color(0.48, 0.15, 0.32), Color(1.0, 0.91, 0.95)],
+]
+
+static func _make_sign_atlas() -> ImageTexture:
+	var img := Image.create(1024, 512, false, Image.FORMAT_RGB8)
+	for i in SIGN_CELLS.size():
+		var cell: Array = SIGN_CELLS[i]
+		var banner := _make_shop_banner(cell[0], cell[1], cell[2]).get_image()
+		banner.resize(512, 128, Image.INTERPOLATE_LANCZOS)
+		img.blit_rect(banner, Rect2i(0, 0, 512, 128),
+			Vector2i((i % 2) * 512, (i / 2) * 128))
+	return _tex(img)
+
+# Window atlas: 2x2 cells of 256px (0 dark, 1 lit, 2 curtain, 3 TV)
+# in one mipmapped texture; the parallax window shader picks the cell
+# via INSTANCE_CUSTOM so all windows stay one MultiMesh draw call.
+static func _make_window_atlas() -> ImageTexture:
+	var img := Image.create(512, 512, false, Image.FORMAT_RGB8)
+	for kind in 4:
+		var win := _make_window(kind).get_image()
+		img.blit_rect(win, Rect2i(0, 0, 256, 256),
+			Vector2i((kind % 2) * 256, (kind / 2) * 256))
 	return _tex(img)
 
 static func _make_stencil_plate(txt: String, bg: Color, fg: Color) -> ImageTexture:

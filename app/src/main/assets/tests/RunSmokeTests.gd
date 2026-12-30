@@ -307,8 +307,12 @@ func _initialize() -> void:
 	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
 	var pk: Dictionary = PanelkiGenerator.stats
 	if int(pk.get("buildings", 0)) < 40 or int(pk.get("shops", 0)) < 3 or int(pk.get("glazed", 0)) < 50 \
-			or int(pk.get("entrances", 0)) < 40 or int(pk.get("draw_calls", 99)) > 40 \
-			or int(pk.get("detail_instances", 0)) < 3000 or int(pk.get("win_lit", 0)) + int(pk.get("win_tv", 0)) < 50:
+			or int(pk.get("entrances", 0)) < 40 or int(pk.get("draw_calls", 99)) > 45 \
+			or int(pk.get("detail_instances", 0)) < 3000 or int(pk.get("lit_windows", 0)) < 50 \
+			or int(pk.get("shops", 0)) * 100 > int(pk.get("buildings", 1)) * 45 \
+			or (pk.get("archetypes", {}) as Dictionary).size() < 2 \
+			or (pk.get("facades", {}) as Dictionary).size() < 3 \
+			or (pk.get("shop_categories", {}) as Dictionary).size() < 3:
 		printerr("[SMOKE] FAIL: panelki generator thin/over budget: ", pk)
 		quit(1)
 		return
@@ -333,14 +337,15 @@ func _initialize() -> void:
 		quit(1)
 		return
 	# Procedural facade/sign/window textures: mipmapped, sized as promised.
-	for tex_key in ["panel_facade", "sign_shop_mebel", "win_lit_tex"]:
+	for tex_key in ["panel_facade", "panel_facade_green", "sign_atlas", "window_atlas"]:
 		var ptex := ProceduralTextures.get_texture(tex_key)
 		if ptex == null or not ptex.get_image().has_mipmaps():
 			printerr("[SMOKE] FAIL: procedural texture without mipmaps: ", tex_key)
 			quit(1)
 			return
 	if ProceduralTextures.get_texture("panel_facade").get_width() < 1024 \
-			or ProceduralTextures.get_texture("sign_shop_mebel").get_width() < 1024:
+			or ProceduralTextures.get_texture("sign_atlas").get_width() < 1024 \
+			or ProceduralTextures.get_texture("window_atlas").get_width() < 512:
 		printerr("[SMOKE] FAIL: facade/sign texture below 1024px")
 		quit(1)
 		return

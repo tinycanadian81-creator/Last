@@ -529,7 +529,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		# Modelled Stalin-era block like the DK district sketch:
 		# beige body, cornice, grey pitched roof, chimneys.
 		var body_mat := StandardMaterial3D.new()
-		body_mat.albedo_texture = ProceduralTextures.get_texture("panel_facade")
+		body_mat.albedo_texture = ProceduralTextures.get_texture(PanelkiGenerator.facade_variant(bi + 1))
 		body_mat.albedo_color = col
 		body_mat.roughness = 0.88
 		body_mat.uv1_scale = Vector3(bw / 13.6, bh / 10.8, 1.0)
@@ -989,8 +989,18 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 			var tmp := bw2; bw2 = bd2; bd2 = tmp; yaw2 = PI * 0.5
 		PanelkiGenerator.decorate(Vector2(float(b[0]), float(b[1])), bw2, bd2,
 			int(b[4]), yaw2, 1000 + east_seed, 1.0, true)
+	# Split residential into 3 facade finishes by seed so the east
+	# bank is not one cloned texture (+2 draw calls, still batched).
+	var res_all: Array = buckets["residential"]
+	buckets.erase("residential")
+	for vi in 3:
+		buckets["residential_%d" % vi] = []
+	for ri in res_all.size():
+		buckets["residential_%d" % (ri % 3)].append(res_all[ri])
 	var gis_tex := {
-		"residential": ["panel_facade", 0.0735],
+		"residential_0": ["panel_facade", 0.0735],
+		"residential_1": ["panel_facade_beige", 0.0735],
+		"residential_2": ["panel_facade_green", 0.0735],
 		"commercial": ["res://textures/commercial_glass.png", 0.10],
 		"industrial": ["res://textures/industrial_wall.png", 0.06],
 	}
@@ -1008,13 +1018,13 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(float(b[2]), h, float(b[3]))), Vector3(float(b[0]), h * 0.5, float(b[1]))))
 		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm
 		var gis_mat := StandardMaterial3D.new()
-		gis_mat.albedo_texture = ProceduralTextures.get_texture(gis_tex[kind][0]) if kind == "residential" else load(gis_tex[kind][0])
-		if kind == "residential":
+		gis_mat.albedo_texture = ProceduralTextures.get_texture(gis_tex[kind][0]) if kind.begins_with("residential") else load(gis_tex[kind][0])
+		if kind.begins_with("residential"):
 			gis_mat.albedo_color = Color(0.82, 0.78, 0.72)
 		gis_mat.uv1_triplanar = true
 		gis_mat.uv1_world_triplanar = true
 		var s := float(gis_tex[kind][1])
-		gis_mat.uv1_scale = Vector3(s, s * 13.6 / 10.8, s) if kind == "residential" else Vector3(s, s, s)
+		gis_mat.uv1_scale = Vector3(s, s * 13.6 / 10.8, s) if kind.begins_with("residential") else Vector3(s, s, s)
 		gis_mat.roughness = 0.85
 		mmi.material_override = gis_mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
