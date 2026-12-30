@@ -120,6 +120,7 @@ func _ready() -> void:
 	# District visual detail (markings/curbs/lamps/signs, private
 	# sector, commerce/garages) over the same baked GeoJSON data.
 	DistrictDetailBuilder.build(_world_root)
+	AtmosphereBuilder.build(_world_root)
 	# GeoJSON alignment debug overlay (F9): footprints, road
 	# centrelines, flat-rect bbox, height probes. Off by default.
 	_geo_debug = GeoAlign.build_debug_overlay(_world_root)
@@ -322,7 +323,7 @@ func _setup_lighting_and_env() -> void:
 	e.fog_light_color = Color(0.46, 0.52, 0.58)
 	e.fog_density = 0.0014
 	e.fog_depth_begin = 170.0
-	e.fog_depth_end = 340.0
+	e.fog_depth_end = 420.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = 0.92
 	# RESTAND grade: desaturated, contrasty, slightly dark

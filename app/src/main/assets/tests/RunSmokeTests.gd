@@ -432,6 +432,34 @@ func _initialize() -> void:
 			quit(1)
 			return
 	print("[SMOKE] District detail OK: ", dd)
+	# Atmosphere layer: ground wear, props, forest edge, smoke,
+	# light presets + wetness; alignment still buried=0.
+	var at: Dictionary = AtmosphereBuilder.stats
+	var at_align: Dictionary = at.get("alignment", {})
+	if int(at.get("ground_patch", 0)) < 200 \
+			or int(at.get("puddle", 0)) < 40 \
+			or int(at.get("concrete_block", 0)) < 40 \
+			or int(at.get("edge_placed", 0)) < 150 \
+			or int(at.get("smoke_puff", 0)) < 10 \
+			or int(at.get("draw_calls", 99)) > 20 \
+			or int(at_align.get("buried_buildings", 99)) != 0 \
+			or int(at_align.get("buried_roads", 99)) != 0:
+		printerr("[SMOKE] FAIL: atmosphere thin/over budget: ", at)
+		quit(1)
+		return
+	var gtex := ProceduralTextures.get_texture("ground_atlas")
+	if gtex == null or not gtex.get_image().has_mipmaps() \
+			or gtex.get_width() < 512:
+		printerr("[SMOKE] FAIL: ground atlas missing/mipmaps")
+		quit(1)
+		return
+	AtmosphereBuilder.set_wetness(1.0)
+	if AtmosphereBuilder.wetness != 1.0:
+		printerr("[SMOKE] FAIL: wetness parameter")
+		quit(1)
+		return
+	AtmosphereBuilder.set_wetness(0.35)
+	print("[SMOKE] Atmosphere OK: ", at)
 
 	# Material strength + burning: wood breaks under a ram hit that only
 	# chips concrete, metal roof voxels resist, fire eats the structure.

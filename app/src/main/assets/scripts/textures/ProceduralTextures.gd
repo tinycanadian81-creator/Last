@@ -61,6 +61,8 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_road_sign_atlas()
 		"garage_door":
 			tex = _make_garage_door()
+		"ground_atlas":
+			tex = _make_ground_atlas()
 		"sign_gas_price":
 			tex = _make_banner("АЗС 92 95 ДТ", Color(0.08, 0.30, 0.16), Color(0.98, 0.96, 0.88))
 		"window_atlas":
@@ -1083,4 +1085,35 @@ static func _make_garage_door() -> ImageTexture:
 		var px := int(_hash2(i, 11, 71) * 240.0)
 		var py := 190 + int(_hash2(i, 13, 73) * 58.0)
 		_rect(img, px, py, 10, 5, Color(0.45, 0.32, 0.22))
+	return _tex(img)
+
+
+# Ground atlas: 2x2 cells of 256px (0 cracked worn asphalt,
+# 1 trampled dirt, 2 worn grass/wasteland, 3 mud), own procedural,
+# mipmapped; cell via INSTANCE_CUSTOM, alpha feathered at edges so
+# patches blend into the district ground without hard rectangles.
+static func _make_ground_atlas() -> ImageTexture:
+	var img := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	var bases := [Color(0.30, 0.30, 0.31), Color(0.42, 0.35, 0.26),
+		Color(0.38, 0.46, 0.28), Color(0.30, 0.24, 0.18)]
+	for cell in 4:
+		var ox := (cell % 2) * 256
+		var oy := (cell / 2) * 256
+		for y in 256:
+			for x in 256:
+				var n := _smooth_noise(float(x) / 256.0, float(y) / 256.0,
+					9.0, 91 + cell * 7)
+				var c: Color = bases[cell]
+				var v := 0.82 + n * 0.36
+				c = Color(c.r * v, c.g * v, c.b * v)
+				if cell == 0 and _hash2(x / 3, y / 3, 55) > 0.965:
+					c = Color(0.16, 0.16, 0.17) # cracks/patches
+				if cell == 2 and _hash2(x, y, 61) > 0.93:
+					c = Color(0.48, 0.44, 0.30) # dry tufts
+				if cell == 3 and n > 0.72:
+					c = Color(0.20, 0.17, 0.14) # wet mud pools
+				var edge := minf(minf(float(x), 255.0 - x),
+					minf(float(y), 255.0 - y)) / 42.0
+				img.set_pixel(ox + x, oy + y,
+					Color(c.r, c.g, c.b, clampf(edge, 0.0, 1.0)))
 	return _tex(img)

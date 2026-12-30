@@ -184,6 +184,7 @@ func get_headlight_factor() -> float:
 
 func _apply_road_wetness() -> void:
 	var is_wet := (mode == "rain" and _wet_roads_enabled)
+	AtmosphereBuilder.set_wetness(1.0 if is_wet else 0.35)
 	for pair in _road_mat_pairs:
 		var rm: MeshInstance3D = pair["mesh"]
 		if rm != null and is_instance_valid(rm):
