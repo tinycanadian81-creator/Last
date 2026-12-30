@@ -143,12 +143,14 @@ static func build(world_root: Node3D, voxel_sys: Node, physics: Node, foliage: N
 	_build_plant_management(group, physics, mats, dark_win, lit_win)
 	_build_zis_monument(group, physics, mats)
 	_build_industrial(group, physics, effects, mats)
+	PanelkiGenerator.reset()
 	var housing_count := _build_residential(group, voxel_sys, effects, mats, physics)
 	_place_shops(group, physics)
 	_build_street_furniture(group, foliage, mats)
 	_build_courtyards_garages(group, physics, mats)
 	_build_river_bridge(group, physics, mats)
 	_build_east_district(group, physics, mats)
+	PanelkiGenerator.finish(group)
 
 	# Landmark windows in two batched draw calls.
 	var mat_w_dark := StandardMaterial3D.new()
@@ -552,6 +554,12 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		group.add_child(roof)
 		if physics != null:
 			physics.register_box(centre.x, centre.y, bw * 0.5, bd * 0.5, bh)
+		# Panelki dressing: glazed balconies, entrances, shop signs facing
+		# the prospekt (local side whose world z points back to z=0).
+		var street_side := -signf(centre.y) * signf(cos(yaw))
+		if street_side == 0.0:
+			street_side = 1.0
+		PanelkiGenerator.decorate(centre, bw, bd, floors, yaw, bi + 1, street_side, false)
 		var b_bal := []
 		var b_dark := []
 		var b_lit := []
@@ -620,6 +628,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	_make_mm(Vector3(0.55, 1.1, 0.55), _mat(Color(0.55, 0.57, 0.58), 0.75), vent_xf, group)
 	_make_mm(Vector3(0.16, 9.0, 0.16), _mat(Color(0.45, 0.38, 0.32), 0.85), pipe_xf, group)
 	if voxel_sys != null:
+		voxel_sys.bind_overlay_meshes(mm_bal, mm_dark, mm_lit, mm_fire, overlay_map)
 		voxel_sys.finalize_mesh()
 	return built
 
@@ -955,6 +964,19 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 		elif floors <= 5 and area > 150.0:
 			kind = "commercial"
 		buckets[kind].append(b)
+	# Panelki dressing + windows for near residential GIS blocks.
+	var east_seed := 0
+	for b in buckets["residential"]:
+		east_seed += 1
+		if absf(float(b[1])) > 170.0 or float(b[0]) < 185.0 or float(b[0]) > 390.0 or int(b[4]) < 4 or maxf(float(b[2]), float(b[3])) < 11.0 or minf(float(b[2]), float(b[3])) < 4.5:
+			continue
+		var bw2 := float(b[2])
+		var bd2 := float(b[3])
+		var yaw2 := 0.0
+		if bd2 > bw2:
+			var tmp := bw2; bw2 = bd2; bd2 = tmp; yaw2 = PI * 0.5
+		PanelkiGenerator.decorate(Vector2(float(b[0]), float(b[1])), bw2, bd2,
+			int(b[4]), yaw2, 1000 + east_seed, 1.0, true)
 	var gis_tex := {
 		"residential": ["res://textures/residential_panel.png", 0.08],
 		"commercial": ["res://textures/commercial_glass.png", 0.10],

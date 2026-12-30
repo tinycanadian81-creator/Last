@@ -305,6 +305,13 @@ func _initialize() -> void:
 	print("[SMOKE] Plant yard OK: prospekt clear, PO-2 fence with open gates")
 
 	print("[SMOKE] Miass district OK: housing=", voxels.buildings.size(), " yawed=", yawed, " dk/zis/plant solid, prospekt open")
+	var pk: Dictionary = PanelkiGenerator.stats
+	if int(pk.get("buildings", 0)) < 40 or int(pk.get("shops", 0)) < 3 or int(pk.get("glazed", 0)) < 50 \
+			or int(pk.get("entrances", 0)) < 40 or int(pk.get("draw_calls", 99)) > 40:
+		printerr("[SMOKE] FAIL: panelki generator thin/over budget: ", pk)
+		quit(1)
+		return
+	print("[SMOKE] Panelki OK: ", pk)
 
 	# Material strength + burning: wood breaks under a ram hit that only
 	# chips concrete, metal roof voxels resist, fire eats the structure.
