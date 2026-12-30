@@ -379,6 +379,31 @@ func _initialize() -> void:
 			printerr("[SMOKE] FAIL: archetype classify: ", arch_case)
 			quit(1)
 			return
+	# GeoJSON alignment: one converter, flat ground under every
+	# footprint/centreline, masks, debug overlay off by default.
+	var conv_old := GeoAlign.lonlat_to_game(60.1030, 54.9855,
+		GeoAlign.ANCHOR_OLD_TOWN)
+	var conv_gis := GeoAlign.lonlat_to_game(60.109411, 55.049601,
+		GeoAlign.ANCHOR_GIS_EAST)
+	var conv_east := GeoAlign.lonlat_to_game(60.1130, 54.9855,
+		GeoAlign.ANCHOR_OLD_TOWN)
+	var conv_north := GeoAlign.lonlat_to_game(60.1030, 54.9955,
+		GeoAlign.ANCHOR_OLD_TOWN)
+	var align: Dictionary = ul.get("alignment", {})
+	if conv_old.distance_to(Vector2(-570, 140)) > 0.01 \
+			or conv_gis.distance_to(Vector2(260, -38)) > 0.01 \
+			or conv_east.x <= conv_old.x or conv_north.y >= conv_old.y \
+			or int(align.get("buried_buildings", 99)) != 0 \
+			or int(align.get("buried_roads", 99)) != 0 \
+			or GeoAlign.sample_ground_height(430.0, -430.0) > 0.5 \
+			or GeoAlign.sample_ground_height(60.0, -330.0) < 18.0 \
+			or not GeoAlign.mask_blocked(Vector2(381.6, 2.5), 2.0) \
+			or GeoAlign.mask_blocked(Vector2(60, -330), 2.0) == false:
+		printerr("[SMOKE] FAIL: geo alignment: ", align,
+			" conv=", conv_old, conv_gis)
+		quit(1)
+		return
+	print("[SMOKE] Geo alignment OK: ", align)
 	print("[SMOKE] Ural landscape OK: ", ul)
 
 	# Material strength + burning: wood breaks under a ram hit that only

@@ -1058,3 +1058,42 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 	road_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	road_mmi.visibility_range_end = 340.0
 	group.add_child(road_mmi)
+	# Junction discs for GIS roads (same stitching as old town):
+	# box segments leave corner holes where centrelines meet.
+	var ep_clusters: Array = []
+	for r in MiassGisData.ROADS:
+		for ep in [Vector2(float(r[0]), float(r[1])),
+				Vector2(float(r[2]), float(r[3]))]:
+			var found := -1
+			for ci in ep_clusters.size():
+				if ep.distance_to(ep_clusters[ci][0]) <= 1.6:
+					found = ci
+					break
+			if found < 0:
+				ep_clusters.append([ep, 1])
+			else:
+				ep_clusters[found][1] += 1
+	var disc_xf: Array[Transform3D] = []
+	for cl in ep_clusters:
+		if int(cl[1]) >= 2:
+			disc_xf.append(Transform3D(
+				Basis.IDENTITY.scaled(Vector3(3.5, 0.12, 3.5)),
+				Vector3(cl[0].x, 0.14, cl[0].y)))
+	if not disc_xf.is_empty():
+		var disc_mm := MultiMesh.new()
+		disc_mm.transform_format = MultiMesh.TRANSFORM_3D
+		var disc_mesh := CylinderMesh.new()
+		disc_mesh.top_radius = 1.0
+		disc_mesh.bottom_radius = 1.0
+		disc_mesh.height = 1.0
+		disc_mesh.radial_segments = 16
+		disc_mm.mesh = disc_mesh
+		disc_mm.instance_count = disc_xf.size()
+		for i in disc_xf.size():
+			disc_mm.set_instance_transform(i, disc_xf[i])
+		var disc_mmi := MultiMeshInstance3D.new()
+		disc_mmi.multimesh = disc_mm
+		disc_mmi.material_override = road_mat
+		disc_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		disc_mmi.visibility_range_end = 340.0
+		group.add_child(disc_mmi)

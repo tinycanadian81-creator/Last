@@ -27,7 +27,9 @@ static var stats: Dictionary = {}
 # Playable rect the belt wraps (base x=-1444 .. GIS east x~430,
 # village z=-190 .. old town pond z=360). Inside: flat, below the
 # district ground planes; outside: smooth rise to the foothills.
-const INNER := Rect2(-1490.0, -240.0, 1970.0, 640.0)
+# Flat rect comes from GeoAlign (single alignment source): it
+# covers ALL GeoJSON extents incl. GIS east x<=537, z>=-538.
+const INNER := GeoAlign.FLAT_RECT
 const BELT := 300.0 # belt width beyond INNER, metres
 const STEP := 20.0
 const TOWER_POS := Vector2(60.0, -330.0) # dominant sopka north of DK
@@ -66,22 +68,9 @@ static func oldtown_archetype(kind: int) -> String:
 	return "village_house"
 
 static func height_at(p: Vector2) -> float:
-	# Distance outside the playable rect -> smoothstep rise, plus
-	# deterministic ridge noise so the belt is not a smooth ramp.
-	var dx := maxf(maxf(INNER.position.x - p.x, p.x - (INNER.position.x + INNER.size.x)), 0.0)
-	var dz := maxf(maxf(INNER.position.y - p.y, p.y - (INNER.position.y + INNER.size.y)), 0.0)
-	var d := sqrt(dx * dx + dz * dz)
-	if d <= 0.0:
-		return -0.35
-	var t := clampf(d / BELT, 0.0, 1.0)
-	var rise := t * t * (3.0 - 2.0 * t)
-	var ridge := 0.62 + 0.38 * sin(p.x * 0.011 + p.y * 0.017) \
-		* sin(p.x * 0.004 - p.y * 0.009 + 1.7)
-	var h := -0.35 + rise * 58.0 * ridge
-	# Dominant sopka for the TV tower: a clear local summit.
-	var td := p.distance_to(TOWER_POS)
-	h += 26.0 * exp(-td * td / (2.0 * 90.0 * 90.0))
-	return h
+	# Delegates to the one shared ground-height source so terrain,
+	# forest, tower track and LEP spur can never drift apart.
+	return GeoAlign.sample_ground_height(p.x, p.y)
 
 static func build(world_root: Node3D) -> Dictionary:
 	stats = {"archetypes": {}}
@@ -95,6 +84,7 @@ static func build(world_root: Node3D) -> Dictionary:
 	draw_calls += _build_power_lines(group)
 	draw_calls += _build_private_detail(group)
 	stats["draw_calls"] = draw_calls
+	stats["alignment"] = GeoAlign.audit_alignment()
 	stats["tower_height"] = height_at(TOWER_POS)
 	group.set_meta("ural_stats", stats)
 	return {"group": group, "ural_stats": stats}
@@ -189,7 +179,12 @@ static func _mm(parent: Node3D, mesh: Mesh, mat: Material,
 	mmi.material_override = m
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON \
 		if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.visibility_range_end = vis_end
+	# No visibility_range_end here: the MultiMesh node sits at the
+	# world origin while instances span the whole map, so range
+	# culling hid whole layers (garages vanished 430 m from origin
+	# even with the camera next to them). One draw call per layer
+	# is already the budget; per-instance LOD would need splitting.
+	mmi.visibility_range_end = 0.0
 	mmi.custom_aabb = AABB(Vector3(-1800, -2, -600), Vector3(2600, 140, 1300))
 	parent.add_child(mmi)
 	return 1
@@ -216,7 +211,7 @@ static func _build_forest(group: Node3D) -> int:
 		if h < 1.5 or h > 52.0:
 			continue
 		var slope := absf(height_at(p + Vector2(10, 0)) - h) / 10.0
-		if slope > 0.85:
+		if slope > 0.85 or GeoAlign.mask_blocked(p, 3.0):
 			continue
 		var s := rng.randf_range(0.8, 1.7)
 		var yaw := rng.randf_range(0.0, TAU)
@@ -236,7 +231,7 @@ static func _build_forest(group: Node3D) -> int:
 			rng.randf_range(INNER.position.x - 90.0, INNER.position.x + INNER.size.x + 90.0),
 			rng.randf_range(INNER.position.y - 90.0, INNER.position.y + INNER.size.y + 90.0))
 		var h := height_at(p)
-		if h < 0.4 or h > 16.0:
+		if h < 0.4 or h > 16.0 or GeoAlign.mask_blocked(p, 3.0):
 			continue
 		var s := rng.randf_range(0.8, 1.4)
 		birch_xf.append(Transform3D(
@@ -445,13 +440,15 @@ static func _build_private_detail(group: Node3D) -> int:
 		var c: Color = [Color(0.50, 0.38, 0.26), Color(0.42, 0.46, 0.44),
 			Color(0.55, 0.42, 0.30)][plot % 3]
 		shed_col.append(c)
-	# GSK garage rows east of the river, two ranks facing each other.
+	# GSK garage rows east of the river, two ranks facing each
+	# other. Plot verified empty against GeoJSON masks: the old
+	# spot (196,-92) put 15/32 garages inside GIS buildings.
 	var garage_xf: Array = []
 	var garage_col: Array = []
 	for i in 16:
 		for rank in 2:
 			garage_xf.append(Transform3D(Basis(),
-				Vector3(196.0 + i * 6.4, 1.35, -92.0 + rank * 11.0)))
+				Vector3(210.0 + i * 6.4, 1.35, 225.0 + rank * 11.0)))
 			garage_col.append([Color(0.52, 0.54, 0.55),
 				Color(0.46, 0.50, 0.52), Color(0.58, 0.52, 0.44)][i % 3])
 	var fence_mesh := BoxMesh.new()

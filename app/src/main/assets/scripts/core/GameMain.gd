@@ -5,6 +5,7 @@ var _sun: DirectionalLight3D
 var _fill: DirectionalLight3D
 var _env: WorldEnvironment
 var _world_root: Node3D
+var _geo_debug: MeshInstance3D
 var _cam: IsometricCamera
 
 var _physics: WorldPhysicsManager
@@ -116,6 +117,9 @@ func _ready() -> void:
 	# Ural foothill belt + forest + TV tower + LEP/private detail,
 	# after districts so their layout/collisions stay untouched.
 	UralLandscapeBuilder.build(_world_root)
+	# GeoJSON alignment debug overlay (F9): footprints, road
+	# centrelines, flat-rect bbox, height probes. Off by default.
+	_geo_debug = GeoAlign.build_debug_overlay(_world_root)
 	_voxels.finalize_mesh()
 	VehicleWreckSystem.spawn_all(_world_root, _physics, _effects)
 	PhysicalProps.populate(_world_root, _physics)
@@ -1233,3 +1237,9 @@ func _spawn_ground_crater(pos: Vector3) -> void:
 	disc.position = Vector3(pos.x, 0.06, pos.z)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_world_root.add_child(disc)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode == KEY_F9 and _geo_debug != null:
+		_geo_debug.visible = not _geo_debug.visible
