@@ -118,23 +118,41 @@ func _init_grass() -> void:
 		Color(0.30, 0.38, 0.18),
 		Color(0.18, 0.31, 0.14),
 	]
-	for i in count:
-		var gx := randf_range(-1452.0, 142.0)
-		var gz := randf_range(-52.0, 52.0)
-		if absf(gz) < 8.5:
-			gz += 11.5 if (i % 2 == 0) else -11.5
-		if gx > -1445.0 and gx < -1367.0 and gz > -72.0 and gz < 27.0:
-			gz = 31.0 if (i % 2 == 0) else -76.0
-		var yaw := randf() * TAU
-		var sy := randf_range(0.75, 1.30)
-		var b := Basis(Vector3.UP, yaw).scaled(Vector3(1.0, sy, 1.0))
-		mm.set_instance_transform(i, Transform3D(b, Vector3(gx, 0.30 * sy, gz)))
-		mm.set_instance_color(i, grass_palette[i % grass_palette.size()])
+	# Clustered bunches with jitter instead of uniform singles.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var placed := 0
+	while placed < count:
+		var cx := rng.randf_range(-1452.0, 142.0)
+		var cz := rng.randf_range(-52.0, 52.0)
+		if absf(cz) < 10.0:
+			cz += 13.0 if (placed % 2 == 0) else -13.0
+		if cx > -1450.0 and cx < -1362.0 and cz > -72.0 and cz < 27.0:
+			cz = 33.0 if (placed % 2 == 0) else -76.0
+		var radius := rng.randf_range(0.9, 2.8)
+		var col: Color = grass_palette[rng.randi() % grass_palette.size()]
+		for k in 6:
+			if placed >= count:
+				break
+			var gx := cx + (rng.randf() + rng.randf() - 1.0) * radius
+			var gz := cz + (rng.randf() + rng.randf() - 1.0) * radius
+			var yaw := rng.randf() * TAU
+			var sy := rng.randf_range(0.75, 1.30)
+			var sxz := rng.randf_range(0.8, 1.5)
+			var b := Basis(Vector3.UP, yaw).scaled(Vector3(sxz, sy, sxz))
+			mm.set_instance_transform(placed, Transform3D(b, Vector3(gx, 0.30 * sy, gz)))
+			mm.set_instance_color(placed, col.lerp(
+				grass_palette[rng.randi() % grass_palette.size()], 0.35))
+			placed += 1
 
 	_grass_mmi = MultiMeshInstance3D.new()
 	_grass_mmi.multimesh = mm
 	_grass_mmi.material_override = mat
 	_grass_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_grass_mmi.visibility_range_end = 125.0
+	_grass_mmi.visibility_range_end_margin = 20.0
+	_grass_mmi.custom_aabb = AABB(Vector3(-1460.0, -1.0, -90.0),
+		Vector3(1620.0, 4.0, 180.0))
 	add_child(_grass_mmi)
 
 func set_wind_strength(val: float) -> void:

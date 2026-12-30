@@ -170,8 +170,10 @@ static func _ground_and_roads() -> void:
 	_put("asphalt", Vector3(-1410.0, 0.07, 34.0), Vector3(76.0, 0.05, 7.0))
 	_put("asphalt", Vector3(-1438.0, 0.07, -20.0), Vector3(7.0, 0.05, 124.0))
 	_put("asphalt", Vector3(-1382.0, 0.07, -20.0), Vector3(7.0, 0.05, 124.0))
-	# Approach road east of the gate joining the highway.
-	_put("asphalt", Vector3(-1366.0, 0.06, 0.0), Vector3(14.0, 0.05, 10.0))
+	# Approach road east of the gate joining the highway: same slab
+	# height/top as the inside strip (no step or seam at the wall),
+	# overlapping both slabs so the exit reads as one asphalt run.
+	_put("asphalt", Vector3(-1364.0, 0.07, 0.0), Vector3(20.0, 0.05, 11.0))
 	for i in 9: # route dashes + chevrons toward the gate
 		_flat("marking", Vector3(-1436.0 + float(i) * 7.0, 0.11, 0.0),
 			Vector2(3.2, 0.28))
@@ -203,29 +205,71 @@ static func _perimeter() -> void:
 			Vector3(3.6, 1.1, 1.0))
 		_collide(-1367.0, dz + 2.2, 1.85, 0.55, 1.1)
 
+# One datum for the whole perimeter: flat-zone ground is y=0 (apron
+# top 0.06), so every panel/post shares the same base/top heights --
+# no stepped sections. Panels overlap 0.24 m at joints and are
+# clipped exactly to gate/breach edges instead of leaving a wider
+# ragged hole (old skip rule made the 10 m gate a 12 m gap).
+const FENCE_BASE_Y := -0.12
+const FENCE_TOP_Y := 2.70
+
 static func _wall_run(a: Vector2, b: Vector2, gaps: Array) -> void:
 	var length := a.distance_to(b)
 	var dir := (b - a) / length
 	var yaw := atan2(-dir.y, dir.x)
+	var a_along := a.x if absf(dir.x) > 0.5 else a.y
+	var dir_sign := signf(dir.x) if absf(dir.x) > 0.5 else signf(dir.y)
+	# Gaps in run-local t coordinates.
+	var gap_t: Array = []
+	for g in gaps:
+		var t0 := (float(g[0]) - a_along) * dir_sign
+		var t1 := (float(g[1]) - a_along) * dir_sign
+		gap_t.append([minf(t0, t1), maxf(t0, t1)])
 	var t := 2.0
 	while t < length - 1.0:
-		var p := a + dir * t
-		var along := p.x if absf(dir.x) > 0.5 else p.y
-		var in_gap := false
-		for g in gaps:
-			if along > float(g[0]) - 1.0 and along < float(g[1]) + 1.0:
-				in_gap = true
-		if not in_gap:
-			_put("fence", Vector3(p.x, 1.35, p.y),
-				Vector3(4.0, 2.7, 0.22), yaw)
-			_put("concrete", Vector3(p.x, 2.82, p.y),
-				Vector3(4.0, 0.16, 0.55), yaw, Color(0.62, 0.62, 0.60))
-			_put("post", Vector3(p.x + dir.x * 2.0, 1.5, p.y + dir.y * 2.0),
-				Vector3(0.28, 3.0, 0.28))
+		# Clip this panel's span against the gaps.
+		var spans := [[t - 2.0, t + 2.0]]
+		for g in gap_t:
+			var next_spans: Array = []
+			for sp in spans:
+				if float(g[1]) <= float(sp[0]) or float(g[0]) >= float(sp[1]):
+					next_spans.append(sp)
+				else:
+					if float(g[0]) > float(sp[0]):
+						next_spans.append([sp[0], g[0]])
+					if float(g[1]) < float(sp[1]):
+						next_spans.append([g[1], sp[1]])
+			spans = next_spans
+		for sp in spans:
+			var span_len := float(sp[1]) - float(sp[0])
+			if span_len < 0.35:
+				continue
+			var tc := (float(sp[0]) + float(sp[1])) * 0.5
+			var p := a + dir * tc
+			# +0.24 overlap into neighbours hides butt-joint seams;
+			# clipped ends at gaps stay flush with the opening.
+			var draw_len := span_len + (0.24 if span_len > 3.9 else 0.0)
+			_put("fence", Vector3(p.x, (FENCE_BASE_Y + FENCE_TOP_Y) * 0.5, p.y),
+				Vector3(draw_len, FENCE_TOP_Y - FENCE_BASE_Y, 0.22), yaw)
+			_put("concrete", Vector3(p.x, FENCE_TOP_Y + 0.08, p.y),
+				Vector3(draw_len, 0.16, 0.55), yaw, Color(0.62, 0.62, 0.60))
+			var post_p := a + dir * float(sp[1])
+			_put("post", Vector3(post_p.x, 1.43, post_p.y),
+				Vector3(0.28, 3.1, 0.28))
 			stats["fence_panels"] = int(stats["fence_panels"]) + 1
-			_collide(p.x, p.y, 2.05 if absf(dir.x) > 0.5 else 0.35,
-				0.35 if absf(dir.x) > 0.5 else 2.05, 2.8)
+			# Clipped gate/breach-end panels collide slightly inside
+			# their visual span so a tank threading the opening does
+			# not snag the corner circle-vs-box diagonal.
+			var half_len := span_len * 0.5 + 0.05 if span_len > 3.9 \
+				else maxf(0.2, span_len * 0.5 - 0.25)
+			var half_dep := 0.35 if span_len > 3.9 else 0.25
+			_collide(p.x, p.y,
+				half_len if absf(dir.x) > 0.5 else half_dep,
+				half_dep if absf(dir.x) > 0.5 else half_len, 2.8)
 		t += 4.0
+	stats["fence_base_y"] = FENCE_BASE_Y
+	stats["fence_top_y"] = FENCE_TOP_Y
+	stats["gate_clear_width"] = GATE_Z.y - GATE_Z.x
 
 static func _watchtower(p: Vector2) -> void:
 	stats["towers"] = int(stats["towers"]) + 1
@@ -233,15 +277,18 @@ static func _watchtower(p: Vector2) -> void:
 		for sz in [-1.1, 1.1]:
 			_put("steel", Vector3(p.x + sx, 2.6, p.y + sz),
 				Vector3(0.22, 5.2, 0.22))
-	_put("wood", Vector3(p.x, 5.35, p.y), Vector3(3.2, 0.25, 3.2))
+	# Stacked with contact at every joint (legs top 5.2 = platform
+	# underside, cabin on platform, roof on cabin, beacon on roof);
+	# the old offsets left 0.03-0.13 m floating gaps.
+	_put("wood", Vector3(p.x, 5.325, p.y), Vector3(3.2, 0.25, 3.2))
 	_put("facade", Vector3(p.x, 6.45, p.y), Vector3(2.9, 2.0, 2.9),
 		0.0, Color(0.78, 0.80, 0.72))
 	for side in [-1.0, 1.0]:
 		_put("window", Vector3(p.x, 6.7, p.y + 1.48 * side),
 			Vector3(2.2, 0.9, 1.0), 0.0 if side > 0 else PI,
 			Color.WHITE, Color(0, 0.25, 0, 1))
-	_put("roof", Vector3(p.x, 7.75, p.y), Vector3(3.7, 0.35, 3.7))
-	_put("beacon", Vector3(p.x, 8.15, p.y), Vector3(0.32, 0.32, 0.32),
+	_put("roof", Vector3(p.x, 7.625, p.y), Vector3(3.7, 0.35, 3.7))
+	_put("beacon", Vector3(p.x, 7.96, p.y), Vector3(0.32, 0.32, 0.32),
 		0.0, Color.WHITE, Color(float(stats["towers"]) * 0.17, 0, 0, 1))
 	stats["beacons"] = int(stats["beacons"]) + 1
 	_collide(p.x, p.y, 1.7, 1.7, 8.0)
@@ -251,20 +298,33 @@ static func _checkpoint() -> void:
 	_building(Vector2(-1378.0, -11.0), 7.0, 5.0, 1, Color(0.82, 0.84, 0.78), 3)
 	_put("roof", Vector3(-1374.5, 4.4, 0.0), Vector3(3.0, 0.22, 13.0),
 		0.0, Color(0.42, 0.46, 0.44))
-	for dz in [-5.8, 6.8]:
+	for dz in [-5.9, 5.9]:
 		_put("steel", Vector3(-1374.5, 2.2, dz), Vector3(0.3, 4.4, 0.3))
+	# Signs on their own posts (the KPP board hung in mid-air and the
+	# unit board's second post stood 24 m away across the corridor).
 	_put("sign_kpp", Vector3(-1373.2, 3.4, -8.6), Vector3(3.6, 1.1, 1.0),
 		PI * 0.5)
+	for dz in [-10.2, -7.0]:
+		_put("steel", Vector3(-1373.35, 1.95, dz), Vector3(0.18, 3.9, 0.18))
 	_put("sign_base", Vector3(-1369.5, 2.6, -11.5), Vector3(6.5, 1.5, 1.0),
 		PI * 0.5)
-	for dz in [-11.5, 12.5]:
-		_put("steel", Vector3(-1369.5, 1.3, dz), Vector3(0.22, 2.6, 0.22))
+	for dz in [-14.3, -8.7]:
+		_put("steel", Vector3(-1369.65, 1.7, dz), Vector3(0.22, 3.4, 0.22))
 	_put("lamp", Vector3(-1374.5, 4.15, 0.0), Vector3(0.5, 0.18, 0.5))
-	# Spike strip / stop blocks beside (not in) the corridor.
+	# Boom housing + rest post: the animated barrier (MilitaryBase-
+	# Builder) hinged at (-1372, 1.15, -4.4) floated with no support.
+	_put("steel", Vector3(-1372.0, 0.55, -4.95), Vector3(0.55, 1.1, 0.55),
+		0.0, Color(0.72, 0.30, 0.16))
+	_put("concrete", Vector3(-1372.0, 0.12, -4.95), Vector3(0.9, 0.24, 0.9))
+	_put("steel", Vector3(-1372.0, 0.55, 6.15), Vector3(0.18, 1.1, 0.18))
+	_put("steel", Vector3(-1372.0, 1.12, 6.15), Vector3(0.42, 0.1, 0.3))
+	# Stop blocks beside (not in) the corridor, spread in a row --
+	# the old loop stacked all five at one point (z-fighting).
 	for i in 5:
-		_put("concrete", Vector3(-1370.0, 0.28, -7.5 + float(i) * 0.0),
+		_put("concrete", Vector3(-1370.0, 0.28, -9.1 + float(i) * 0.85),
 			Vector3(0.8, 0.55, 0.8))
-		_put("concrete", Vector3(-1370.0, 0.28, 8.5), Vector3(0.8, 0.55, 0.8))
+		_put("concrete", Vector3(-1370.0, 0.28, 6.9 + float(i) * 0.85),
+			Vector3(0.8, 0.55, 0.8))
 
 static func _barracks_zone() -> void:
 	# West/north-west: HQ + modular barracks, low near spawn so the

@@ -69,6 +69,8 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_window_atlas()
 		"wood_log":
 			tex = _make_wood_log()
+		"wood_log_dark":
+			tex = _make_wood_log(true)
 		"roof_slate":
 			tex = _make_corrugated(Color(0.24, 0.26, 0.28), 14, false)
 		"roof_rust":
@@ -535,40 +537,74 @@ static func _make_soviet_panel(col: Color) -> ImageTexture:
 			idx += 3
 	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
-static func _make_wood_log() -> ImageTexture:
-	var s := 64
+static func _make_wood_log(dark: bool = false) -> ImageTexture:
+	# 512px log-wall atlas (was 64px mush): 16 horizontal logs per
+	# tile, per-log tint, staggered butt joints, grain streaks, knots,
+	# AO shadow under each log and a top highlight -- at the triplanar
+	# 0.30 scale one tile covers 3.3 m, so a log reads ~0.21 m.
+	var s := 512
+	var log_h := 32
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
+	var base_col := Color(0.34, 0.22, 0.13) if dark else Color(0.46, 0.32, 0.19)
 	for y in s:
-		var seam := (y % 10 == 0)
-		var curve := sin(float(y % 10) / 10.0 * PI) * 0.07
+		var row := int(y / log_h)
+		var ly := float(y % log_h) / float(log_h) # 0 top .. 1 bottom
+		var curve := sin(ly * PI) # round-log shading
+		var seam := ly > 0.90
+		var ao := -0.16 * smoothstep(0.72, 1.0, ly) + 0.05 * smoothstep(0.25, 0.0, ly)
+		var row_tint := (_hash2(row, 7, 61) - 0.5) * 0.10
+		var joint_x := int(_hash2(row, 13, 77) * float(s))
 		for x in s:
-			var grain := (_smooth_noise(float(x) / 64.0, float(y) / 64.0, 14.0, 61) - 0.5) * 0.09
-			var base := Color(0.42, 0.28, 0.16)
+			var u := float(x) / float(s)
+			var grain := (_smooth_noise(u, float(row) * 0.37, 22.0, 61) - 0.5) * 0.07 \
+				+ (_hash2(x, y, 97) - 0.5) * 0.035
+			var streak := (_smooth_noise(u * 3.0, float(y) / float(s), 9.0, 43) - 0.5) * 0.05
+			var c := base_col
+			var k := curve * 0.10 + ao + row_tint + grain + streak
 			if seam:
-				base = Color(0.20, 0.13, 0.07)
-			data[idx] = int(clampf(base.r + curve + grain, 0.05, 0.92) * 255.0)
-			data[idx + 1] = int(clampf(base.g + curve * 0.8 + grain, 0.05, 0.92) * 255.0)
-			data[idx + 2] = int(clampf(base.b + curve * 0.5 + grain, 0.05, 0.92) * 255.0)
+				c = Color(0.16, 0.10, 0.06)
+				k = grain * 0.5
+			# Butt joint: dark vertical cut + pale end grain beside it.
+			var jdx := absi(x - joint_x)
+			if jdx <= 1:
+				k -= 0.22
+			elif jdx <= 5:
+				k += 0.06
+			# Occasional knot.
+			var kx := int(_hash2(row, 29, 31) * float(s))
+			var kdx := float(x - kx)
+			var kdy := (ly - 0.5) * float(log_h)
+			if kdx * kdx + kdy * kdy < 30.0:
+				k -= 0.20 * (1.0 - (kdx * kdx + kdy * kdy) / 30.0)
+			data[idx] = int(clampf(c.r + k, 0.04, 0.92) * 255.0)
+			data[idx + 1] = int(clampf(c.g + k * 0.82, 0.04, 0.92) * 255.0)
+			data[idx + 2] = int(clampf(c.b + k * 0.62, 0.04, 0.92) * 255.0)
 			idx += 3
 	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_corrugated(col: Color, ribs: int, rusty: bool = false) -> ImageTexture:
-	var s := 256
+	# 512px roof/metal atlas: rib shading with AO in the valleys,
+	# sheet seams both ways with screw dots, grime streaks running
+	# down-slope, rust patches on the rusty variant.
+	var s := 512
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
 	for y in s:
 		var v := float(y) / float(s)
-		var sheet_seam := (y % 42 == 0)
+		var sheet_seam_y := (y % 128 <= 1)
 		for x in s:
 			var u := float(x) / float(s)
-			var wave := sin(u * TAU * float(ribs)) * 0.085
-			var n := (_hash2(x, y, 71) - 0.5) * 0.045
-			var r := col.r + wave + n
-			var g := col.g + wave + n
-			var b := col.b + wave + n
+			var phase := u * TAU * float(ribs)
+			var wave := sin(phase) * 0.052
+			var valley_ao := -0.07 * pow(0.5 - 0.5 * sin(phase), 2.0)
+			var n := (_hash2(x, y, 71) - 0.5) * 0.04
+			var grime := (_smooth_noise(u * 6.0, v, 7.0, 53) - 0.5) * 0.05
+			var r := col.r + wave + valley_ao + n + grime
+			var g := col.g + wave + valley_ao + n + grime
+			var b := col.b + wave + valley_ao + n + grime
 			if rusty:
 				var r_patch := _smooth_noise(u, v, 5.5, 19) * _smooth_noise(u, v, 11.0, 83)
 				if r_patch > 0.24:
@@ -576,8 +612,11 @@ static func _make_corrugated(col: Color, ribs: int, rusty: bool = false) -> Imag
 					r = lerp(r, 0.44 + wave * 0.5, rt)
 					g = lerp(g, 0.23 + wave * 0.4, rt)
 					b = lerp(b, 0.14 + wave * 0.3, rt)
-			if sheet_seam:
-				r -= 0.09; g -= 0.09; b -= 0.09
+			if sheet_seam_y or x % 170 <= 1:
+				r -= 0.10; g -= 0.10; b -= 0.10
+			# Screw dots along horizontal seams.
+			if y % 128 >= 5 and y % 128 <= 7 and x % 64 >= 30 and x % 64 <= 32:
+				r -= 0.14; g -= 0.14; b -= 0.14
 			data[idx] = int(clampf(r, 0.04, 0.95) * 255.0)
 			data[idx + 1] = int(clampf(g, 0.04, 0.95) * 255.0)
 			data[idx + 2] = int(clampf(b, 0.04, 0.95) * 255.0)

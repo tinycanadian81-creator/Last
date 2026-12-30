@@ -440,6 +440,7 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 	# kind -> [texture or procedural key, triplanar scale]
 	var kind_tex := {
 		0: ["wood_log", 0.30],
+		5: ["wood_log_dark", 0.30],
 		1: ["brick_red", 0.30],
 		4: ["brick_ochre", 0.30],
 		2: ["res://textures/facade_khrush.jpg", 0.08],
@@ -447,6 +448,7 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 	}
 	var buckets := {}
 	var roof_buckets := {0: [], 1: [], 2: []}
+	var trim_xf: Array = [] # plinth + eave fascia (AO grounding)
 	var idx := 0
 	for b in MiassOldTownData.BUILDINGS:
 		var cx := float(b[0]); var cz := float(b[1])
@@ -461,6 +463,8 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 		var bucket_key := kind
 		if kind == 1 and idx % 2 == 1:
 			bucket_key = 4 # alternate red/ochre brick
+		if kind == 0 and idx % 3 == 2:
+			bucket_key = 5 # weathered dark-log izbas among fresh ones
 		if not buckets.has(bucket_key):
 			buckets[bucket_key] = []
 		buckets[bucket_key].append(Transform3D(
@@ -470,6 +474,14 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 		roof_buckets[roof_key].append(Transform3D(
 			Basis(Vector3.UP, yaw).scaled(Vector3(w + 0.35, 0.3, dep + 0.35)),
 			Vector3(cx, h + 0.15, cz)))
+		# Dark plinth at the base + fascia shadow line under the eave:
+		# grounds the box and fakes AO where wall meets soil/roof.
+		trim_xf.append(Transform3D(
+			Basis(Vector3.UP, yaw).scaled(Vector3(w + 0.14, 0.55, dep + 0.14)),
+			Vector3(cx, 0.27, cz)))
+		trim_xf.append(Transform3D(
+			Basis(Vector3.UP, yaw).scaled(Vector3(w + 0.30, 0.22, dep + 0.30)),
+			Vector3(cx, h - 0.06, cz)))
 		if physics != null and int(b[6]) < 10:
 			# AABB of the oriented footprint, shrunk a little so narrow
 			# old-town streets stay passable for BTR/T-72/BMP-2.
@@ -493,8 +505,18 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 		_make_mm(buckets[key], mat, group, true)
 	var roof_keys := ["roof_rust", "roof_slate", "roof_green"]
 	for key in roof_buckets:
+		# World triplanar so corrugation pitch is constant in metres
+		# instead of stretching over each roof slab's full UV.
 		var mat := ProceduralTextures.make_material(roof_keys[key], Color.WHITE, 0.85)
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3(0.42, 0.42, 0.42)
 		_make_mm(roof_buckets[key], mat, group, true)
+	if not trim_xf.is_empty():
+		var trim_mat := StandardMaterial3D.new()
+		trim_mat.albedo_color = Color(0.30, 0.28, 0.25)
+		trim_mat.roughness = 0.95
+		_make_mm(trim_xf, trim_mat, group, false)
 
 static func _make_mm(xforms: Array, mat: Material, parent: Node3D, shadow: bool) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()

@@ -29,7 +29,7 @@ func spawn_squad(start_pos: Vector3) -> void:
 	for i in SQUAD_COUNT:
 		var visual := SoldierVisual.new()
 		visual.name = "InfantrySoldier_" + str(i + 1)
-		visual.scale = Vector3(0.94, 0.94, 0.94)
+		visual.scale = Vector3.ONE * SoldierVisual.SCALE
 		visual.position = start_pos + offsets[i]
 		visual.set_pose("guard", true)
 		visual.set_rifle_mode("ready")
@@ -158,7 +158,13 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, proj_sys: Node, w
 			zombie_pos = nearest["pos"]
 			zombie_dist = pos.distance_to(zombie_pos)
 
-		var delta := target - pos
+		# Damped slot: formation points rotate rigidly with the hull,
+		# so steering at the raw slot jerked soldiers sideways at the
+		# gate/highway turns. Chase a smoothed copy of the slot.
+		var slot_smooth: Vector3 = s.get("slot_smooth", target)
+		slot_smooth = slot_smooth.lerp(target, 1.0 - exp(-dt * 3.2))
+		s["slot_smooth"] = slot_smooth
+		var delta := slot_smooth - pos
 		delta.y = 0.0
 		var dist := delta.length()
 		if dist > 0.95:
@@ -188,7 +194,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, proj_sys: Node, w
 				desired_vel = away.normalized() * 5.2
 
 		var vel: Vector3 = s["vel"]
-		vel = vel.lerp(desired_vel, clampf(dt * 5.2, 0.0, 1.0))
+		vel = vel.lerp(desired_vel, 1.0 - exp(-dt * 5.2))
 		if desired_vel.length() < 0.05 and vel.length() < 0.22:
 			vel = Vector3.ZERO
 		s["vel"] = vel
@@ -246,7 +252,7 @@ func tick(dt: float, t: float, player: Node, zombie_sys: Node, proj_sys: Node, w
 				face_yaw = turret_yaw
 		elif move_speed > 0.45:
 			face_yaw = atan2(-vel.x, -vel.z)
-		visual.rotation.y = lerp_angle(visual.rotation.y, face_yaw, clampf(dt * 7.0, 0.0, 1.0))
+		visual.rotation.y = lerp_angle(visual.rotation.y, face_yaw, 1.0 - exp(-dt * 6.0))
 		var firing_now := not nearest.is_empty() and pose_mode != "run" and deployment_state != "embarking"
 		visual.animate(dt, move_speed, "shoot" if firing_now else pose_mode, float(s["phase"]))
 

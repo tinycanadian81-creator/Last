@@ -69,6 +69,11 @@ var _control_scheme: String = "arrows"
 var _haptics_enabled: bool = true
 var _hud_opacity: float = 0.94
 var _occlusion: OcclusionFader = OcclusionFader.new()
+# Destruction leftovers (rubble/craters): capped ring with TTL fade
+# so artillery cannot bury the highway or leak draw calls forever.
+const MAX_RUBBLE_PILES := 20
+const RUBBLE_TTL := 45.0
+var _rubble_nodes: Array[Dictionary] = []
 var _tactical_ui_timer: float = 0.0
 var _dust_timer: float = 0.0
 var _splash_active: bool = false
@@ -921,6 +926,7 @@ func _process(delta: float) -> void:
 				get_viewport().scaling_3d_scale = _dyn_scale
 	var dt := minf(delta, 0.05)
 	_time += dt
+	_tick_rubble(dt)
 
 	if not _playing:
 		if _splash_active:
@@ -1175,6 +1181,35 @@ func _build_menu_camp() -> void:
 	birds.play()
 
 
+func _register_rubble(node: Node3D, mats: Array) -> void:
+	# Ring cap: oldest pile is recycled when the cap is hit, so the
+	# count (and its draw calls) can never grow past MAX_RUBBLE_PILES.
+	while _rubble_nodes.size() >= MAX_RUBBLE_PILES:
+		var old: Dictionary = _rubble_nodes.pop_front()
+		if is_instance_valid(old["node"]):
+			(old["node"] as Node).queue_free()
+	_rubble_nodes.append({"node": node, "life": RUBBLE_TTL, "mats": mats})
+
+func _tick_rubble(dt: float) -> void:
+	var i := _rubble_nodes.size() - 1
+	while i >= 0:
+		var r: Dictionary = _rubble_nodes[i]
+		r["life"] = float(r["life"]) - dt
+		var node: Node3D = r["node"]
+		if float(r["life"]) <= 0.0 or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			_rubble_nodes.remove_at(i)
+		elif float(r["life"]) < 6.0:
+			# Fade + sink over the last seconds, then free.
+			var k := clampf(float(r["life"]) / 6.0, 0.0, 1.0)
+			for m in r["mats"]:
+				var sm := m as StandardMaterial3D
+				sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				sm.albedo_color.a = k
+			node.position.y = -0.35 * (1.0 - k)
+		i -= 1
+
 func _spawn_rubble(pos: Vector3) -> void:
 	var rubble := Node3D.new()
 	rubble.position = Vector3(pos.x, 0.0, pos.z)
@@ -1182,16 +1217,20 @@ func _spawn_rubble(pos: Vector3) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.50, 0.47, 0.43)
 	mat.roughness = 1.0
-	for i in 9:
+	# Smaller, fewer chunks in a tighter pile (was 9 x up to 2.2 m
+	# spread over 8 m -- artillery buried the whole highway).
+	for i in 7:
 		var chunk := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		var sz := randf_range(0.7, 2.2)
+		var sz := randf_range(0.35, 1.05)
 		bm.size = Vector3(sz, sz * 0.45, sz * randf_range(0.6, 1.2))
 		chunk.mesh = bm
 		chunk.material_override = mat
-		chunk.position = Vector3(randf_range(-4.0, 4.0), 0.25, randf_range(-4.0, 4.0))
+		chunk.position = Vector3(randf_range(-2.4, 2.4), 0.16, randf_range(-2.4, 2.4))
 		chunk.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-0.4, 0.4))
+		chunk.visibility_range_end = 170.0
 		rubble.add_child(chunk)
+	_register_rubble(rubble, [mat])
 
 
 func _spawn_crater(pos: Vector3) -> void:
@@ -1214,17 +1253,19 @@ func _spawn_crater(pos: Vector3) -> void:
 	crater.add_child(hole)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.58, 0.52, 0.45)
-	for i in 10:
+	for i in 8:
 		var chunk := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		var sz := randf_range(0.5, 1.3)
+		var sz := randf_range(0.3, 0.8)
 		bm.size = Vector3(sz, sz, sz * 0.6)
 		chunk.mesh = bm
 		chunk.material_override = mat
-		var a := float(i) / 10.0 * TAU
+		var a := float(i) / 8.0 * TAU
 		chunk.position = Vector3(cos(a) * cyl.top_radius, sin(a) * cyl.top_radius, 0.2)
 		chunk.rotation.z = a
+		chunk.visibility_range_end = 170.0
 		crater.add_child(chunk)
+	_register_rubble(crater, [mat, dark])
 
 func _spawn_ground_crater(pos: Vector3) -> void:
 	var disc := MeshInstance3D.new()
@@ -1239,7 +1280,17 @@ func _spawn_ground_crater(pos: Vector3) -> void:
 	disc.material_override = m
 	disc.position = Vector3(pos.x, 0.06, pos.z)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	disc.visibility_range_end = 190.0
 	_world_root.add_child(disc)
+	var holder := Node3D.new()
+	holder.position = disc.position
+	# Register the disc itself for cap/fade via a wrapper entry:
+	# reparent under a holder so sink/fade moves it as one piece.
+	_world_root.remove_child(disc)
+	disc.position = Vector3.ZERO
+	holder.add_child(disc)
+	_world_root.add_child(holder)
+	_register_rubble(holder, [m])
 
 
 func _unhandled_input(event: InputEvent) -> void:

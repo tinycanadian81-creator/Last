@@ -482,6 +482,9 @@ func _initialize() -> void:
 	var vsys := VoxelBuildingSystem.new()
 	var wood_id := vsys.register_building(0.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.6, 0.45), 0.0, "wood")
 	var conc_id := vsys.register_building(100.0, 0.0, 7.5, 3.4, 6.0, Color(0.7, 0.7, 0.7), 0.0, "concrete")
+	# Metal roof sheet lives on taller wood bodies (2-row izba top
+	# row is wall, not roof).
+	vsys.register_building(300.0, 0.0, 7.5, 9.5, 6.0, Color(0.7, 0.6, 0.45), 0.0, "wood")
 	var has_metal := false
 	for v in vsys.voxels:
 		if String(v.get("material", "")) == "metal" and float(v.get("hp", 0.0)) > 4.0:
@@ -809,6 +812,73 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[SMOKE] HUD/grade layer, upright soldier spine, house tint OK")
+
+	# Regression 2026-12-30 visual fixes: one soldier scale everywhere
+	# (measured fsb: 1.68 m at scale 1.0, helmet 1.726 with old lift),
+	# gate clear width exact, rubble ring capped + TTL-cleaned,
+	# village textures mipmapped at atlas size, sparks are quads.
+	if absf(SoldierVisual.SCALE - 1.02) > 0.001 or SoldierVisual.HEIGHT_M < 1.70 \
+			or SoldierVisual.HEIGHT_M > 1.75:
+		printerr("[SMOKE] FAIL: soldier scale/height off: scale=", SoldierVisual.SCALE,
+			" height=", SoldierVisual.HEIGHT_M)
+		quit(1)
+		return
+	var sv_scale := SoldierVisual.new()
+	if absf(sv_scale.scale.x - SoldierVisual.SCALE) > 0.001:
+		printerr("[SMOKE] FAIL: SoldierVisual default scale != SCALE: ", sv_scale.scale)
+		quit(1)
+		return
+	sv_scale.free()
+	for actor in base_life._actors:
+		if absf((actor["visual"] as Node3D).scale.x - SoldierVisual.SCALE) > 0.001:
+			printerr("[SMOKE] FAIL: base soldier scale != unified SCALE")
+			quit(1)
+			return
+	var gate_w := float(MilitaryBaseGenerator.stats.get("gate_clear_width", 0.0))
+	if absf(gate_w - 10.0) > 0.01 \
+			or float(MilitaryBaseGenerator.stats.get("fence_base_y", 9.0)) > 0.0 \
+			or absf(float(MilitaryBaseGenerator.stats.get("fence_top_y", 0.0)) - 2.70) > 0.01:
+		printerr("[SMOKE] FAIL: gate/fence datum off: ", MilitaryBaseGenerator.stats)
+		quit(1)
+		return
+	# Tank-radius probe through the exact gate opening z=-4.4..5.6.
+	for gz in [-2.0, 0.6, 3.4]:
+		var gres: Dictionary = phys.resolve_circle(Vector3(-1372.0, 0.0, gz), 2.15)
+		if bool(gres.get("hit", false)):
+			printerr("[SMOKE] FAIL: gate passage blocked at z=", gz, " -> ", gres)
+			quit(1)
+			return
+	for tex_key2 in ["wood_log", "wood_log_dark", "roof_rust", "roof_slate"]:
+		var vtex := ProceduralTextures.get_texture(tex_key2)
+		if vtex == null or vtex.get_width() < 512 or not vtex.get_image().has_mipmaps():
+			printerr("[SMOKE] FAIL: village texture small/unmipmapped: ", tex_key2)
+			quit(1)
+			return
+	if VoxelBuildingSystem.MAX_DEBRIS_PER_CRATER > 32:
+		printerr("[SMOKE] FAIL: voxel debris budget too high")
+		quit(1)
+		return
+	for ri in 26:
+		inst._spawn_rubble(Vector3(-600.0 + float(ri) * 3.0, 0.0, -60.0))
+	if inst._rubble_nodes.size() > inst.MAX_RUBBLE_PILES:
+		printerr("[SMOKE] FAIL: rubble ring over cap: ", inst._rubble_nodes.size())
+		quit(1)
+		return
+	inst._tick_rubble(100.0)
+	if not inst._rubble_nodes.is_empty():
+		printerr("[SMOKE] FAIL: rubble TTL did not clean up")
+		quit(1)
+		return
+	var fx2 := EffectsPool.new()
+	get_root().add_child(fx2)
+	await process_frame
+	if not (fx2._spark_mmi.multimesh.mesh is QuadMesh):
+		printerr("[SMOKE] FAIL: sparks back to square boxes")
+		quit(1)
+		return
+	fx2.free()
+	print("[SMOKE] Visual fixes OK: soldier_h=", SoldierVisual.HEIGHT_M,
+		" gate_w=", gate_w, " rubble_cap=", inst.MAX_RUBBLE_PILES)
 
 	print("[SMOKE] ALL CHECKS PASSED SUCCESSFULLY!")
 	quit(0)

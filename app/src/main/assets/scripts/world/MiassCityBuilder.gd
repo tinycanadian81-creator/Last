@@ -495,6 +495,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		Color(0.78, 0.80, 0.84), Color(0.90, 0.74, 0.64), Color(0.84, 0.77, 0.68),
 	]
 	var balcony_xf: Array[Transform3D] = []
+	var reveal_xf: Array[Transform3D] = []
 	var dark_xf: Array[Transform3D] = []
 	var lit_xf: Array[Transform3D] = []
 	var fire_xf: Array[Transform3D] = []
@@ -560,6 +561,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 			street_side = 1.0
 		PanelkiGenerator.decorate(centre, bw, bd, floors, yaw, bi + 1, street_side, false)
 		var b_bal := []
+		var b_reveal := []
 		var b_dark := []
 		var b_lit := []
 		var b_fire := []
@@ -578,6 +580,10 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 					var xf := Transform3D(Basis(Vector3.UP, yaw if side > 0.0 else yaw + PI), Vector3(wp.x, wy, wp.y))
 					if fl == 0 and ((side == door_side and ent_cols.has(ci)) or (side == street_side and PanelkiGenerator.has_shop(bw, floors, bi + 1) and shp_cols.has(ci))):
 						continue
+					# Dark reveal socket behind the glass (recessed window).
+					var rp2 := _local(centre, yaw, lx, bd * 0.5 * side + 0.04 * side)
+					reveal_xf.append(Transform3D(basis, Vector3(rp2.x, wy, rp2.y)))
+					b_reveal.append(reveal_xf.size() - 1)
 					var roll := (bi * 7 + fl * 5 + ci * 3 + int(side + 2)) % 11
 					if has_fire and fl == floors - 2 and ci == 1 and side > 0.0:
 						fire_xf.append(xf)
@@ -595,7 +601,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 						var bp := _local(centre, yaw, lx, bd * 0.5 * side + 0.52 * side)
 						balcony_xf.append(Transform3D(basis, Vector3(bp.x, wy - 0.8, bp.y)))
 						b_bal.append(balcony_xf.size() - 1)
-		overlay_map[b_id] = {"bal": b_bal, "dark": b_dark, "lit": b_lit, "fire": b_fire}
+		overlay_map[b_id] = {"bal": b_bal, "dark": b_dark, "lit": b_lit, "fire": b_fire, "reveal": b_reveal}
 		var rp := _local(centre, yaw, -bw * 0.28 if bi % 2 == 0 else bw * 0.28, -bd * 0.18)
 		roof_xf.append(Transform3D(basis, Vector3(rp.x, bh + 0.5, rp.y)))
 		# Roof vents + downpipes (AC/entrances: PanelkiGenerator, on-grid).
@@ -605,6 +611,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		pipe_xf.append(Transform3D(basis, Vector3(pp.x, bh * 0.5, pp.y)))
 
 	var mm_bal := _make_mm(Vector3(2.0, 0.9, 0.85), _mat(Color(0.38, 0.36, 0.34), 0.95), balcony_xf, group)
+	var mm_reveal := _make_mm(Vector3(1.52, 1.72, 0.06), _mat(Color(0.16, 0.15, 0.14), 0.95), reveal_xf, group)
 	var mat_w_dark := ProceduralTextures.make_material("win_dark_tex", Color.WHITE, 0.3)
 	var mm_dark := _make_mm_quad(Vector2(1.3, 1.5), mat_w_dark, dark_xf, group)
 	var mat_w_lit := ProceduralTextures.make_material("win_lit_tex", Color.WHITE, 0.45)
@@ -623,7 +630,7 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	_make_mm(Vector3(0.55, 1.1, 0.55), _mat(Color(0.55, 0.57, 0.58), 0.75), vent_xf, group)
 	_make_mm(Vector3(0.16, 9.0, 0.16), _mat(Color(0.45, 0.38, 0.32), 0.85), pipe_xf, group)
 	if voxel_sys != null:
-		voxel_sys.bind_overlay_meshes(mm_bal, mm_dark, mm_lit, mm_fire, overlay_map)
+		voxel_sys.bind_overlay_meshes(mm_bal, mm_dark, mm_lit, mm_fire, overlay_map, mm_reveal)
 		voxel_sys.finalize_mesh()
 	return built
 

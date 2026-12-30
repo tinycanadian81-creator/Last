@@ -36,7 +36,7 @@ func _make_site(center: Vector3, truck_pos: Vector3) -> void:
 	marker.position = center + Vector3(0, 5.2, 14)
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(marker)
-	var site := {"center": center, "state": "waiting", "survivors": [], "guards": [], "boarded": 0, "truck": null, "gate_l": null, "gate_r": null, "shoot_cd": 0.0, "flap": null, "wheels": [], "phase_t": 0.0, "guard_posts": [], "flap_strips": []}
+	var site := {"center": center, "state": "waiting", "survivors": [], "guards": [], "boarded": 0, "truck": null, "gate_l": null, "gate_r": null, "shoot_cd": 0.0, "flap": null, "wheels": [], "phase_t": 0.0, "guard_posts": [], "flap_strips": [], "gate_open": 0.0, "truck_speed": 0.0}
 	# chain-link perimeter 16x12 with gate gap on +z side
 	var fence_mat := StandardMaterial3D.new()
 	fence_mat.albedo_texture = load("res://textures/chainlink.png")
@@ -160,8 +160,6 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 				(s["node"] as Node3D).rotation.y += sin(_time * 0.7 + float(s["phase"])) * dt * 0.25
 			if player_pos.distance_to(center) < 30.0:
 				site["state"] = "boarding"
-				(site["gate_l"] as Node3D).rotation.y = -1.9
-				(site["gate_r"] as Node3D).rotation.y = 1.9
 				for s in site["survivors"]:
 					if s["ap"] != null:
 						(s["ap"] as AnimationPlayer).speed_scale = 1.7
@@ -169,6 +167,12 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 			var truck: Node3D = site["truck"]
 			site["phase_t"] = float(site["phase_t"]) + dt
 			pass # tent static
+			# Gates swing open over ~1.2 s instead of snapping.
+			var go := clampf(float(site["gate_open"]) + dt / 1.2, 0.0, 1.0)
+			site["gate_open"] = go
+			var ge := go * go * (3.0 - 2.0 * go)
+			(site["gate_l"] as Node3D).rotation.y = -1.9 * ge
+			(site["gate_r"] as Node3D).rotation.y = 1.9 * ge
 			for gi in site["guards"].size():
 				var gsv = site["guards"][gi]
 				gsv.visible = true
@@ -176,8 +180,10 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 				var gto: Vector3 = post - gsv.position
 				gto.y = 0
 				if gto.length() > 0.4:
-					gsv.position += gto.normalized() * dt * 4.2
-					gsv.rotation.y = atan2(gto.x, gto.z)
+					var gspd := minf(4.2, gto.length() * 2.2)
+					gsv.position += gto.normalized() * dt * gspd
+					gsv.rotation.y = lerp_angle(gsv.rotation.y,
+						atan2(gto.x, gto.z), 1.0 - exp(-dt * 5.0))
 					gsv.set_pose("run")
 			var target := truck.position + Vector3(0, 0, 2.5)
 			var all_done := true
@@ -194,8 +200,9 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 					site["boarded"] = int(site["boarded"]) + 1
 				else:
 					var dir := to.normalized()
-					node.position += dir * dt * 4.6
-					node.rotation.y = atan2(dir.x, dir.z)
+					node.position += dir * dt * minf(4.6, to.length() * 2.4)
+					node.rotation.y = lerp_angle(node.rotation.y,
+						atan2(dir.x, dir.z), 1.0 - exp(-dt * 5.0))
 			# guards cover: kneel and shoot nearest zombies
 			site["shoot_cd"] = float(site["shoot_cd"]) - dt
 			for gi in site["guards"].size():
@@ -218,12 +225,16 @@ func tick(dt: float, player_pos: Vector3, zombies: Node, effects: Node, audio: N
 				site["state"] = "leaving"
 		elif state == "leaving":
 			var truck: Node3D = site["truck"]
-			truck.position.x += dt * 9.0
+			# Pull away with an accel ramp, not an instant 9 m/s.
+			var tspd := lerpf(float(site["truck_speed"]), 9.0,
+				1.0 - exp(-dt * 0.9))
+			site["truck_speed"] = tspd
+			truck.position.x += dt * tspd
 			truck.rotation.y = PI * 0.5
-			truck.position.y = absf(sin(_time * 9.0)) * 0.05
-			truck.rotation.z = sin(_time * 7.0) * 0.012
+			truck.position.y = absf(sin(_time * 9.0)) * 0.05 * clampf(tspd / 9.0, 0.0, 1.0)
+			truck.rotation.z = sin(_time * 7.0) * 0.012 * clampf(tspd / 9.0, 0.0, 1.0)
 			for wheel in site["wheels"]:
-				(wheel as Node3D).rotate_object_local(Vector3.UP, dt * 16.0)
+				(wheel as Node3D).rotate_object_local(Vector3.UP, dt * tspd * 1.8)
 			if truck.position.x > center.x + 260.0:
 				site["state"] = "gone"
 				truck.visible = false

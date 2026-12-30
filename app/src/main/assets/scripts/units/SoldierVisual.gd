@@ -18,6 +18,17 @@ const POSES := {
 }
 
 const FSB_PATH := "res://models/soldier2/fsb.glb"
+# Measured by CPU skinning the posed fsb mesh (idle_aim): boots at
+# y=0.045, helmet top y=1.726 at scale 1.0 with the old +0.05 body
+# lift, i.e. 1.68 m tall. SCALE 1.02 with the lift removed puts
+# boots on y=0 and the helmet at ~1.71 m -- under the T-72 turret
+# roof (1.71 m in game; hull roof is 1.33 m, the tank is squashed
+# 0.62 vertically, so no 1.7 m soldier fits under the hull roof).
+# ONE scale for every spawn path (squad, base garrison, convoy
+# guards); the old 0.94/0.88 split made 1.58 m / 1.48 m soldiers.
+const SCALE := 1.02
+const HEIGHT_M := 1.71
+const MODEL_TOP_M := 1.726
 const MIXAMO_DIR := "res://models/animations/mixamo/"
 const MIXAMO_FILES := [
 	["idle", "idle.fbx", true],
@@ -65,6 +76,7 @@ var _cur_clip: String = ""
 
 func _init() -> void:
 	name = "SoldierVisual"
+	scale = Vector3.ONE * SCALE
 	_body = Node3D.new()
 	_body.name = "Body"
 	_body.rotation.y = PI
@@ -503,7 +515,8 @@ func animate(dt: float, speed: float, mode: String, phase_offset: float = 0.0) -
 			bob = sin(_idle_time * 1.5 + phase_offset) * 0.004
 
 	var squash: float = 1.0 - sin((1.0 - _transition) * PI) * 0.03 if _transition > 0.0 else 1.0
-	_body.position.y = bob + 0.05
+	# No +0.05 lift: at SCALE the boot soles sit on y=0 (see SCALE).
+	_body.position.y = bob
 	_body.scale = Vector3(1.0, squash, 1.0)
 	_body.rotation = Vector3(pitch, PI, roll)
 	_crate_holder.position.y = bob

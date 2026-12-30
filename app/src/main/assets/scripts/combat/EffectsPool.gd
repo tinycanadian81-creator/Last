@@ -67,9 +67,27 @@ func _ready() -> void:
 		smoke_mat = sm
 	_smoke_mmi = _create_pool(smoke_qm, MAX_SMOKE, false, true, smoke_mat)
 
-	var spark_bm := BoxMesh.new()
-	spark_bm.size = Vector3(0.20, 0.20, 0.20)
-	_spark_mmi = _create_pool(spark_bm, MAX_SPARK, true, false)
+	# Round additive billboards, not emissive cubes: the old BoxMesh
+	# sparks read as square flashes, worst on muzzle/explosion bursts.
+	var spark_qm := QuadMesh.new()
+	spark_qm.size = Vector2(0.34, 0.34)
+	var spark_shader := load("res://shaders/spark_billboard.gdshader") as Shader
+	var spark_mat: Material
+	if spark_shader != null:
+		var shm := ShaderMaterial.new()
+		shm.shader = spark_shader
+		spark_mat = shm
+	else:
+		var sm := StandardMaterial3D.new()
+		sm.vertex_color_use_as_albedo = true
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		sm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		sm.albedo_texture = ProceduralTextures.get_texture("blob_shadow")
+		spark_mat = sm
+	_spark_mmi = _create_pool(spark_qm, MAX_SPARK, true, true, spark_mat)
 
 	var deb_bm := BoxMesh.new()
 	deb_bm.size = Vector3(0.42, 0.42, 0.42)
@@ -280,13 +298,13 @@ func spawn_fire(pos: Vector3, scale_v: float = 1.4) -> void:
 		_burst_fires.append({"pos": pos, "scale": scale_v, "life": 0.85, "max_life": 0.85, "phase": randf() * 9.0})
 	spawn_smoke(pos + Vector3(0, 1.6, 0), Vector3(randf_range(-0.4, 0.4), 3.4, randf_range(-0.4, 0.4)), Color(0.13, 0.13, 0.14), 1.25, 1.6)
 
-func spawn_debris(pos: Vector3, col: Color, count: int = 5) -> void:
+func spawn_debris(pos: Vector3, col: Color, count: int = 5, size_mul: float = 1.0) -> void:
 	var n := maxi(1, int(round(float(count) * _particle_scale)))
 	for k in n:
 		var idx := _debris_cursor
 		_debris_cursor = (_debris_cursor + 1) % MAX_DEBRIS
 		var vel := Vector3(randf_range(-6.5, 6.5), randf_range(4.5, 11.5), randf_range(-6.5, 6.5))
-		_debris[idx] = {"pos": pos, "vel": vel, "col": col, "size": randf_range(0.22, 0.46), "life": 1.25}
+		_debris[idx] = {"pos": pos, "vel": vel, "col": col, "size": randf_range(0.22, 0.46) * size_mul, "life": 1.25}
 
 func spawn_tire_track(pos: Vector3, yaw: float) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, 0.09, pos.z))
@@ -378,7 +396,7 @@ func _tick_corpses(dt: float) -> void:
 func _spawn_spark(pos: Vector3, vel: Vector3, sz: float, ttl: float, col: Color = Color(1.0, 0.72, 0.30)) -> void:
 	var idx := _spark_cursor
 	_spark_cursor = (_spark_cursor + 1) % MAX_SPARK
-	_sparks[idx] = {"pos": pos, "vel": vel, "size": sz, "life": ttl, "col": col}
+	_sparks[idx] = {"pos": pos, "vel": vel, "size": sz, "life": ttl, "max_life": ttl, "col": col}
 
 func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 	_tick_corpses(dt)
@@ -485,9 +503,13 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 			continue
 		var p: Vector3 = k["pos"] + (k["vel"] as Vector3) * dt
 		k["pos"] = p
-		var sc := float(k["size"])
-		kmm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc * 2.2)), p))
-		if kmm.use_colors: kmm.set_instance_color(i, k.get("col", Color(1.0, 0.72, 0.30)))
+		# Shrink + alpha-fade over life so flashes never pop as squares.
+		var ratio := clampf(life / maxf(0.01, float(k.get("max_life", life))), 0.0, 1.0)
+		var sc := float(k["size"]) * (0.45 + 0.55 * ratio)
+		kmm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc)), p))
+		if kmm.use_colors:
+			var kc: Color = k.get("col", Color(1.0, 0.72, 0.30))
+			kmm.set_instance_color(i, Color(kc.r, kc.g, kc.b, ratio))
 
 	var dmm := _debris_mmi.multimesh
 	for i in MAX_DEBRIS:
@@ -511,3 +533,4 @@ func tick(dt: float, t: float, cam_pos: Vector3) -> void:
 		d["vel"] = v
 		d["pos"] = p
 		dmm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, life * 4.0).scaled(Vector3.ONE * float(d["size"])), p))
+		if dmm.use_colors: dmm.set_instance_color(i, d.get("col", Color(0.5, 0.5, 0.5)))

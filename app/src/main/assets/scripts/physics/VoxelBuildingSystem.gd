@@ -14,11 +14,22 @@ var voxels: Array[Dictionary] = []
 var _building_grid: SpatialHashGrid = GridCls.new(Cfg.BUILDING_CELL_SIZE)
 var _tmp_bids: Array[int] = []
 var _mmi: MultiMeshInstance3D = null
+var _mmis: Dictionary = {} # material -> MultiMeshInstance3D
+var _debris_budget: int = 0
 var _overlays: Dictionary = {}
 var _mm_bal: MultiMeshInstance3D = null
 var _mm_dark: MultiMeshInstance3D = null
 var _mm_lit: MultiMeshInstance3D = null
 var _mm_fire: MultiMeshInstance3D = null
+var _mm_reveal: MultiMeshInstance3D = null
+var _visuals: Dictionary = {} # bid -> Array[Node3D] non-voxel parts
+
+func register_visual(bid: int, node: Node3D) -> void:
+	# Roof/windows/door meshes built outside the voxel shell must
+	# not float after the walls collapse.
+	if not _visuals.has(bid):
+		_visuals[bid] = []
+	(_visuals[bid] as Array).append(node)
 var _effects_ref: Node = null
 var _burn_accum := 0.0
 
@@ -50,7 +61,7 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 				var v_idx := voxels.size()
 				var vary := 0.92 + 0.16 * fposmod(sin(float(gx * 37 + gy * 91 + gz * 53 + b_id * 17)) * 43758.5453, 1.0)
 				var tint := Color(base_col.r * vary, base_col.g * vary, base_col.b * vary)
-				if gy == ny - 1:
+				if gy == ny - 1 and material != "wood":
 					tint = Color(0.48, 0.50, 0.54)
 				elif gy == 0:
 					tint = base_col.darkened(0.18)
@@ -59,7 +70,10 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 				var vmat := material
 				if gy == 0 and ny > 2:
 					vmat = "concrete"
-				elif gy == ny - 1 and material == "wood":
+				elif gy == ny - 1 and material == "wood" and ny > 2:
+					# Metal roof sheet only on taller bodies; a 2-row
+					# izba's top row is wall, not roof (it wore vertical
+					# corrugation before this guard).
 					vmat = "metal"
 				voxels.append({
 					"b_id": b_id, "gx": gx, "gy": gy, "gz": gz,
@@ -86,46 +100,85 @@ func register_building(cx: float, cz: float, w: float, h: float, d: float, base_
 	_building_grid.insert_aabb(b_id, cx, cz, aabb_hw, aabb_hd)
 	return b_id
 
-func finalize_mesh() -> void:
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE
+func _bucket_material(material: String) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	# Plain panel texture with NO baked windows: the facade window grid
-	# lives in PanelkiGenerator/MiassCityBuilder overlays, one bay/floor
-	# grid, so texture windows can never drift from balconies/AC/shops.
-	# Panel tile = 4 panels; scale maps one panel to a 3.4 x 2.7 m bay.
-	mat.albedo_texture = ProceduralTextures.get_texture("panel_facade")
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
-	mat.uv1_scale = Vector3(1.0 / 13.6, 1.0 / 10.8, 1.0 / 13.6)
 	mat.roughness = 0.86
 	mat.metallic = 0.04
+	match material:
+		"wood":
+			# Izba log atlas; tile 3.3 m -> ~0.21 m logs.
+			mat.albedo_texture = ProceduralTextures.get_texture("wood_log")
+			mat.uv1_scale = Vector3(0.30, 0.30, 0.30)
+			mat.roughness = 0.92
+		"metal":
+			mat.albedo_texture = ProceduralTextures.get_texture("roof_rust")
+			mat.uv1_scale = Vector3(0.42, 0.42, 0.42)
+			mat.metallic = 0.25
+		_:
+			# Plain panel texture with NO baked windows: the facade
+			# window grid lives in PanelkiGenerator/MiassCityBuilder
+			# overlays, one bay/floor grid, so texture windows can
+			# never drift from balconies/AC/shops. Panel tile = 4
+			# panels; scale maps one panel to a 3.4 x 2.7 m bay.
+			mat.albedo_texture = ProceduralTextures.get_texture("panel_facade")
+			mat.uv1_scale = Vector3(1.0 / 13.6, 1.0 / 10.8, 1.0 / 13.6)
+	return mat
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = bm
-	mm.instance_count = voxels.size()
+func finalize_mesh() -> void:
+	# Idempotent: called from MiassCityBuilder and again from
+	# GameMain -- the old version stacked a second identical
+	# MultiMesh (z-fighting voxel shells). Buckets by material so
+	# wooden izbas show logs and metal roofs show corrugation
+	# instead of everything wearing the panel facade.
+	for key in _mmis:
+		(_mmis[key] as Node).queue_free()
+	_mmis.clear()
+	var buckets: Dictionary = {}
 	for i in voxels.size():
 		var v: Dictionary = voxels[i]
-		var xf := Transform3D(Basis(Vector3.UP, float(v.get("yaw", 0.0))).scaled(v["scale"]), v["pos"])
-		mm.set_instance_transform(i, xf)
-		mm.set_instance_color(i, v["color"])
+		var material := String(v.get("material", "concrete"))
+		if not buckets.has(material):
+			buckets[material] = []
+		v["mm_idx"] = (buckets[material] as Array).size()
+		(buckets[material] as Array).append(i)
+	for material in buckets:
+		var list: Array = buckets[material]
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = bm
+		mm.instance_count = list.size()
+		for j in list.size():
+			var v: Dictionary = voxels[int(list[j])]
+			var xf := Transform3D(Basis(Vector3.UP, float(v.get("yaw", 0.0))).scaled(v["scale"]), v["pos"])
+			mm.set_instance_transform(j, xf)
+			mm.set_instance_color(j, v["color"])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Voxels_" + material
+		mmi.multimesh = mm
+		mmi.material_override = _bucket_material(material)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = 240.0
+		mmi.custom_aabb = AABB(Vector3(-760.0, -2.0, -180.0), Vector3(960.0, 48.0, 340.0))
+		add_child(mmi)
+		_mmis[material] = mmi
+	_mmi = _mmis.get("concrete", null)
 
-	_mmi = MultiMeshInstance3D.new()
-	_mmi.multimesh = mm
-	_mmi.material_override = mat
-	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mmi.visibility_range_end = 240.0
-	_mmi.custom_aabb = AABB(Vector3(-170.0, -2.0, -130.0), Vector3(340.0, 40.0, 260.0))
-	add_child(_mmi)
+func _voxel_mm(v: Dictionary) -> MultiMesh:
+	var mmi: MultiMeshInstance3D = _mmis.get(String(v.get("material", "concrete")), null)
+	return mmi.multimesh if mmi != null else null
 
-func bind_overlay_meshes(mm_bal: MultiMeshInstance3D, mm_dark: MultiMeshInstance3D, mm_lit: MultiMeshInstance3D, mm_fire: MultiMeshInstance3D, overlay_map: Dictionary) -> void:
+func bind_overlay_meshes(mm_bal: MultiMeshInstance3D, mm_dark: MultiMeshInstance3D, mm_lit: MultiMeshInstance3D, mm_fire: MultiMeshInstance3D, overlay_map: Dictionary, mm_reveal: MultiMeshInstance3D = null) -> void:
 	_mm_bal = mm_bal
 	_mm_dark = mm_dark
 	_mm_lit = mm_lit
 	_mm_fire = mm_fire
+	_mm_reveal = mm_reveal
 	_overlays = overlay_map
 
 static func _to_local(b: Dictionary, x: float, z: float) -> Vector2:
@@ -203,25 +256,30 @@ func get_occluding_buildings(cam_pos: Vector3, target_pos: Vector3) -> Array[int
 	return out
 
 func set_building_cutaway(bid: int, active: bool) -> void:
-	if _mmi == null or bid < 0 or bid >= buildings.size():
+	if _mmis.is_empty() or bid < 0 or bid >= buildings.size():
 		return
 	var b: Dictionary = buildings[bid]
 	if bool(b["collapsed"]):
 		return
-	var mm := _mmi.multimesh
 	var hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0.0, -100.0, 0.0))
 	for v_idx in (b["cells"] as Array):
 		var v: Dictionary = voxels[int(v_idx)]
 		if not bool(v["alive"]) or int(v["gy"]) <= 1:
 			continue
+		var mm := _voxel_mm(v)
+		if mm == null:
+			continue
 		if active:
-			mm.set_instance_transform(int(v_idx), hide_xf)
+			mm.set_instance_transform(int(v["mm_idx"]), hide_xf)
 		else:
-			mm.set_instance_transform(int(v_idx), Transform3D(Basis(Vector3.UP, float(v.get("yaw", 0.0))).scaled(v["scale"]), v["pos"]))
+			mm.set_instance_transform(int(v["mm_idx"]), Transform3D(Basis(Vector3.UP, float(v.get("yaw", 0.0))).scaled(v["scale"]), v["pos"]))
+
+const MAX_DEBRIS_PER_CRATER := 26
 
 func carve_crater(center: Vector3, radius: float, effects: Node, power: float = 4.5) -> void:
 	if effects != null:
 		_effects_ref = effects
+	_debris_budget = MAX_DEBRIS_PER_CRATER
 	var search_r := radius + 1.8
 	var r2 := search_r * search_r
 	var touched_buildings := {}
@@ -248,8 +306,9 @@ func carve_crater(center: Vector3, radius: float, effects: Node, power: float = 
 			else:
 				# Visible chip: the voxel darkens as it weakens.
 				var frac := clampf(float(v["hp"]) / float(v.get("max_hp", 2.2)), 0.0, 1.0)
-				if _mmi != null:
-					_mmi.multimesh.set_instance_color(idx, (v["color"] as Color).darkened(0.55 * (1.0 - frac)))
+				var vmm := _voxel_mm(v)
+				if vmm != null:
+					vmm.set_instance_color(int(v["mm_idx"]), (v["color"] as Color).darkened(0.55 * (1.0 - frac)))
 				if effects != null and randf() < 0.4:
 					effects.spawn_debris(v["pos"], v["color"], 1)
 
@@ -301,6 +360,7 @@ func _process(delta: float) -> void:
 		b["burn_step"] = float(b.get("burn_step", 0.0)) + step
 		if float(b["burn_step"]) >= 2.0:
 			b["burn_step"] = 0.0
+			_debris_budget = maxi(_debris_budget, 8)
 			var eaten := 0
 			var guard := 0
 			while eaten < 3 and guard < 24:
@@ -320,8 +380,10 @@ func _process(delta: float) -> void:
 		if float(b["burning"]) <= 0.0:
 			# Burnt out: char what is left standing.
 			for idx3 in alive_cells:
-				if bool(voxels[idx3]["alive"]) and _mmi != null:
-					_mmi.multimesh.set_instance_color(idx3, (voxels[idx3]["color"] as Color).darkened(0.7))
+				var v3: Dictionary = voxels[idx3]
+				var vmm3 := _voxel_mm(v3)
+				if bool(v3["alive"]) and vmm3 != null:
+					vmm3.set_instance_color(int(v3["mm_idx"]), (v3["color"] as Color).darkened(0.7))
 
 func _destroy_voxel(idx: int, effects: Node, pos: Vector3) -> void:
 	var v: Dictionary = voxels[idx]
@@ -330,10 +392,17 @@ func _destroy_voxel(idx: int, effects: Node, pos: Vector3) -> void:
 	v["alive"] = false
 	var b: Dictionary = buildings[int(v["b_id"])]
 	b["alive_count"] = maxi(0, int(b["alive_count"]) - 1)
-	if _mmi != null:
-		_mmi.multimesh.set_instance_transform(idx, Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0, -50, 0)))
-	if effects != null:
-		effects.spawn_debris(pos, v["color"], 3)
+	var vmm := _voxel_mm(v)
+	if vmm != null:
+		vmm.set_instance_transform(int(v["mm_idx"]), Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0, -50, 0)))
+	# Fewer, bigger chunks per voxel under a per-crater budget: a
+	# collapsing house used to flush the whole debris pool (and the
+	# road) with hundreds of tiny boxes in one frame.
+	if effects != null and _debris_budget > 0:
+		_debris_budget -= 1
+		effects.spawn_debris(pos, v["color"], 2, 2.4)
+		if effects.has_method("spawn_dust"):
+			effects.spawn_dust(pos, Vector3(0.0, 0.6, 0.0), 0.8)
 
 func _run_structural_bfs(b_id: int, effects: Node) -> void:
 	var b: Dictionary = buildings[b_id]
@@ -404,11 +473,14 @@ func _run_structural_bfs(b_id: int, effects: Node) -> void:
 			bus2.emit_signal("building_collapsed", b_id, Vector3(float(b["cx"]), 0.0, float(b["cz"])))
 
 func _hide_building_overlays(b_id: int) -> void:
+	for node in _visuals.get(b_id, []):
+		if is_instance_valid(node):
+			(node as Node3D).visible = false
 	if not _overlays.has(b_id):
 		return
 	var ov: Dictionary = _overlays[b_id]
 	var hide_xf := Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0, -50, 0))
-	for pair in [[_mm_bal, "bal"], [_mm_dark, "dark"], [_mm_lit, "lit"], [_mm_fire, "fire"]]:
+	for pair in [[_mm_bal, "bal"], [_mm_dark, "dark"], [_mm_lit, "lit"], [_mm_fire, "fire"], [_mm_reveal, "reveal"]]:
 		var mmi: MultiMeshInstance3D = pair[0]
 		var arr: Array = ov.get(pair[1], [])
 		if mmi != null:

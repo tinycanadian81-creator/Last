@@ -15,6 +15,9 @@ var _smoke_cd: float = 0.0
 var _target_dest: Vector3 = Vector3.ZERO
 var _drive_waypoints: Array[Vector3] = []
 var _wp_idx: int = 0
+var _goal_smooth: Vector3 = Vector3.ZERO
+var _goal_init: bool = false
+var _avoid_yaw: float = 0.0
 
 func configure(p_role: String) -> void:
 	role = p_role
@@ -33,6 +36,7 @@ func dispatch_reinforcement(spawn_pos: Vector3, rally_pos: Vector3) -> void:
 		rally_pos,
 	]
 	_wp_idx = 0
+	_goal_init = false
 	visible = true
 	state = "driving"
 
@@ -44,6 +48,7 @@ func dispatch_commander(start_pos: Vector3, dest_pos: Vector3) -> void:
 		dest_pos,
 	]
 	_wp_idx = 0
+	_goal_init = false
 	visible = true
 	state = "driving"
 
@@ -64,16 +69,30 @@ func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physi
 				ammo = 300
 				_reloading = false
 
-	var delta := goal - position
+	# Damped goal: the escort slot jumps when the player turns or a
+	# waypoint flips; steering at the raw goal made the Tigr jerk at
+	# the gate and on the highway. Chase a smoothed goal instead.
+	if not _goal_init:
+		_goal_smooth = goal
+		_goal_init = true
+	else:
+		var gk := 1.0 - exp(-dt * (2.6 if state == "driving" else 1.7))
+		_goal_smooth = _goal_smooth.lerp(goal, gk)
+	var delta := _goal_smooth - position
 	delta.y = 0.0
 	var dist := delta.length()
+	var raw_dist := Vector2(goal.x - position.x, goal.z - position.z).length()
 
 	var max_spd := 13.5 if state == "driving" else 11.5
 	var desired_spd := 0.0
 	if dist > 4.2:
-		desired_spd = minf(max_spd, dist * 1.4)
+		# Ease in/out: full speed far away, gentle arrival, and slow
+		# for sharp heading changes instead of snapping the nose.
+		desired_spd = minf(max_spd, dist * 1.15)
 		var desired_yaw := atan2(-delta.x, -delta.z)
-		# Ray/feeler obstacle avoidance
+		# Ray/feeler obstacle avoidance, itself damped so the feeler
+		# flipping sides does not whip the steering.
+		var avoid_target := 0.0
 		if world_physics != null and world_physics.has_method("is_point_blocked"):
 			var f_pt := position + Vector3(-sin(desired_yaw), 0.0, -cos(desired_yaw)) * 4.5
 			if world_physics.is_point_blocked(f_pt.x, f_pt.z, 1.3):
@@ -82,25 +101,36 @@ func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physi
 				var l_blk: bool = bool(world_physics.is_point_blocked(position.x - sin(ly) * 4.5, position.z - cos(ly) * 4.5, 1.2))
 				var r_blk: bool = bool(world_physics.is_point_blocked(position.x - sin(ry) * 4.5, position.z - cos(ry) * 4.5, 1.2))
 				if not l_blk:
-					desired_yaw = ly
+					avoid_target = 0.65
 				elif not r_blk:
-					desired_yaw = ry
+					avoid_target = -0.65
+		_avoid_yaw = lerpf(_avoid_yaw, avoid_target, 1.0 - exp(-dt * 3.0))
+		desired_yaw = wrapf(desired_yaw + _avoid_yaw, -PI, PI)
 		var diff := wrapf(desired_yaw - yaw, -PI, PI)
-		yaw = wrapf(yaw + clampf(diff, -2.6 * dt, 2.6 * dt), -PI, PI)
+		# Turn rate falls with speed (no 150 deg/s nose snaps at pace).
+		var turn_rate := lerpf(2.2, 0.85, clampf(speed / max_spd, 0.0, 1.0))
+		yaw = wrapf(yaw + clampf(diff * (1.0 - exp(-dt * 4.5)),
+			-turn_rate * dt, turn_rate * dt), -PI, PI)
+		desired_spd *= clampf(1.15 - absf(diff) * 0.55, 0.35, 1.0)
 		for sp in model_refs.get("steer_pivots", []):
-			(sp as Node3D).rotation.y = clampf(diff, -0.35, 0.35)
-	else:
-		if state == "driving":
-			if _wp_idx + 1 < _drive_waypoints.size():
-				_wp_idx += 1
+			var spn := sp as Node3D
+			spn.rotation.y = lerpf(spn.rotation.y,
+				clampf(diff, -0.35, 0.35), 1.0 - exp(-dt * 6.0))
+	elif state == "driving" and raw_dist <= 5.2:
+		if _wp_idx + 1 < _drive_waypoints.size():
+			_wp_idx += 1
+		else:
+			if role == "commander":
+				state = "arrived"
+				commander_arrived.emit()
 			else:
-				if role == "commander":
-					state = "arrived"
-					commander_arrived.emit()
-				else:
-					state = "escorting"
+				state = "escorting"
 
-	speed = move_toward(speed, desired_spd, dt * 8.5)
+	# Asymmetric accel/brake, exponential so speed changes ease out.
+	var accel_k := 1.0 - exp(-dt * (1.6 if desired_spd > speed else 2.6))
+	speed = lerpf(speed, desired_spd, accel_k)
+	if desired_spd < 0.05 and speed < 0.08:
+		speed = 0.0
 	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var next_pos := position + fwd * (speed * dt)
 	next_pos.y = 0.0
@@ -139,7 +169,8 @@ func tick(dt: float, player: Node, zombie_sys: Node, proj_sys: Node, world_physi
 			var zp: Vector3 = (tgt["pos"] as Vector3) + Vector3(0.0, 0.95, 0.0)
 			var td := zp - turret.global_position
 			var want_y := atan2(-td.x, -td.z)
-			turret.rotation.y = wrapf(want_y - yaw, -PI, PI)
+			turret.rotation.y = lerp_angle(turret.rotation.y,
+				wrapf(want_y - yaw, -PI, PI), 1.0 - exp(-dt * 7.0))
 			_gun_cd -= dt
 			if _gun_cd <= 0.0 and ammo > 0:
 				ammo -= 1

@@ -167,7 +167,7 @@ func _add_actor(task: String, speed: float, route: Array) -> void:
 		return
 	var visual := SoldierVisual.new()
 	visual.name = "BaseSoldier_" + str(_actors.size() + 1)
-	visual.scale = Vector3(0.88, 0.88, 0.88)
+	visual.scale = Vector3.ONE * SoldierVisual.SCALE
 	var first: Dictionary = route[0]
 	visual.position = first["pos"]
 	if first.has("face_yaw"):

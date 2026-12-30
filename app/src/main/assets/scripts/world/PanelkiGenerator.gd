@@ -172,9 +172,15 @@ static func decorate(centre: Vector2, bw: float, bd: float, floors: int,
 	for side_v2 in [-1.0, 1.0]:
 		var sd: float = side_v2
 		_put("plinth", centre, yaw, 0.0, 0.42, bd * 0.5 * sd + 0.07 * sd, Vector3(bw, 1.0, 1.0))
+		# Plinth cap ledge (отлив): light line where цоколь meets wall.
+		_put("cornice", centre, yaw, 0.0, 0.90, bd * 0.5 * sd + 0.10 * sd, Vector3(bw, 0.35, 1.0))
 		_put("cornice", centre, yaw, 0.0, bh - 0.22, bd * 0.5 * sd + 0.10 * sd, Vector3(bw, 1.0, 1.0))
 		_put("pipe", centre, yaw, bw * 0.5 - 0.35, bh * 0.5, bd * 0.5 * sd + 0.18 * sd, Vector3(1.0, bh, 1.0))
 		_put("pipe", centre, yaw, -bw * 0.5 + 0.35, bh * 0.5, bd * 0.5 * sd + 0.18 * sd, Vector3(1.0, bh, 1.0))
+	# Plinth wraps the end walls too (was facade-only, ends floated).
+	for end_v2 in [-1.0, 1.0]:
+		var ed: float = end_v2
+		_put("plinth", centre, yaw, bw * 0.5 * ed + 0.07 * ed, 0.42, 0.0, Vector3(0.14, 1.0, bd / 0.14))
 	# End walls: panel seams, tone band, rare utility boxes/pipes.
 	for end_v in [-1.0, 1.0]:
 		var ex: float = end_v
@@ -224,6 +230,9 @@ static func decorate(centre: Vector2, bw: float, bd: float, floors: int,
 						stats["lit_windows"] = int(stats["lit_windows"]) + 1
 					elif r < 46:
 						variant = 2
+					# Dark reveal behind the glass: window reads recessed
+					# into the panel instead of pasted on it.
+					_put("seam", centre, yaw, lx, wy, face + 0.045 * side, Vector3(1.52, 24.0, 1.0))
 					_put_window(centre, yaw, lx, wy, face + 0.10 * side, side, variant)
 					_put("sill", centre, yaw, lx, wy - 0.78, face + 0.16 * side)
 				# No balconies over the shop sign (they hid the lettering).
@@ -342,7 +351,11 @@ void fragment() {
 	vec2 uv = UV - shift * inset.x * inset.y;
 	vec2 cell_uv = (uv + vec2(mod(cell, 2.0), floor(cell / 2.0))) * 0.5;
 	vec4 tex = texture(atlas, cell_uv);
-	ALBEDO = tex.rgb;
+	// Contrast + reveal AO: glass darkens toward the frame edges so
+	// the window sits in a socket, not on the facade surface.
+	vec3 col = pow(tex.rgb, vec3(1.18)) * 1.06;
+	float ao = 0.55 + 0.45 * inset.x * inset.y;
+	ALBEDO = col * ao;
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.65;
 	EMISSION = tex.rgb * emit;

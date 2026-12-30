@@ -814,33 +814,103 @@ static func _scatter_grass(group: Node3D) -> void:
 		wind_mats.append(mat)
 		quad.material = mat
 		var spots: Array[Vector3] = []
-		for i in 1500:
+		# Clusters, not uniform scatter: tufts bunch around cluster
+		# centres with triangular jitter, bare soil between bunches --
+		# reads as real field grass instead of sprinkled singles.
+		for c in 260:
 			var zone := rng.randf()
-			var pos := Vector3.ZERO
+			var centre := Vector3.ZERO
 			if zone < 0.45: # highway shoulders along the long run
-				pos = Vector3(rng.randf_range(-1370.0, -150.0), 0.0, (10.5 + rng.randf_range(0.0, 16.0)) * (1.0 if rng.randf() < 0.5 else -1.0))
+				centre = Vector3(rng.randf_range(-1370.0, -150.0), 0.0, (11.5 + rng.randf_range(0.0, 15.0)) * (1.0 if rng.randf() < 0.5 else -1.0))
 			elif zone < 0.75: # Stary Sobor yards and dirt road edges
-				pos = Vector3(rng.randf_range(-748.0, -652.0), 0.0, rng.randf_range(-128.0, -18.0))
-				if absf(pos.x + 700.0) < 4.5 or absf(pos.z + 96.0) < 4.0:
-					pos.x += 9.0
+				centre = Vector3(rng.randf_range(-748.0, -652.0), 0.0, rng.randf_range(-128.0, -18.0))
+				if absf(centre.x + 700.0) < 5.5 or absf(centre.z + 96.0) < 5.0:
+					centre.x += 11.0
 			else: # fields / Mashgorodok and city fringes
-				pos = Vector3(rng.randf_range(-380.0, 130.0), 0.0, rng.randf_range(14.0, 90.0) * (1.0 if rng.randf() < 0.5 else -1.0))
-			if not _in_oldtown(pos.x, pos.z):
-				spots.append(pos)
+				centre = Vector3(rng.randf_range(-380.0, 130.0), 0.0, rng.randf_range(15.0, 90.0) * (1.0 if rng.randf() < 0.5 else -1.0))
+			var radius := rng.randf_range(1.2, 3.6)
+			for k in 6:
+				var jx := (rng.randf() + rng.randf() - 1.0) * radius
+				var jz := (rng.randf() + rng.randf() - 1.0) * radius
+				var pos := centre + Vector3(jx, 0.0, jz)
+				if absf(pos.z) < 9.6 and pos.x < -140.0:
+					continue # keep the highway itself bare
+				if not _in_oldtown(pos.x, pos.z):
+					spots.append(pos)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = quad
 		mm.instance_count = spots.size() * 2
 		for i in spots.size():
-			var sc := rng.randf_range(0.75, 1.5)
+			var sc := rng.randf_range(1.0, 1.9)
 			var yaw := rng.randf() * PI
 			mm.set_instance_transform(i * 2, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), spots[i]))
 			mm.set_instance_transform(i * 2 + 1, Transform3D(Basis(Vector3.UP, yaw + PI * 0.5).scaled(Vector3(sc, sc, sc)), spots[i]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = 135.0
+		mmi.visibility_range_end_margin = 20.0
 		mmi.custom_aabb = AABB(Vector3(-1450.0, -1.0, -160.0), Vector3(1650.0, 4.0, 320.0))
 		group.add_child(mmi)
+	# Bush clusters along shoulders/field edges: one MultiMesh,
+	# flattened dark spheres bunched with jitter like the grass.
+	var bush_rng := RandomNumberGenerator.new()
+	bush_rng.seed = 9182
+	var bush_mm := MultiMesh.new()
+	bush_mm.transform_format = MultiMesh.TRANSFORM_3D
+	bush_mm.use_colors = true
+	var bush_mesh := SphereMesh.new()
+	bush_mesh.radius = 0.62
+	bush_mesh.height = 0.95
+	bush_mesh.radial_segments = 7
+	bush_mesh.rings = 4
+	bush_mm.mesh = bush_mesh
+	var bush_xf: Array[Transform3D] = []
+	var bush_cols: Array[Color] = []
+	for c in 70:
+		var zone := bush_rng.randf()
+		var centre := Vector3.ZERO
+		if zone < 0.55:
+			centre = Vector3(bush_rng.randf_range(-1360.0, -170.0), 0.0,
+				(13.0 + bush_rng.randf_range(0.0, 22.0)) * (1.0 if bush_rng.randf() < 0.5 else -1.0))
+		elif zone < 0.8:
+			centre = Vector3(bush_rng.randf_range(-745.0, -655.0), 0.0,
+				bush_rng.randf_range(-125.0, -22.0))
+		else:
+			centre = Vector3(bush_rng.randf_range(-370.0, 120.0), 0.0,
+				bush_rng.randf_range(17.0, 85.0) * (1.0 if bush_rng.randf() < 0.5 else -1.0))
+		if _in_oldtown(centre.x, centre.z):
+			continue
+		for k in 3:
+			var p := centre + Vector3(
+				(bush_rng.randf() + bush_rng.randf() - 1.0) * 1.8, 0.0,
+				(bush_rng.randf() + bush_rng.randf() - 1.0) * 1.8)
+			if absf(p.z) < 10.5 and p.x < -140.0:
+				continue
+			var sc := bush_rng.randf_range(0.7, 1.6)
+			bush_xf.append(Transform3D(
+				Basis(Vector3.UP, bush_rng.randf() * TAU).scaled(
+					Vector3(sc, sc * bush_rng.randf_range(0.65, 0.95), sc)),
+				Vector3(p.x, 0.34 * sc, p.z)))
+			bush_cols.append(Color(0.16, 0.30, 0.14).lerp(
+				Color(0.28, 0.42, 0.18), bush_rng.randf()))
+	bush_mm.instance_count = bush_xf.size()
+	for i in bush_xf.size():
+		bush_mm.set_instance_transform(i, bush_xf[i])
+		bush_mm.set_instance_color(i, bush_cols[i])
+	var bush_mmi := MultiMeshInstance3D.new()
+	bush_mmi.name = "FieldBushes"
+	bush_mmi.multimesh = bush_mm
+	var bush_mat := StandardMaterial3D.new()
+	bush_mat.vertex_color_use_as_albedo = true
+	bush_mat.roughness = 0.95
+	bush_mmi.material_override = bush_mat
+	bush_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bush_mmi.visibility_range_end = 155.0
+	bush_mmi.visibility_range_end_margin = 25.0
+	bush_mmi.custom_aabb = AABB(Vector3(-1450.0, -1.0, -160.0), Vector3(1650.0, 4.0, 320.0))
+	group.add_child(bush_mmi)
 
 
 static func _scatter_trees(group: Node3D, physics: Node) -> void:
@@ -998,10 +1068,24 @@ static func _build_village_house(group: Node3D, physics: Node, pos: Vector3, yaw
 	house.rotation.y = yaw
 	group.add_child(house)
 	var wall_cols := [Color(0.72, 0.62, 0.48), Color(0.62, 0.58, 0.52), Color(0.55, 0.62, 0.55), Color(0.70, 0.55, 0.42)]
-	var mat_wall := ProceduralTextures.make_material("wood_log", wall_cols[seed_i % wall_cols.size()], 0.9)
+	var mat_wall := ProceduralTextures.make_material(
+		"wood_log_dark" if seed_i % 3 == 2 else "wood_log",
+		wall_cols[seed_i % wall_cols.size()], 0.9)
+	mat_wall.uv1_triplanar = true
+	mat_wall.uv1_world_triplanar = true
+	mat_wall.uv1_scale = Vector3(0.30, 0.30, 0.30)
 	var mat_roof := ProceduralTextures.make_material("roof_rust" if seed_i % 2 == 0 else "roof_slate", Color.WHITE, 0.85)
+	mat_roof.uv1_triplanar = true
+	mat_roof.uv1_world_triplanar = true
+	mat_roof.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	# Stone plinth grounds the izba (AO line at the soil).
+	var plinth := _box(Vector3(7.7, 0.55, 6.2),
+		ProceduralTextures.make_material("panel_concrete", Color(0.55, 0.53, 0.50), 0.95))
+	plinth.position = Vector3(0.0, 0.27, 0.0)
+	house.add_child(plinth)
 	if _voxels != null:
-		_voxels.register_building(pos.x, pos.z, 7.5, 3.4, 6.0, wall_cols[seed_i % wall_cols.size()], yaw, "wood")
+		var bid: int = _voxels.register_building(pos.x, pos.z, 7.5, 3.4, 6.0, wall_cols[seed_i % wall_cols.size()], yaw, "wood")
+		_voxels.register_visual(bid, house)
 	else:
 		var body := _box(Vector3(7.5, 3.4, 6.0), mat_wall)
 		body.position = Vector3(0.0, 1.7, 0.0)
