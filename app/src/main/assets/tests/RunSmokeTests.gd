@@ -311,6 +311,26 @@ func _initialize() -> void:
 		printerr("[SMOKE] FAIL: panelki generator thin/over budget: ", pk)
 		quit(1)
 		return
+	# Facade grid: bays evenly tile the width, entrances/shops snap to
+	# bay centres, window rows sit on floor centres (texture has no
+	# baked windows, so overlays are the only grid).
+	for test_bw in [14.0, 20.4, 24.0]:
+		var tcols := PanelkiGenerator.grid_cols(test_bw)
+		var bay_w: float = test_bw / float(tcols)
+		if absf(PanelkiGenerator.bay_x(test_bw, 0) - (-test_bw * 0.5 + bay_w * 0.5)) > 0.001 \
+				or absf(PanelkiGenerator.bay_x(test_bw, tcols - 1) - (test_bw * 0.5 - bay_w * 0.5)) > 0.001:
+			printerr("[SMOKE] FAIL: panelki bay grid off facade: bw=", test_bw)
+			quit(1)
+			return
+		for ec in PanelkiGenerator.entrance_cols(test_bw) + PanelkiGenerator.shop_cols(test_bw):
+			if int(ec) < 0 or int(ec) >= tcols:
+				printerr("[SMOKE] FAIL: panelki entrance/shop col off grid: ", ec, "/", tcols)
+				quit(1)
+				return
+	if absf(PanelkiGenerator.window_y(1) - PanelkiGenerator.window_y(0) - PanelkiGenerator.FLOOR_H) > 0.001:
+		printerr("[SMOKE] FAIL: panelki window rows off floor grid")
+		quit(1)
+		return
 	print("[SMOKE] Panelki OK: ", pk)
 
 	# Material strength + burning: wood breaks under a ram hit that only

@@ -91,12 +91,14 @@ func finalize_mesh() -> void:
 	bm.size = Vector3.ONE
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	var facade_tex: Texture2D = load("res://textures/facade_khrush.jpg")
-	if facade_tex != null:
-		mat.albedo_texture = facade_tex
-		mat.uv1_triplanar = true
-		mat.uv1_world_triplanar = true
-		mat.uv1_scale = Vector3(0.22, 0.22, 0.22)
+	# Plain panel texture with NO baked windows: the facade window grid
+	# lives in PanelkiGenerator/MiassCityBuilder overlays, one bay/floor
+	# grid, so texture windows can never drift from balconies/AC/shops.
+	# Panel tile = 4 panels; scale maps one panel to a 3.4 x 2.7 m bay.
+	mat.albedo_texture = ProceduralTextures.get_texture("panel_facade")
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3(1.0 / 13.6, 1.0 / 10.8, 1.0 / 13.6)
 	mat.roughness = 0.86
 	mat.metallic = 0.04
 

@@ -11,6 +11,51 @@ static var stats: Dictionary = {}
 static var _xf: Dictionary = {}
 static var _signs: Array = [] # [Transform3D, size Vector3, tex_key]
 
+# ONE facade grid for everything: texture panels, overlay windows,
+# balconies, AC, entrances and shops all snap to these bays/floors.
+# Facade textures carry NO baked windows (plain panel), so the overlay
+# window in each bay is the only window and nothing can drift off-grid.
+const FLOOR_H := 2.7
+const BAY_W := 3.4
+const WIN_Y0 := 1.55
+
+static func grid_cols(bw: float) -> int:
+	return maxi(2, int(round(bw / BAY_W)))
+
+static func bay_x(bw: float, ci: int) -> float:
+	var cols := grid_cols(bw)
+	return -bw * 0.5 + bw * (float(ci) + 0.5) / float(cols)
+
+static func window_y(fl: int) -> float:
+	return WIN_Y0 + float(fl) * FLOOR_H
+
+static func is_abandoned(seed_v: int) -> bool:
+	return _roll(seed_v, 3, 5, 7) < 18
+
+static func sections_for(bw: float) -> int:
+	return clampi(int(bw / 12.0), 1, 4)
+
+static func entrance_cols(bw: float) -> Array:
+	var cols := grid_cols(bw)
+	var out := []
+	for si in sections_for(bw):
+		var target := -bw * 0.5 + bw * (float(si) + 0.5) / float(sections_for(bw))
+		var best := 0
+		for ci in cols:
+			if absf(bay_x(bw, ci) - target) < absf(bay_x(bw, best) - target):
+				best = ci
+		if not out.has(best):
+			out.append(best)
+	return out
+
+static func has_shop(bw: float, floors: int, seed_v: int) -> bool:
+	return floors >= 4 and bw >= 14.0 and _roll(seed_v, 11, 4, 2) < 55 and not is_abandoned(seed_v)
+
+static func shop_cols(bw: float) -> Array:
+	var cols := grid_cols(bw)
+	var mid := cols / 2
+	return [mid - 1, mid, mid + 1] if cols >= 5 else [mid]
+
 const SHOP_SIGNS := ["sign_shop_produkty", "sign_shop_apteka", "sign_shop_cvety",
 	"sign_shop_mebel", "sign_shop_svyaz", "sign_shop_hleb"]
 
@@ -42,24 +87,28 @@ static func decorate(centre: Vector2, bw: float, bd: float, floors: int,
 	if _xf.is_empty():
 		reset()
 	stats["buildings"] = int(stats["buildings"]) + 1
-	var bh := float(floors) * 2.7
-	var abandoned := _roll(seed_v, 3, 5, 7) < 18
+	var bh := float(floors) * FLOOR_H
+	var abandoned := is_abandoned(seed_v)
 	if abandoned:
 		stats["abandoned"] = int(stats["abandoned"]) + 1
-	var cols := maxi(2, int(bw / 3.4))
-	var sections := clampi(int(bw / 12.0), 1, 4)
+	var cols := grid_cols(bw)
+	var sections := sections_for(bw)
+	var ent_cols := entrance_cols(bw)
+	var shp_cols := shop_cols(bw)
+	var door_side0 := -street_side if street_side != 0.0 else 1.0
 	for side_v in [-1.0, 1.0]:
 		var side: float = side_v
 		var face := bd * 0.5 * side
 		# Panel seams: one horizontal joint per floor on each facade.
 		for fl in range(1, floors):
-			_put("seam", centre, yaw, 0.0, float(fl) * 2.7, face + 0.04 * side, Vector3(bw, 1.0, 1.0))
+			_put("seam", centre, yaw, 0.0, float(fl) * FLOOR_H, face + 0.04 * side, Vector3(bw, 1.0, 1.0))
 		for fl in floors:
-			var wy := 1.55 + float(fl) * 2.7
+			var wy := window_y(fl)
 			for ci in cols:
-				var lx := -bw * 0.5 + 1.7 + float(ci) * (bw - 3.4) / maxf(1.0, float(cols - 1))
+				var lx := bay_x(bw, ci)
 				var r := _roll(seed_v, fl, ci, int(side + 2))
-				if with_windows:
+				var ground_blocked := fl == 0 and ((side == door_side0 and ent_cols.has(ci)) or (street_side != 0.0 and side == street_side and has_shop(bw, floors, seed_v) and shp_cols.has(ci)))
+				if with_windows and not ground_blocked:
 					var kind := "win_dark"
 					if not abandoned and r < 26:
 						kind = "win_lit"
@@ -81,12 +130,12 @@ static func decorate(centre: Vector2, bw: float, bd: float, floors: int,
 		# Weather stains running down the facade.
 		for si in 3:
 			if _roll(seed_v, si, 9, int(side + 2)) < 60:
-				var sx := -bw * 0.38 + float(si) * bw * 0.36
-				_put("stain", centre, yaw, sx, bh * 0.55, face + 0.05 * side, Vector3(1.0, bh * 0.8, 1.0))
+				var sx := bay_x(bw, si * maxi(1, cols / 3)) + bw / float(cols) * 0.5
+				_put("stain", centre, yaw, sx, bh * 0.62, face + 0.05 * side, Vector3(0.55, bh * 0.55, 1.0))
 	# Entrances per section on the courtyard side, benches beside doors.
 	var door_side := -street_side if street_side != 0.0 else 1.0
 	for s in sections:
-		var lx := -bw * 0.5 + bw * (float(s) + 0.5) / float(sections)
+		var lx := bay_x(bw, ent_cols[s])
 		_put("door", centre, yaw, lx, 1.15, bd * 0.5 * door_side + 0.10 * door_side)
 		_put("canopy", centre, yaw, lx, 2.45, bd * 0.5 * door_side + 0.65 * door_side)
 		_put("bench", centre, yaw, lx + 1.9, 0.45, bd * 0.5 * door_side + 1.15 * door_side)
@@ -96,15 +145,17 @@ static func decorate(centre: Vector2, bw: float, bd: float, floors: int,
 		_put("antenna", centre, yaw, -bw * 0.3 + float(ai) * bw * 0.55, bh + 1.6, 0.0)
 	# House-number plate + ground-floor shop on the street side.
 	if street_side != 0.0:
-		_put("plate", centre, yaw, -bw * 0.5 + 1.2, 3.1, bd * 0.5 * street_side + 0.10 * street_side)
-		if floors >= 4 and bw >= 14.0 and _roll(seed_v, 11, 4, 2) < 55 and not abandoned:
-			var sign_w := minf(bw * 0.55, 11.0)
-			var sp := _local(centre, yaw, 0.0, bd * 0.5 * street_side + 0.16 * street_side)
+		_put("plate", centre, yaw, bay_x(bw, 0), window_y(1) + 0.95, bd * 0.5 * street_side + 0.10 * street_side)
+		if has_shop(bw, floors, seed_v):
+			var bay_w: float = bw / float(cols)
+			var sign_w := bay_w * float(shp_cols.size())
+			var shop_cx := bay_x(bw, shp_cols[shp_cols.size() / 2])
+			var sp := _local(centre, yaw, shop_cx, bd * 0.5 * street_side + 0.16 * street_side)
 			var sign_yaw := yaw if street_side > 0.0 else yaw + PI
 			_signs.append([Transform3D(Basis(Vector3.UP, sign_yaw), Vector3(sp.x, 3.05, sp.y)),
 				Vector3(sign_w, 0.95, 0.14), SHOP_SIGNS[absi(seed_v) % SHOP_SIGNS.size()]])
-			for vi in 3:
-				_put("vitrine", centre, yaw, -sign_w * 0.32 + float(vi) * sign_w * 0.32,
+			for vi in shp_cols:
+				_put("vitrine", centre, yaw, bay_x(bw, vi),
 					1.25, bd * 0.5 * street_side + 0.12 * street_side)
 			stats["shops"] = int(stats["shops"]) + 1
 
@@ -112,6 +163,8 @@ static func _mat(col: Color, rough: float = 0.85, emission: float = 0.0) -> Stan
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.roughness = rough
+	if col.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if emission > 0.0:
 		m.emission_enabled = true
 		m.emission = col
@@ -120,7 +173,7 @@ static func _mat(col: Color, rough: float = 0.85, emission: float = 0.0) -> Stan
 
 static func finish(parent: Node3D) -> int:
 	var defs := {
-		"glaze": [Vector3(1.9, 1.35, 0.65), _mat(Color(0.16, 0.26, 0.33, 0.92), 0.25)],
+		"glaze": [Vector3(1.7, 1.3, 0.6), _mat(Color(0.35, 0.48, 0.55, 0.92), 0.25)],
 		"rail": [Vector3(2.0, 0.55, 0.08), _mat(Color(0.30, 0.32, 0.34), 0.7)],
 		"ac": [Vector3(0.85, 0.6, 0.35), _mat(Color(0.82, 0.84, 0.85), 0.7)],
 		"antenna": [Vector3(0.07, 2.6, 0.07), _mat(Color(0.25, 0.26, 0.28), 0.6)],
@@ -130,7 +183,7 @@ static func finish(parent: Node3D) -> int:
 		"plate": [Vector3(0.85, 0.6, 0.1), _mat(Color(0.10, 0.22, 0.48), 0.55, 0.25)],
 		"vitrine": [Vector3(2.4, 1.8, 0.12), _mat(Color(0.80, 0.58, 0.30), 0.3, 0.55)],
 		"seam": [Vector3(1.0, 0.07, 0.05), _mat(Color(0.32, 0.31, 0.29), 0.95)],
-		"stain": [Vector3(0.7, 1.0, 0.04), _mat(Color(0.30, 0.29, 0.26, 0.55), 0.95)],
+		"stain": [Vector3(0.7, 1.0, 0.04), _mat(Color(0.30, 0.29, 0.26, 0.28), 0.95)],
 		"win_dark": [Vector3(1.0, 1.2, 0.12), _mat(Color(0.08, 0.11, 0.14), 0.25)],
 		"win_lit": [Vector3(1.0, 1.2, 0.12), _mat(Color(1.0, 0.84, 0.48), 0.4, 1.65)],
 		"win_curtain": [Vector3(1.0, 1.2, 0.12), _mat(Color(0.45, 0.44, 0.38), 0.7, 0.1)],
@@ -173,8 +226,9 @@ static func finish(parent: Node3D) -> int:
 		var list2: Array = by_tex[tex_key]
 		var mm2 := MultiMesh.new()
 		mm2.transform_format = MultiMesh.TRANSFORM_3D
-		var unit2 := BoxMesh.new()
-		unit2.size = Vector3.ONE
+		# Quad, not box: box-face UVs cropped the banner text.
+		var unit2 := QuadMesh.new()
+		unit2.size = Vector2.ONE
 		mm2.mesh = unit2
 		mm2.instance_count = list2.size()
 		for i in list2.size():

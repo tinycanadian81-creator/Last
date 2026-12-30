@@ -40,6 +40,9 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_brick(Color(0.52, 0.44, 0.33), Color(0.36, 0.33, 0.29))
 		"panel_soviet":
 			tex = _make_soviet_panel(Color(0.49, 0.47, 0.43))
+		"panel_facade":
+			# Plain panel, NO baked windows: overlay windows own the grid.
+			tex = _make_soviet_panel(Color(0.94, 0.92, 0.88))
 		"panel_concrete":
 			tex = _make_soviet_panel(Color(0.43, 0.43, 0.41))
 		"wood_log":
@@ -93,17 +96,17 @@ static func get_texture(key: String) -> ImageTexture:
 		"sign_magnit":
 			tex = _make_banner("МАГНИТ", Color(0.72, 0.08, 0.10), Color(1.0, 0.98, 0.94))
 		"sign_shop_produkty":
-			tex = _make_banner("ПРОДУКТЫ", Color(0.14, 0.35, 0.22), Color(0.98, 0.93, 0.72))
+			tex = _make_shop_banner("ПРОДУКТЫ", Color(0.14, 0.35, 0.22), Color(0.98, 0.93, 0.72))
 		"sign_shop_apteka":
-			tex = _make_banner("АПТЕКА", Color(0.10, 0.45, 0.30), Color(0.95, 1.0, 0.95))
+			tex = _make_shop_banner("АПТЕКА", Color(0.10, 0.45, 0.30), Color(0.95, 1.0, 0.95))
 		"sign_shop_cvety":
-			tex = _make_banner("ЦВЕТЫ", Color(0.45, 0.16, 0.30), Color(1.0, 0.90, 0.94))
+			tex = _make_shop_banner("ЦВЕТЫ", Color(0.45, 0.16, 0.30), Color(1.0, 0.90, 0.94))
 		"sign_shop_mebel":
-			tex = _make_banner("МЕБЕЛЬ", Color(0.30, 0.20, 0.12), Color(0.96, 0.90, 0.78))
+			tex = _make_shop_banner("МЕБЕЛЬ", Color(0.30, 0.20, 0.12), Color(0.96, 0.90, 0.78))
 		"sign_shop_svyaz":
-			tex = _make_banner("СОТОВАЯ СВЯЗЬ", Color(0.08, 0.25, 0.50), Color(0.85, 0.93, 1.0))
+			tex = _make_shop_banner("СОТОВАЯ СВЯЗЬ", Color(0.08, 0.25, 0.50), Color(0.85, 0.93, 1.0))
 		"sign_shop_hleb":
-			tex = _make_banner("ХЛЕБ", Color(0.55, 0.32, 0.10), Color(1.0, 0.95, 0.82))
+			tex = _make_shop_banner("ХЛЕБ", Color(0.55, 0.32, 0.10), Color(1.0, 0.95, 0.82))
 		"clock_dial":
 			tex = _make_clock_dial()
 		"heli_star":
@@ -746,6 +749,11 @@ static func _make_clock_dial() -> ImageTexture:
 
 static func _make_stencil_plate(txt: String, bg: Color, fg: Color) -> ImageTexture:
 	return _render_pixel_text(txt, bg, fg, 96, 48, 3)
+
+static func _make_shop_banner(txt: String, bg: Color, fg: Color) -> ImageTexture:
+	# Wide canvas matching the 3-bay shop sign board aspect, so the
+	# lettering is not squashed vertically.
+	return _render_pixel_text(txt, bg, fg, 512, 64, 6)
 
 static func _make_banner(txt: String, bg: Color, fg: Color) -> ImageTexture:
 	var w := clampi(txt.length() * 14 + 24, 96, 512)

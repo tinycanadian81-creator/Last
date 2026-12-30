@@ -499,7 +499,6 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	var lit_xf: Array[Transform3D] = []
 	var fire_xf: Array[Transform3D] = []
 	var roof_xf: Array[Transform3D] = []
-	var ac_xf: Array[Transform3D] = []
 	var vent_xf: Array[Transform3D] = []
 	var pipe_xf: Array[Transform3D] = []
 	var overlay_map: Dictionary = {}
@@ -530,10 +529,10 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		# Modelled Stalin-era block like the DK district sketch:
 		# beige body, cornice, grey pitched roof, chimneys.
 		var body_mat := StandardMaterial3D.new()
-		body_mat.albedo_texture = load("res://textures/facade_stalin.jpg")
+		body_mat.albedo_texture = ProceduralTextures.get_texture("panel_facade")
 		body_mat.albedo_color = col
 		body_mat.roughness = 0.88
-		body_mat.uv1_scale = Vector3(maxf(1.0, bw / 22.0), maxf(1.0, bh / 13.5), 1.0)
+		body_mat.uv1_scale = Vector3(bw / 13.6, bh / 10.8, 1.0)
 		if voxel_sys != null:
 			voxel_sys.register_building(centre.x, centre.y, bw, bh, bd, col, yaw)
 		else:
@@ -565,15 +564,20 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		var b_lit := []
 		var b_fire := []
 		var basis := Basis(Vector3.UP, yaw)
-		var cols := maxi(2, int(bw / 3.4))
+		var cols := PanelkiGenerator.grid_cols(bw)
+		var ent_cols := PanelkiGenerator.entrance_cols(bw)
+		var shp_cols := PanelkiGenerator.shop_cols(bw)
+		var door_side := -street_side
 		for fl in floors:
-			var wy := 1.55 + float(fl) * 2.7
+			var wy := PanelkiGenerator.window_y(fl)
 			for ci in cols:
-				var lx := -bw * 0.5 + 1.7 + float(ci) * (bw - 3.4) / maxf(1.0, float(cols - 1))
+				var lx := PanelkiGenerator.bay_x(bw, ci)
 				for side_v in [-1.0, 1.0]:
 					var side: float = side_v
 					var wp := _local(centre, yaw, lx, bd * 0.5 * side + 0.09 * side)
 					var xf := Transform3D(basis, Vector3(wp.x, wy, wp.y))
+					if fl == 0 and ((side == door_side and ent_cols.has(ci)) or (side == street_side and PanelkiGenerator.has_shop(bw, floors, bi + 1) and shp_cols.has(ci))):
+						continue
 					var roll := (bi * 7 + fl * 5 + ci * 3 + int(side + 2)) % 11
 					if has_fire and fl == floors - 2 and ci == 1 and side > 0.0:
 						fire_xf.append(xf)
@@ -587,24 +591,18 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 					else:
 						dark_xf.append(xf)
 						b_dark.append(dark_xf.size() - 1)
-					if fl > 0 and (ci + bi) % 3 == 0:
+					if fl > 0 and (ci + bi + 1) % 3 == 0:
 						var bp := _local(centre, yaw, lx, bd * 0.5 * side + 0.52 * side)
 						balcony_xf.append(Transform3D(basis, Vector3(bp.x, wy - 0.8, bp.y)))
 						b_bal.append(balcony_xf.size() - 1)
 		overlay_map[b_id] = {"bal": b_bal, "dark": b_dark, "lit": b_lit, "fire": b_fire}
 		var rp := _local(centre, yaw, -bw * 0.28 if bi % 2 == 0 else bw * 0.28, -bd * 0.18)
 		roof_xf.append(Transform3D(basis, Vector3(rp.x, bh + 0.5, rp.y)))
-		# Micro-details: AC units, roof vents, downpipes, entrance canopy.
-		for aci in 4:
-			var ap := _local(centre, yaw, -bw * 0.35 + float(aci) * bw * 0.22, bd * 0.5 + 0.28)
-			ac_xf.append(Transform3D(basis, Vector3(ap.x, 2.6 + float((bi + aci) % maxi(1, floors - 1)) * 2.7, ap.y)))
+		# Roof vents + downpipes (AC/entrances: PanelkiGenerator, on-grid).
 		var vp := _local(centre, yaw, bw * 0.3, bd * 0.2)
 		vent_xf.append(Transform3D(basis, Vector3(vp.x, bh + 2.2, vp.y)))
 		var pp := _local(centre, yaw, bw * 0.5 + 0.15, bd * 0.5 + 0.15)
 		pipe_xf.append(Transform3D(basis, Vector3(pp.x, bh * 0.5, pp.y)))
-		var ep := _local(centre, yaw, 0.0, bd * 0.5 + 0.7)
-		_add_box(group, Vector3(ep.x, 2.5, ep.y), Vector3(2.6, 0.14, 1.5), _mat(Color(0.40, 0.42, 0.44), 0.8), yaw, false)
-		_add_box(group, Vector3(ep.x, 1.15, ep.y - 0.55), Vector3(1.3, 2.3, 0.18), _mat(Color(0.25, 0.22, 0.20), 0.9), yaw, false)
 
 	var mm_bal := _make_mm(Vector3(2.0, 0.9, 0.85), _mat(Color(0.38, 0.36, 0.34), 0.95), balcony_xf, group)
 	var mat_w_dark := StandardMaterial3D.new()
@@ -624,7 +622,6 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 	mat_w_fire.emission_energy_multiplier = 2.8
 	var mm_fire := _make_mm(Vector3(1.35, 1.45, 0.15), mat_w_fire, fire_xf, group)
 	_make_mm(Vector3(3.2, 1.0, 2.6), mats["concrete"], roof_xf, group)
-	_make_mm(Vector3(0.85, 0.6, 0.35), _mat(Color(0.82, 0.84, 0.85), 0.7), ac_xf, group)
 	_make_mm(Vector3(0.55, 1.1, 0.55), _mat(Color(0.55, 0.57, 0.58), 0.75), vent_xf, group)
 	_make_mm(Vector3(0.16, 9.0, 0.16), _mat(Color(0.45, 0.38, 0.32), 0.85), pipe_xf, group)
 	if voxel_sys != null:
@@ -978,7 +975,7 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 		PanelkiGenerator.decorate(Vector2(float(b[0]), float(b[1])), bw2, bd2,
 			int(b[4]), yaw2, 1000 + east_seed, 1.0, true)
 	var gis_tex := {
-		"residential": ["res://textures/residential_panel.png", 0.08],
+		"residential": ["panel_facade", 0.0735],
 		"commercial": ["res://textures/commercial_glass.png", 0.10],
 		"industrial": ["res://textures/industrial_wall.png", 0.06],
 	}
@@ -996,11 +993,13 @@ static func _build_east_district(group: Node3D, physics: Node, mats: Dictionary)
 			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(float(b[2]), h, float(b[3]))), Vector3(float(b[0]), h * 0.5, float(b[1]))))
 		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm
 		var gis_mat := StandardMaterial3D.new()
-		gis_mat.albedo_texture = load(gis_tex[kind][0])
+		gis_mat.albedo_texture = ProceduralTextures.get_texture(gis_tex[kind][0]) if kind == "residential" else load(gis_tex[kind][0])
+		if kind == "residential":
+			gis_mat.albedo_color = Color(0.82, 0.78, 0.72)
 		gis_mat.uv1_triplanar = true
 		gis_mat.uv1_world_triplanar = true
 		var s := float(gis_tex[kind][1])
-		gis_mat.uv1_scale = Vector3(s, s, s)
+		gis_mat.uv1_scale = Vector3(s, s * 13.6 / 10.8, s) if kind == "residential" else Vector3(s, s, s)
 		gis_mat.roughness = 0.85
 		mmi.material_override = gis_mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
