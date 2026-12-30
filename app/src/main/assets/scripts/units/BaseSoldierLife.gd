@@ -1,90 +1,81 @@
 extends Node3D
 class_name BaseSoldierLife
 
-## Living garrison for the reference military base.
-##
-## The baked static soldiers in the GLB are hidden by MilitaryBaseModel and
-## replaced here with SoldierVisual clones that patrol, stand guard, carry
-## crates, inspect vehicles and repair equipment. Routes are written in
-## reference-model local coordinates and converted through
-## MilitaryBaseModel.local_to_world(), so they stay glued to the buildings,
-## hangars, checkpoint and parked vehicles if the base transform changes.
+## Living garrison for the generated military base.
+## Existing SoldierVisual models patrol, stand guard, carry crates,
+## inspect vehicles and repair equipment on MilitaryBaseGenerator
+## zones. Routes are world coordinates glued to checkpoint, HQ,
+## parade ground, tents, repair park and fuel compound.
 
 var _actors: Array[Dictionary] = []
 
 func setup() -> void:
 	clear()
 	name = "BaseSoldierLife"
-
+	# Routes on MilitaryBaseGenerator zones (world coords): checkpoint,
+	# HQ/barracks west, parade centre, tents south, repair/fuel north.
 	_add_actor("Часовой КПП", 1.35, [
-		_wp(-36.0, 29.0, 5.0, "guard", "walk", Vector2(0.0, 1.0)),
-		_wp(-36.0, 36.0, 4.0, "guard", "walk", Vector2(0.0, 1.0)),
+		_ww(-1376.0, -6.0, 5.0, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1376.0, 7.0, 4.0, "guard", "walk", Vector2(1.0, 0.0)),
 	])
 	_add_actor("Дежурный у будки КПП", 1.25, [
-		_wp(-18.0, 32.0, 6.0, "guard", "walk", Vector2(0.0, 1.0)),
-		_wp(-18.0, 37.0, 5.0, "guard", "walk", Vector2(0.0, 1.0)),
+		_ww(-1381.0, -7.0, 6.0, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1381.0, -14.0, 5.0, "guard", "walk", Vector2(0.0, -1.0)),
 	])
 	_add_actor("Часовой штаба", 1.3, [
-		_wp(-35.0, 20.0, 6.0, "guard", "walk", Vector2(1.0, 0.0)),
-		_wp(-35.0, 25.0, 4.5, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1426.0, -16.0, 6.0, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1426.0, -28.0, 4.5, "guard", "walk", Vector2(0.0, -1.0)),
 	])
 	_add_actor("Связной казармы", 1.65, [
-		_wp(-36.0, 4.0, 3.5, "inspect", "walk", Vector2(1.0, 0.0)),
-		_wp(-20.0, 8.0, 2.0, "guard", "walk", Vector2(1.0, 0.0)),
-		_wp(-20.0, 14.0, 3.0, "inspect", "walk", Vector2(0.0, -1.0)),
-		_wp(-20.0, 8.0, 1.5, "guard", "walk", Vector2(-1.0, 0.0)),
+		_ww(-1422.0, -36.0, 3.5, "inspect", "walk", Vector2(-1.0, 0.0)),
+		_ww(-1422.0, -14.0, 2.0, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1412.0, -4.0, 3.0, "inspect", "walk", Vector2(0.0, 1.0)),
 	])
 	_add_actor("Патруль плаца А", 1.5, [
-		_wp(-16.0, 14.0, 3.0, "guard", "walk"),
-		_wp(14.0, 14.0, 3.0, "guard", "walk"),
-		_wp(14.0, -10.0, 3.0, "guard", "walk"),
-		_wp(-16.0, -10.0, 3.0, "guard", "walk"),
+		_ww(-1426.0, -24.0, 3.0, "guard", "walk"),
+		_ww(-1396.0, -24.0, 3.0, "guard", "walk"),
+		_ww(-1396.0, -5.0, 3.0, "guard", "walk"),
+		_ww(-1426.0, -5.0, 3.0, "guard", "walk"),
 	])
 	_add_actor("Патруль плаца Б", 1.42, [
-		_wp(17.0, 17.0, 2.5, "guard", "walk"),
-		_wp(-13.0, 17.0, 2.5, "guard", "walk"),
-		_wp(-13.0, -13.0, 2.5, "guard", "walk"),
-		_wp(17.0, -13.0, 2.5, "guard", "walk"),
+		_ww(-1394.0, -3.0, 2.5, "guard", "walk"),
+		_ww(-1428.0, -3.0, 2.5, "guard", "walk"),
+		_ww(-1428.0, -26.0, 2.5, "guard", "walk"),
+		_ww(-1394.0, -26.0, 2.5, "guard", "walk"),
 	])
 	_add_actor("Носильщик боезапаса", 1.55, [
-		_wp(33.0, 15.0, 3.0, "inspect", "walk", Vector2(-1.0, 0.0)),
-		_wp(18.0, 11.0, 0.4, "carry", "carry"),
-		_wp(-8.0, 11.0, 0.4, "carry", "carry"),
-		_wp(-30.0, 15.0, 3.5, "inspect", "carry", Vector2(-1.0, 0.0)),
-		_wp(-8.0, 11.0, 0.4, "walk", "walk"),
-		_wp(18.0, 11.0, 0.4, "walk", "walk"),
+		_ww(-1396.0, 10.0, 3.0, "inspect", "walk", Vector2(0.0, 1.0)),
+		_ww(-1406.0, 10.0, 0.4, "carry", "carry"),
+		_ww(-1418.0, 16.0, 0.4, "carry", "carry"),
+		_ww(-1406.0, 10.0, 0.4, "walk", "walk"),
 	])
 	_add_actor("Механик Ми-24", 1.35, [
-		_wp(-28.0, -19.0, 5.0, "repair", "walk", Vector2(-1.0, -1.0)),
-		_wp(-31.0, -22.0, 4.0, "kneel", "walk", Vector2(-1.0, -1.0)),
-		_wp(-25.0, -23.0, 4.5, "inspect", "walk", Vector2(-1.0, 0.0)),
+		_ww(-1424.0, 12.0, 5.0, "repair", "walk", Vector2(-1.0, -1.0)),
+		_ww(-1436.0, 13.0, 4.0, "kneel", "walk", Vector2(0.0, -1.0)),
+		_ww(-1424.0, 2.0, 4.5, "inspect", "walk", Vector2(-1.0, 0.0)),
 	])
 	_add_actor("Ремонтник «Урала»", 1.3, [
-		_wp(24.0, -6.0, 5.0, "kneel", "walk", Vector2(1.0, 0.0)),
-		_wp(24.0, 1.0, 4.0, "repair", "walk", Vector2(1.0, 0.0)),
-		_wp(20.0, -2.0, 3.5, "inspect", "walk", Vector2(1.0, 0.0)),
+		_ww(-1412.0, -30.0, 5.0, "kneel", "walk", Vector2(0.0, -1.0)),
+		_ww(-1404.0, -31.0, 4.0, "repair", "walk", Vector2(-1.0, 0.0)),
 	])
-	_add_actor("Осмотрщик БМП-2", 1.4, [
-		_wp(5.0, 20.0, 4.0, "inspect", "walk", Vector2(1.0, 1.0)),
-		_wp(5.0, 28.0, 3.0, "kneel", "walk", Vector2(1.0, -1.0)),
-		_wp(15.0, 28.0, 4.0, "inspect", "walk", Vector2(-1.0, -1.0)),
-		_wp(15.0, 20.0, 3.0, "guard", "walk", Vector2(-1.0, 1.0)),
+	_add_actor("Осмотрщик техники", 1.4, [
+		_ww(-1388.0, -20.0, 4.0, "inspect", "walk", Vector2(-1.0, 0.0)),
+		_ww(-1388.0, -11.0, 3.0, "kneel", "walk", Vector2(-1.0, 0.0)),
+		_ww(-1396.0, -11.0, 4.0, "inspect", "walk", Vector2(0.0, -1.0)),
 	])
 	_add_actor("Часовой ГСМ", 1.38, [
-		_wp(-8.0, -28.0, 5.0, "guard", "walk", Vector2(0.0, -1.0)),
-		_wp(12.0, -28.0, 5.0, "guard", "walk", Vector2(0.0, -1.0)),
+		_ww(-1442.0, -64.0, 5.0, "guard", "walk", Vector2(0.0, -1.0)),
+		_ww(-1422.0, -64.0, 5.0, "guard", "walk", Vector2(0.0, -1.0)),
 	])
 	_add_actor("Техник ангаров", 1.48, [
-		_wp(22.0, -16.0, 4.0, "inspect", "walk", Vector2(1.0, 0.0)),
-		_wp(22.0, -3.0, 3.0, "repair", "walk", Vector2(1.0, 0.0)),
-		_wp(22.0, 10.0, 4.0, "inspect", "walk", Vector2(1.0, 0.0)),
-		_wp(22.0, -3.0, 2.5, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1412.0, -38.0, 4.0, "inspect", "walk", Vector2(0.0, -1.0)),
+		_ww(-1392.0, -38.0, 3.0, "repair", "walk", Vector2(0.0, -1.0)),
+		_ww(-1402.0, -36.0, 4.0, "inspect", "walk", Vector2(0.0, 1.0)),
 	])
-	_add_actor("Инструктор учебного городка", 1.45, [
-		_wp(28.0, 25.0, 4.0, "guard", "walk", Vector2(1.0, 1.0)),
-		_wp(39.0, 25.0, 3.0, "kneel", "walk", Vector2(0.0, 1.0)),
-		_wp(39.0, 33.0, 4.0, "guard", "walk", Vector2(-1.0, 0.0)),
-		_wp(28.0, 33.0, 3.0, "inspect", "walk", Vector2(0.0, -1.0)),
+	_add_actor("Часовой палаток", 1.45, [
+		_ww(-1428.0, 29.0, 4.0, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1392.0, 29.0, 3.0, "guard", "walk", Vector2(1.0, 0.0)),
+		_ww(-1410.0, 18.0, 3.0, "inspect", "walk", Vector2(0.0, 1.0)),
 	])
 
 func clear() -> void:
@@ -208,4 +199,13 @@ static func _wp(local_x: float, local_z: float, wait: float, pose: String, move_
 		# Model-local (dx, dz) -> world (dz, -dx).
 		var world_dir := Vector2(face_local_dir.y, -face_local_dir.x).normalized()
 		out["face_yaw"] = atan2(-world_dir.x, -world_dir.y)
+	return out
+
+static func _ww(x: float, z: float, wait: float, pose: String,
+		move_pose: String = "walk", face_dir: Vector2 = Vector2.ZERO) -> Dictionary:
+	var out := {"pos": Vector3(x, 0.0, z), "wait": wait, "pose": pose,
+		"move_pose": move_pose}
+	if face_dir.length_squared() > 0.001:
+		var d := face_dir.normalized()
+		out["face_yaw"] = atan2(-d.x, -d.y)
 	return out

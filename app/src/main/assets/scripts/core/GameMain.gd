@@ -169,8 +169,7 @@ func _ready() -> void:
 
 	_base_life = BaseSoldierLife.new()
 	_world_root.add_child(_base_life)
-	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
-		_base_life.setup()
+	_base_life.setup() # existing soldier models, routes on new base zones
 
 	_tigr_sup = TigrSupportUnit.new()
 	_tigr_sup.configure("gun_support")

@@ -79,24 +79,33 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	# Reference military base model: loaded, and the mission contract points
-	# (spawn, gate corridor, repair pad) are free of collision boxes.
-	var base_model: Node = inst.get_node_or_null("WorldRoot/BaseAndHighways/MilitaryBaseModel")
-	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL and base_model == null:
-		printerr("[SMOKE] FAIL: MilitaryBaseModel node missing!")
+	# Generated military base: zones/budget, mission contract points
+	# (spawn, gate corridor, repair pad) free, route spawn->gate open.
+	var base_model: Node = inst.get_node_or_null("WorldRoot/BaseAndHighways/MilitaryBaseGenerator")
+	if base_model == null:
+		printerr("[SMOKE] FAIL: MilitaryBaseGenerator node missing!")
 		quit(1)
 		return
-	var probes: Array[Vector3] = [Vector3(-1406.0, 0.0, 1.0), Vector3(-1386.0, 0.0, 0.0), Vector3(-1366.0, 0.0, 0.0)]
-	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
-		probes.append(Vector3(-1375.9, 0.0, 0.0))
-		probes.append(Vector3(-1393.9, 0.0, -24.7))
+	var bs: Dictionary = MilitaryBaseGenerator.stats
+	if int(bs.get("draw_calls", 99)) > 42 or int(bs.get("instances", 0)) < 700 \
+			or int(bs.get("barracks", 0)) < 4 or int(bs.get("tents", 0)) < 8 \
+			or int(bs.get("hangars", 0)) < 3 or int(bs.get("towers", 0)) < 5 \
+			or int(bs.get("fence_panels", 0)) < 80 or int(bs.get("windows", 0)) < 80 \
+			or int(bs.get("beacons", 0)) < 5 or int(bs.get("fuel_tanks", 0)) < 3 \
+			or float(bs.get("ground_h", 9.0)) > 0.0:
+		printerr("[SMOKE] FAIL: military base generator thin/over budget: ", bs)
+		quit(1)
+		return
+	var probes: Array[Vector3] = [Vector3(-1406.0, 0.0, 1.0), Vector3(-1386.0, 0.0, 0.0), Vector3(-1366.0, 0.0, 0.0), Vector3(-1372.0, 0.0, 0.0), Vector3(-1393.9, 0.0, -24.7)]
+	for rx in range(-1406, -1359, 4): # spawn -> gate -> highway route
+		probes.append(Vector3(float(rx), 0.0, 0.0))
 	for probe in probes:
 		var res: Dictionary = phys.resolve_circle(probe, 2.15)
 		if bool(res.get("hit", false)):
 			printerr("[SMOKE] FAIL: Base probe point blocked by collision: ", probe, " -> ", res)
 			quit(1)
 			return
-	print("[SMOKE] Military base OK: model=", base_model != null, " physics_boxes=", phys.boxes.size())
+	print("[SMOKE] Military base OK: ", bs, " physics_boxes=", phys.boxes.size())
 
 	# Real Miass Avtozavod district: DK, ZiS-5V monument, plant management,
 	# oriented OSM housing; avenue corridor and mission points stay open.
@@ -505,7 +514,7 @@ func _initialize() -> void:
 
 
 	# --- Regression: projectiles vs static base walls ---
-	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
+	if true:
 		var wall_hit: Dictionary = phys.hit_static_segment(Vector3(-1390.0, 1.5, 20.0), Vector3(-1360.0, 1.5, 20.0), 0.12)
 		if not bool(wall_hit.get("hit", false)):
 			printerr("[SMOKE] FAIL: projectile segment passed through base east wall")
@@ -665,15 +674,9 @@ func _initialize() -> void:
 		return
 	var base_life: Node = inst.get_node_or_null("WorldRoot/BaseSoldierLife")
 	var heli: Node = inst.get_node_or_null("WorldRoot/Mi24Helicopter")
-	if MilitaryBaseBuilder.USE_REFERENCE_BASE_MODEL:
+	if true:
 		if base_life == null or int(base_life.get_actor_count()) < 12:
 			printerr("[SMOKE] FAIL: living base garrison missing/too small: ", base_life)
-			quit(1)
-			return
-		var static_mi24: Node3D = base_model.get_node_or_null("Mi24")
-		var static_soldier: Node3D = base_model.get_node_or_null("Soldier_Walk_Parade")
-		if static_mi24 == null or static_mi24.visible or static_soldier == null or static_soldier.visible:
-			printerr("[SMOKE] FAIL: static Mi-24/soldier not hidden behind animated clones")
 			quit(1)
 			return
 		var before_pos: Array[Vector3] = []

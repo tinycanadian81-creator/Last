@@ -101,6 +101,10 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_banner("ПРОДУКТЫ", Color(0.14, 0.35, 0.22), Color(0.98, 0.93, 0.72))
 		"sign_kpp":
 			tex = _make_banner("КПП №1", Color(0.46, 0.12, 0.10), Color(0.98, 0.95, 0.86))
+		"sign_base_unit":
+			tex = _make_banner("ВОЕННАЯ ЧАСТЬ", Color(0.20, 0.30, 0.20), Color(0.95, 0.94, 0.86))
+		"sign_fuel":
+			tex = _make_banner("ГСМ • ОГНЕОПАСНО", Color(0.55, 0.16, 0.12), Color(0.98, 0.94, 0.86))
 		"sign_dk":
 			tex = _make_banner("ДВОРЕЦ АВТОМОБИЛЕСТРОИТЕЛЕЙ", Color(0.72, 0.55, 0.38), Color(0.98, 0.94, 0.86))
 		"sign_ural_plant":

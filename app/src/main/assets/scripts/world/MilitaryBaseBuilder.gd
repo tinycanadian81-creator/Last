@@ -1,11 +1,15 @@
 extends RefCounted
 class_name MilitaryBaseBuilder
 
-## Start-location switch: true = reference GLB base (MilitaryBaseModel),
-## false = old procedural base below. Terrain, highway, outpost, repair pad
-## and base-upgrade visuals are shared by both paths so missions keep the
-## same contract (spawn, boom pivot, commander NPC, repair pad, upgrades).
-const USE_REFERENCE_BASE_MODEL := true
+## Start location: MilitaryBaseGenerator (own MultiMesh complex).
+## The reference GLB stays only as a template for cloned Mi-24 /
+## soldier / Ural nodes; it is no longer instantiated as the base.
+## Terrain, highway, outpost, repair pad and base-upgrade visuals are
+## shared so missions keep the same contract (spawn, boom pivot,
+## commander NPC, repair pad, upgrades).
+const USE_REFERENCE_BASE_MODEL := false
+const USE_GENERATED_BASE := true
+const GATE_BOOM_Z := -4.4
 static var _guard_segments: Array = []
 static var wind_mats: Array = []
 
@@ -59,139 +63,11 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 	var boom_pivot: Node3D = null
 	var cmd_npc: Node3D = null
 	var base_model_data: Dictionary = {}
-	if USE_REFERENCE_BASE_MODEL:
-		base_model_data = MilitaryBaseModel.build(group, physics)
-		# The detailed Mi-24 from the model is the flyable helicopter and parks
-		# on the model's own helipad slab; no second procedural helicopter or
-		# extra pad is built on top of the reference base.
-		var gate_kit := _build_boom_and_commander(group, Vector3(-1375.9, 1.15, -4.4), Vector3(-1386.0, 0.0, 3.5))
-		boom_pivot = gate_kit["boom_pivot"]
-		cmd_npc = gate_kit["cmd_npc"]
-	else:
-		# Perimeter rutted dirt ring road outside base walls + muddy puddles
-		for ds in [
-			[Vector3(-1406.0, 0.015, -40.5), Vector3(92.0, 0.04, 7.5)],
-			[Vector3(-1406.0, 0.015, 42.5), Vector3(92.0, 0.04, 7.5)],
-			[Vector3(-1448.5, 0.015, 1.0), Vector3(7.5, 0.04, 88.0)],
-			[Vector3(-1363.5, 0.015, 1.0), Vector3(7.5, 0.04, 88.0)],
-		]:
-			var dr := _box(ds[1], mat_dirt_sq, false)
-			dr.position = ds[0]
-			group.add_child(dr)
-		for pp in [Vector3(-1364.0, 0.04, 18.0), Vector3(-1386.0, 0.04, 42.0), Vector3(-1448.0, 0.04, -14.0), Vector3(-1418.0, 0.04, -40.5)]:
-			var pud := _box(Vector3(4.2, 0.02, 2.4), mat_water, false)
-			pud.position = pp
-			group.add_child(pud)
-
-		# Base asphalt pad
-		var base_pad := _box(Vector3(72.0, 0.06, 72.0), mat_asphalt_plain, false)
-		base_pad.position = Vector3(-1406.0, 0.01, 1.0)
-		group.add_child(base_pad)
-
-		# HQ lawn & concrete curb island
-		var hq_curb := _box(Vector3(19.0, 0.14, 15.5), mat_sidewalk, false)
-		hq_curb.position = Vector3(-1423.5, 0.05, -20.5)
-		group.add_child(hq_curb)
-		var hq_lawn := _box(Vector3(15.0, 0.08, 4.2), mat_grass, false)
-		hq_lawn.position = Vector3(-1423.5, 0.08, -13.0)
-		group.add_child(hq_lawn)
-
-		# Parade Ground (Плац) with white formation markings + curved streetlamps
-		var parade := _box(Vector3(23.0, 0.04, 17.0), mat_parade, false)
-		parade.position = Vector3(-1404.0, 0.032, -1.5)
-		group.add_child(parade)
-		for lp in [Vector3(-1413.0, 0.0, -9.8), Vector3(-1395.0, 0.0, -9.8), Vector3(-1413.0, 0.0, 7.2)]:
-			_build_streetlamp(group, lp, mat_dark, mat_lamp_glow)
-
-		# Perimeter PO-2 ribbed concrete slab fence + pillars + barbed wire
-		_build_po2_perimeter(group, physics, mat_po2, mat_concrete, mat_dark, mat_rust_steel)
-
-		# 4 X-braced Guard Watchtowers at corners
-		for wt in [Vector3(-1439.5, 0.0, -32.5), Vector3(-1439.5, 0.0, 34.5), Vector3(-1372.5, 0.0, -32.5), Vector3(-1372.5, 0.0, 34.5)]:
-			_build_watchtower(group, physics, wt, mat_wood, mat_dark, mat_win, mat_roof_rust, mat_lamp_glow)
-
-		# 3-Story Weathered Brick HQ Building (Штаб) with fire escape, porch, sat dish, comms tower & flagpole
-		_build_hq_building(group, physics, Vector3(-1423.5, 0.0, -21.0), mat_brick, mat_lintel, mat_win, mat_tar_roof, mat_rust_steel, mat_white, mat_red_tower, mat_dark)
-
-		# Flagpole with Russian tricolor in front of HQ
-		var pole := _box(Vector3(0.14, 9.2, 0.14), mat_white)
-		pole.position = Vector3(-1415.5, 4.6, -12.6)
-		group.add_child(pole)
-		var flag_cols: Array[Color] = [Color(0.95, 0.96, 0.98), Color(0.12, 0.30, 0.72), Color(0.82, 0.16, 0.16)]
-		for fi in 3:
-			var fm := StandardMaterial3D.new(); fm.albedo_color = flag_cols[fi]; fm.roughness = 0.75
-			var stripe := _box(Vector3(2.5, 0.48, 0.08), fm)
-			stripe.position = Vector3(-1414.25, 8.7 - float(fi) * 0.48, -12.6)
-			group.add_child(stripe)
-
-		# 2-Story Weathered Brick Barracks (Казарма)
-		_build_barracks_building(group, physics, Vector3(-1403.0, 0.0, -27.2), mat_brick, mat_lintel, mat_win, mat_tar_roof, mat_dark)
-
-		# 3 Connected Ribbed Steel Vehicle Hangars (Автопарк) with parked vehicles inside
-		_build_hangar_complex(group, physics, Vector3(-1383.5, 0.0, -22.5), mat_metal, mat_dark, mat_wood, mat_olive_steel)
-
-		# 1-Story Brick Duty Building (West side) + Rusty Corrugated Workshop Shed (SW)
-		_build_duty_house(group, physics, Vector3(-1430.5, 0.0, 5.0), mat_brick_sm, mat_lintel, mat_win, mat_roof_slate)
-		_build_rusty_shed(group, physics, Vector3(-1427.0, 0.0, 21.5), Vector3(12.5, 3.3, 6.2), mat_roof_rust, mat_wood, mat_win)
-
-		# Twin Horizontal Fuel Cisterns (ГСМ), Red/White Lattice Radar Tower, Container & 2 Rusty Warehouses
-		_build_fuel_and_comms_compound(group, physics, mat_silver, mat_brick_sm, mat_rust_steel, mat_red_tower, mat_white, mat_olive_steel, mat_roof_rust, mat_wood, mat_dark)
-
-		# U-shaped Sandbag Revetment + Spare Tigr inside
-		_build_sandbag_revetment(group, physics, Vector3(-1397.0, 0.0, 10.2), mat_sandbag)
-		var rev_tigr := TigrBuilder.build("commander")
-		var rt_root: Node3D = rev_tigr["root"]
-		rt_root.position = Vector3(-1397.0, 0.0, 10.4)
-		rt_root.rotation.y = -PI * 0.45
-		group.add_child(rt_root)
-
-		# Concrete helipad for the rollback procedural base
-		var helipad_base := _box(Vector3(14.8, 0.14, 14.8), mat_concrete, false)
-		helipad_base.position = Vector3(-1382.5, 0.02, 21.5)
-		group.add_child(helipad_base)
-		var helipad := _box(Vector3(13.6, 0.08, 13.6), mat_helipad, false)
-		helipad.position = Vector3(-1382.5, 0.075, 21.5)
-		group.add_child(helipad)
-		var mat_cone := StandardMaterial3D.new(); mat_cone.albedo_color = Color(0.92, 0.34, 0.12)
-		for cx in [-1389.2, -1375.8]:
-			for cz in [14.8, 28.2]:
-				var marker := _box(Vector3(0.35, 0.35, 0.35), mat_cone)
-				marker.position = Vector3(cx, 0.25, cz)
-				group.add_child(marker)
-		_build_crate_and_drum_pile(group, Vector3(-1375.5, 0.0, 11.5), mat_wood, mat_olive_steel, mat_dark)
-
-		# Decorative squad standing in formation along North edge of Parade Ground
-		_build_parade_formation(group, Vector3(-1407.5, 0.04, -8.5))
-
-		# KPP #1 Guard Booth + Overhanging Roof + Boom Barrier + Commander NPC + Outer Barriers & Bunker
-		var kpp := _box(Vector3(4.2, 3.0, 4.4), mat_concrete)
-		kpp.position = Vector3(-1371.5, 1.5, -7.8)
-		group.add_child(kpp)
-		var kpp_roof := _box(Vector3(4.9, 0.28, 5.1), mat_roof_rust)
-		kpp_roof.position = Vector3(-1371.5, 3.12, -7.8)
-		group.add_child(kpp_roof)
-		var kpp_win := _box(Vector3(4.28, 0.95, 2.8), mat_win)
-		kpp_win.position = Vector3(-1371.5, 1.95, -7.8)
-		group.add_child(kpp_win)
-		physics.register_box(-1371.5, -7.8, 2.2, 2.3)
-
-		var kpp_sign := _box(Vector3(0.15, 0.85, 2.8), ProceduralTextures.make_material("sign_kpp", Color.WHITE, 0.6))
-		kpp_sign.position = Vector3(-1369.25, 2.7, -7.8)
-		group.add_child(kpp_sign)
-
-		boom_pivot = Node3D.new()
-		boom_pivot.position = Vector3(-1370.0, 1.25, -4.8)
-		group.add_child(boom_pivot)
-		for bi in 6:
-			var bm := StandardMaterial3D.new()
-			bm.albedo_color = Color(0.92, 0.16, 0.14) if (bi % 2 == 0) else Color(0.96, 0.96, 0.96)
-			var seg := _box(Vector3(0.14, 0.14, 1.65), bm)
-			seg.position = Vector3(0.0, 0.0, 0.85 + float(bi) * 1.65)
-			boom_pivot.add_child(seg)
-
-		cmd_npc = _build_commander_npc()
-		cmd_npc.position = Vector3(-1375.8, 0.0, -4.4)
-		group.add_child(cmd_npc)
+	base_model_data = MilitaryBaseGenerator.build(group, physics)
+	var gate_kit := _build_boom_and_commander(group,
+		Vector3(-1372.0, 1.15, GATE_BOOM_Z), Vector3(-1386.0, 0.0, 3.5))
+	boom_pivot = gate_kit["boom_pivot"]
+	cmd_npc = gate_kit["cmd_npc"]
 
 	# Concrete anti-tank Jersey barriers outside KPP + outer sandbag post
 	for jz in [-6.8, 7.6]:
@@ -294,16 +170,16 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 
 	# Dense perimeter ring of Russian birch & spruce trees matching reference photo
 	if foliage != null:
-		if USE_REFERENCE_BASE_MODEL:
-			# Ring follows the reference-model perimeter (z -70.7..24.7),
-			# keeping the east gate / highway corridor clear.
-			for ti in 16:
-				var tx := -1444.0 + float(ti) * 4.8
-				foliage.add_tree(Vector3(tx, 0.0, -76.5), 1 if (ti % 2 == 0) else 0)
-				foliage.add_tree(Vector3(tx, 0.0, 30.5), 0 if (ti % 3 == 0) else 1)
-			for si in 18:
-				var tz := -72.0 + float(si) * 5.8
-				foliage.add_tree(Vector3(-1453.5, 0.0, tz), 1 if (si % 2 == 1) else 0)
+		if USE_GENERATED_BASE:
+			# Ring outside the generator perimeter (x -1448..-1372,
+			# z -82..42); forest never enters the base or gate corridor.
+			for ti in 17:
+				var tx := -1450.0 + float(ti) * 4.9
+				foliage.add_tree(Vector3(tx, 0.0, -88.5), 1 if (ti % 2 == 0) else 0)
+				foliage.add_tree(Vector3(tx, 0.0, 48.5), 0 if (ti % 3 == 0) else 1)
+			for si in 22:
+				var tz := -84.0 + float(si) * 6.0
+				foliage.add_tree(Vector3(-1454.5, 0.0, tz), 1 if (si % 2 == 1) else 0)
 				if absf(tz) > 10.5:
 					foliage.add_tree(Vector3(-458.0, 0.0, tz), 0 if (si % 2 == 0) else 1)
 		else:
@@ -321,12 +197,11 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		effects.add_ambient_fire(Vector3(-440.0, 0.8, 7.6), 0.75)
 		effects.add_ambient_fire(Vector3(-196.0, 0.8, -8.5), 0.85)
 
-	var repair_pad_pos := MilitaryBaseModel.REPAIR_PAD_POS if USE_REFERENCE_BASE_MODEL else Vector3(-1386.0, 0.0, 12.0)
+	var repair_pad_pos := MilitaryBaseGenerator.REPAIR_PAD_POS
 	_build_repair_pad(group, repair_pad_pos, mat_concrete, mat_dark)
 	var upgrade_positions := {}
-	if USE_REFERENCE_BASE_MODEL:
-		# Placed on open ground inside the reference model, next to the
-		# matching buildings (warehouse / repair pad / HQ / barracks).
+	if USE_GENERATED_BASE:
+		# Open ground inside the generated base, next to matching zones.
 		upgrade_positions = {
 			"armory": Vector3(-1402.4, 0.0, -51.9),
 			"repair_bay": repair_pad_pos,
@@ -344,7 +219,7 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		"road_meshes": [hw1, hw2],
 		"repair_pad_pos": repair_pad_pos,
 		"base_upgrade_nodes": base_upgrade_nodes,
-		"helipad_pos": MilitaryBaseModel.HELIPAD_POS if USE_REFERENCE_BASE_MODEL else Vector3(-1382.5, 0.0, 21.5),
+		"helipad_pos": MilitaryBaseGenerator.HELIPAD_POS,
 		"base_model_data": base_model_data,
 	}
 
