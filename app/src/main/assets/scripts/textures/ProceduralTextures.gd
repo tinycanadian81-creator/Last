@@ -107,6 +107,30 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_shop_banner("СОТОВАЯ СВЯЗЬ", Color(0.08, 0.25, 0.50), Color(0.85, 0.93, 1.0))
 		"sign_shop_hleb":
 			tex = _make_shop_banner("ХЛЕБ", Color(0.55, 0.32, 0.10), Color(1.0, 0.95, 0.82))
+		"win_dark_tex":
+			tex = _make_window(0)
+		"win_lit_tex":
+			tex = _make_window(1)
+		"win_curtain_tex":
+			tex = _make_window(2)
+		"win_tv_tex":
+			tex = _make_window(3)
+		"balcony_glaze":
+			tex = _make_balcony_glaze()
+		"balcony_rail":
+			tex = _make_balcony_rail()
+		"door_tex":
+			tex = _make_door()
+		"ac_tex":
+			tex = _make_ac()
+		"vitrine_tex":
+			tex = _make_vitrine()
+		"poster_tex":
+			tex = _make_poster()
+		"notice_tex":
+			tex = _make_notice()
+		"laundry_tex":
+			tex = _make_laundry()
 		"clock_dial":
 			tex = _make_clock_dial()
 		"heli_star":
@@ -134,6 +158,10 @@ static func make_material(tex_key: String, albedo_tint: Color = Color.WHITE, rou
 	mat.albedo_color = albedo_tint
 	mat.roughness = roughness
 	mat.metallic = metallic
+	# All procedural textures carry mipmaps (see get_texture/_tex);
+	# anisotropic filtering keeps facades/signs sharp at grazing angles.
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.texture_repeat = 1
 	if uv_scale != Vector2.ONE:
 		mat.uv1_scale = Vector3(uv_scale.x, uv_scale.y, 1.0)
 	return mat
@@ -432,38 +460,44 @@ static func _make_brick(col: Color, mortar: Color) -> ImageTexture:
 	return _tex(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
 
 static func _make_soviet_panel(col: Color) -> ImageTexture:
-	# Detailed panel facade: panel joints with highlight, per-panel tint,
-	# rain streaks, rust weeps, cracks, soot and patched spots.
-	var s := 512
+	# Detailed panel facade at 1024px (mipmapped): panel joints with
+	# highlight, small-tile facing grid, per-panel tint, rain streaks,
+	# rust weeps, cracks, soot and patched spots. No baked windows.
+	var s := 1024
 	var data := PackedByteArray()
 	data.resize(s * s * 3)
 	var idx := 0
 	for y in s:
-		var py := int(y / 128)
+		var py := int(y / 256)
 		for x in s:
-			var px := int(x / 128)
-			var seam_x := (x % 128 <= 2)
-			var seam_y := (y % 128 <= 2)
-			var hi_x := (x % 128 == 3)
-			var hi_y := (y % 128 == 3)
+			var px := int(x / 256)
+			var seam_x := (x % 256 <= 4)
+			var seam_y := (y % 256 <= 4)
+			var hi_x := (x % 256 == 5)
+			var hi_y := (y % 256 == 5)
 			var panel_tint := (_hash2(px, py, 23) - 0.5) * 0.09
 			var grime := (_smooth_noise(float(x) / s, float(y) / s, 6.0, 67) - 0.5) * 0.11
 			var streak := 0.0
-			var sx := int(x / 53)
+			var sx := int(x / 106)
 			if _hash2(sx, py, 41) > 0.62:
-				var local := float(y % 128) / 128.0
-				streak = -0.13 * (1.0 - absf(float(x % 53) - 26.0) / 26.0) * local
+				var local := float(y % 256) / 256.0
+				streak = -0.13 * (1.0 - absf(float(x % 106) - 52.0) / 52.0) * local
 			var rust := 0.0
-			if _hash2(px, py, 59) > 0.78 and y % 128 > 70 and abs(x % 128 - 64) < 7:
-				rust = 0.16 * float(y % 128 - 70) / 58.0
+			if _hash2(px, py, 59) > 0.78 and y % 256 > 140 and abs(x % 256 - 128) < 14:
+				rust = 0.16 * float(y % 256 - 140) / 116.0
 			var crack := 0.0
-			var cx := int(_hash2(px, py, 71) * 128.0)
-			if abs(x % 128 - cx - int(sin(float(y) * 0.11 + float(px)) * 3.0)) <= 0 and _hash2(px, py, 71) > 0.55:
+			var cx := int(_hash2(px, py, 71) * 256.0)
+			if abs(x % 256 - cx - int(sin(float(y) * 0.11 + float(px)) * 3.0)) <= 0 and _hash2(px, py, 71) > 0.55:
 				crack = -0.16
 			var patch := 0.0
-			if _hash2(px, py, 83) > 0.86 and x % 128 > 30 and x % 128 < 92 and y % 128 > 40 and y % 128 < 96:
+			if _hash2(px, py, 83) > 0.86 and x % 256 > 60 and x % 256 < 184 and y % 256 > 80 and y % 256 < 192:
 				patch = 0.07
 			var n := (_hash2(x, y, 54) - 0.5) * 0.055
+			# Small ceramic tile facing (16px tiles) with per-tile tint.
+			var tile := (_hash2(int(x / 16), int(y / 16), 91) - 0.5) * 0.045
+			if x % 16 == 0 or y % 16 == 0:
+				tile -= 0.035
+			n += tile
 			var k := panel_tint + grime + streak + crack + patch + n
 			if seam_x or seam_y:
 				k -= 0.20
@@ -747,13 +781,142 @@ static func _make_clock_dial() -> ImageTexture:
 		img.set_pixel(clampi(c + t, 0, s - 1), clampi(c - int(t * 0.4), 0, s - 1), Color(0.12, 0.12, 0.14))
 	return _tex(img)
 
+
+static func _rect(img: Image, x: int, y: int, w: int, h: int, col: Color) -> void:
+	img.fill_rect(Rect2i(x, y, w, h), col)
+
+static func _make_window(kind: int) -> ImageTexture:
+	# 256px window with frame, mullions, sill shadow and an interior:
+	# 0 dark glass, 1 warm lit room, 2 curtains, 3 lit room with TV glow.
+	var s := 256
+	var img := Image.create(s, s, false, Image.FORMAT_RGB8)
+	var frame := Color(0.78, 0.76, 0.70)
+	img.fill(frame)
+	_rect(img, 14, 14, s - 28, s - 28, Color(0.16, 0.15, 0.14))
+	var glass := Color(0.10, 0.15, 0.20)
+	if kind == 1 or kind == 3:
+		glass = Color(0.98, 0.72, 0.34)
+	elif kind == 2:
+		glass = Color(0.55, 0.52, 0.44)
+	_rect(img, 22, 22, s - 44, s - 44, glass)
+	for y in range(22, s - 22):
+		for x in range(22, s - 22):
+			var n := (_hash2(x, y, 37 + kind) - 0.5) * 0.05
+			var c := img.get_pixel(x, y)
+			# Diagonal sky reflection on dark glass.
+			if kind == 0 and abs(x - y - 40) < 26:
+				n += 0.10
+			img.set_pixel(x, y, Color(clampf(c.r + n, 0, 1), clampf(c.g + n, 0, 1), clampf(c.b + n, 0, 1)))
+	if kind == 1 or kind == 3:
+		# Interior: ceiling lamp glow, plant silhouette, picture frame.
+		_rect(img, 108, 30, 40, 14, Color(1.0, 0.92, 0.66))
+		_rect(img, 34, 150, 52, 62, Color(0.36, 0.22, 0.12))
+		_rect(img, 40, 156, 40, 50, Color(0.55, 0.38, 0.22))
+		for i in 26:
+			var px := 196 + int(_hash2(i, 3, 51) * 34.0) - 17
+			var py := 168 + int(_hash2(i, 7, 53) * 44.0)
+			_rect(img, px, py, 5, 16, Color(0.16, 0.30, 0.14))
+		_rect(img, 202, 212, 22, 20, Color(0.45, 0.24, 0.14))
+	if kind == 3:
+		_rect(img, 92, 128, 72, 48, Color(0.35, 0.55, 0.85))
+		_rect(img, 98, 134, 60, 36, Color(0.55, 0.75, 0.98))
+	if kind == 2:
+		for x in range(22, s - 22, 14):
+			_rect(img, x, 22, 6, s - 44, Color(0.66, 0.62, 0.52))
+		_rect(img, 22, 22, s - 44, 26, Color(0.72, 0.68, 0.58))
+	# Mullions: centre vertical + transom, white PVC/wood frame.
+	_rect(img, 122, 14, 12, s - 28, frame)
+	_rect(img, 14, 74, s - 28, 10, frame)
+	_rect(img, 14, s - 24, s - 28, 10, Color(0.62, 0.60, 0.55))
+	return _tex(img)
+
+static func _make_balcony_glaze() -> ImageTexture:
+	var img := Image.create(256, 192, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.72, 0.74, 0.72))
+	for i in 4:
+		var x := 10 + i * 62
+		_rect(img, x, 12, 52, 128, Color(0.34, 0.46, 0.54))
+		_rect(img, x + 6, 18, 18, 116, Color(0.48, 0.60, 0.68))
+	_rect(img, 0, 148, 256, 44, Color(0.52, 0.50, 0.46))
+	for x in range(0, 256, 32):
+		_rect(img, x, 148, 3, 44, Color(0.40, 0.38, 0.35))
+	return _tex(img)
+
+static func _make_balcony_rail() -> ImageTexture:
+	var img := Image.create(256, 128, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.46, 0.44, 0.40))
+	for x in range(6, 256, 18):
+		_rect(img, x, 10, 5, 108, Color(0.24, 0.26, 0.28))
+	_rect(img, 0, 0, 256, 12, Color(0.30, 0.32, 0.34))
+	_rect(img, 0, 112, 256, 16, Color(0.36, 0.34, 0.31))
+	return _tex(img)
+
+static func _make_door() -> ImageTexture:
+	var img := Image.create(128, 256, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.14, 0.26, 0.28))
+	for y in range(16, 240, 36):
+		_rect(img, 14, y, 100, 26, Color(0.18, 0.32, 0.34))
+	_rect(img, 20, 24, 88, 44, Color(0.30, 0.42, 0.48))
+	_rect(img, 102, 124, 8, 34, Color(0.75, 0.76, 0.74))
+	_rect(img, 34, 196, 60, 34, Color(0.82, 0.80, 0.72))
+	return _tex(img)
+
+static func _make_ac() -> ImageTexture:
+	var img := Image.create(128, 96, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.82, 0.84, 0.85))
+	for y in range(12, 84, 9):
+		_rect(img, 12, y, 72, 4, Color(0.45, 0.47, 0.48))
+	for i in 7:
+		_rect(img, 92 + i * 4, 14 + i * 8, 26 - i * 2, 5, Color(0.55, 0.57, 0.58))
+	_rect(img, 0, 88, 128, 8, Color(0.60, 0.62, 0.63))
+	return _tex(img)
+
+static func _make_vitrine() -> ImageTexture:
+	var img := Image.create(256, 192, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.92, 0.62, 0.30))
+	_rect(img, 12, 12, 232, 168, Color(0.98, 0.74, 0.40))
+	for shelf in 3:
+		var y := 58 + shelf * 44
+		_rect(img, 20, y, 216, 7, Color(0.55, 0.36, 0.18))
+		for i in 9:
+			var cols := [Color(0.75, 0.25, 0.18), Color(0.25, 0.50, 0.28), Color(0.25, 0.38, 0.70), Color(0.92, 0.85, 0.60)]
+			_rect(img, 28 + i * 24, y - 30, 16, 30, cols[(i + shelf) % 4])
+	_rect(img, 122, 0, 12, 192, Color(0.42, 0.30, 0.18))
+	return _tex(img)
+
+static func _make_poster() -> ImageTexture:
+	var img := Image.create(128, 192, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.88, 0.84, 0.72))
+	_rect(img, 10, 10, 108, 58, Color(0.70, 0.20, 0.16))
+	_rect(img, 18, 82, 92, 10, Color(0.25, 0.25, 0.28))
+	_rect(img, 18, 102, 76, 8, Color(0.45, 0.45, 0.48))
+	_rect(img, 18, 120, 88, 8, Color(0.45, 0.45, 0.48))
+	_rect(img, 34, 142, 60, 34, Color(0.20, 0.38, 0.55))
+	return _tex(img)
+
+static func _make_notice() -> ImageTexture:
+	var img := Image.create(128, 160, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.30, 0.34, 0.36))
+	for i in 6:
+		_rect(img, 12 + (i % 2) * 56, 12 + (i / 2) * 48, 46, 38, Color(0.90, 0.88, 0.80))
+	return _tex(img)
+
+static func _make_laundry() -> ImageTexture:
+	var img := Image.create(192, 128, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.55, 0.62, 0.68))
+	var cols := [Color(0.92, 0.90, 0.86), Color(0.72, 0.30, 0.28), Color(0.30, 0.48, 0.72), Color(0.92, 0.78, 0.42)]
+	for i in 4:
+		_rect(img, 8 + i * 46, 14, 38, 78 + (i % 2) * 22, cols[i])
+	_rect(img, 0, 8, 192, 5, Color(0.25, 0.26, 0.28))
+	return _tex(img)
+
 static func _make_stencil_plate(txt: String, bg: Color, fg: Color) -> ImageTexture:
 	return _render_pixel_text(txt, bg, fg, 96, 48, 3)
 
 static func _make_shop_banner(txt: String, bg: Color, fg: Color) -> ImageTexture:
 	# Wide canvas matching the 3-bay shop sign board aspect, so the
 	# lettering is not squashed vertically.
-	return _render_pixel_text(txt, bg, fg, 512, 64, 6)
+	return _render_pixel_text(txt, bg, fg, 1024, 128, 12)
 
 static func _make_banner(txt: String, bg: Color, fg: Color) -> ImageTexture:
 	var w := clampi(txt.length() * 14 + 24, 96, 512)

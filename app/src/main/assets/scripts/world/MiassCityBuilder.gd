@@ -574,8 +574,8 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 				var lx := PanelkiGenerator.bay_x(bw, ci)
 				for side_v in [-1.0, 1.0]:
 					var side: float = side_v
-					var wp := _local(centre, yaw, lx, bd * 0.5 * side + 0.09 * side)
-					var xf := Transform3D(basis, Vector3(wp.x, wy, wp.y))
+					var wp := _local(centre, yaw, lx, bd * 0.5 * side + 0.10 * side)
+					var xf := Transform3D(Basis(Vector3.UP, yaw if side > 0.0 else yaw + PI), Vector3(wp.x, wy, wp.y))
 					if fl == 0 and ((side == door_side and ent_cols.has(ci)) or (side == street_side and PanelkiGenerator.has_shop(bw, floors, bi + 1) and shp_cols.has(ci))):
 						continue
 					var roll := (bi * 7 + fl * 5 + ci * 3 + int(side + 2)) % 11
@@ -605,16 +605,14 @@ static func _build_residential(group: Node3D, voxel_sys: Node, effects: Node, ma
 		pipe_xf.append(Transform3D(basis, Vector3(pp.x, bh * 0.5, pp.y)))
 
 	var mm_bal := _make_mm(Vector3(2.0, 0.9, 0.85), _mat(Color(0.38, 0.36, 0.34), 0.95), balcony_xf, group)
-	var mat_w_dark := StandardMaterial3D.new()
-	mat_w_dark.albedo_color = Color(0.08, 0.11, 0.14)
-	mat_w_dark.roughness = 0.25
-	var mm_dark := _make_mm(Vector3(1.0, 1.2, 0.12), mat_w_dark, dark_xf, group)
-	var mat_w_lit := StandardMaterial3D.new()
-	mat_w_lit.albedo_color = Color(1.0, 0.84, 0.48)
+	var mat_w_dark := ProceduralTextures.make_material("win_dark_tex", Color.WHITE, 0.3)
+	var mm_dark := _make_mm_quad(Vector2(1.3, 1.5), mat_w_dark, dark_xf, group)
+	var mat_w_lit := ProceduralTextures.make_material("win_lit_tex", Color.WHITE, 0.45)
 	mat_w_lit.emission_enabled = true
-	mat_w_lit.emission = Color(1.0, 0.78, 0.34)
-	mat_w_lit.emission_energy_multiplier = 1.65
-	var mm_lit := _make_mm(Vector3(1.0, 1.2, 0.12), mat_w_lit, lit_xf, group)
+	mat_w_lit.emission = Color(1.0, 0.82, 0.50)
+	mat_w_lit.emission_texture = ProceduralTextures.get_texture("win_lit_tex")
+	mat_w_lit.emission_energy_multiplier = 0.55
+	var mm_lit := _make_mm_quad(Vector2(1.3, 1.5), mat_w_lit, lit_xf, group)
 	var mat_w_fire := StandardMaterial3D.new()
 	mat_w_fire.albedo_color = Color(1.0, 0.44, 0.10)
 	mat_w_fire.emission_enabled = true
@@ -765,6 +763,23 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	_tri(st, a, b, c)
 	_tri(st, a, c, d)
+
+static func _make_mm_quad(size: Vector2, mat: Material, xforms: Array[Transform3D], parent: Node3D) -> MultiMeshInstance3D:
+	var qm := QuadMesh.new()
+	qm.size = size
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = qm
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB(Vector3(-170.0, -2.0, -130.0), Vector3(340.0, 40.0, 260.0))
+	parent.add_child(mmi)
+	return mmi
 
 static func _make_mm(size: Vector3, mat: Material, xforms: Array[Transform3D], parent: Node3D) -> MultiMeshInstance3D:
 	var bm := BoxMesh.new()
