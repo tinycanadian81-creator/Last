@@ -57,6 +57,12 @@ static func get_texture(key: String) -> ImageTexture:
 			tex = _make_soviet_panel(Color(0.94, 0.80, 0.74))
 		"sign_atlas":
 			tex = _make_sign_atlas()
+		"road_sign_atlas":
+			tex = _make_road_sign_atlas()
+		"garage_door":
+			tex = _make_garage_door()
+		"sign_gas_price":
+			tex = _make_banner("АЗС 92 95 ДТ", Color(0.08, 0.30, 0.16), Color(0.98, 0.96, 0.88))
 		"window_atlas":
 			tex = _make_window_atlas()
 		"wood_log":
@@ -1020,4 +1026,61 @@ static func _render_pixel_text(txt: String, bg: Color, fg: Color, w: int, h: int
 							var iy := sy + cy * scale + py
 							if ix >= 0 and ix < w and iy >= 0 and iy < h:
 								img.set_pixel(ix, iy, fg)
+	return _tex(img)
+
+
+# Road sign atlas: 2x2 cells of 256px (0 pedestrian crossing,
+# 1 yield, 2 speed 40, 3 parking), own drawn pictograms, mipmapped.
+# Cell picked via INSTANCE_CUSTOM in DistrictDetailBuilder.
+static func _make_road_sign_atlas() -> ImageTexture:
+	var img := Image.create(512, 512, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.85, 0.85, 0.83))
+	# 0: pedestrian crossing - blue square, white triangle, walker bars.
+	_rect(img, 8, 8, 240, 240, Color(0.08, 0.30, 0.72))
+	for i in 110:
+		var wdt := int(float(i) * 0.95)
+		_rect(img, 128 - wdt, 34 + i * 2, wdt * 2, 2, Color(0.96, 0.96, 0.94))
+	_rect(img, 118, 92, 20, 44, Color(0.10, 0.10, 0.12))
+	_rect(img, 104, 136, 16, 58, Color(0.10, 0.10, 0.12))
+	_rect(img, 136, 136, 16, 58, Color(0.10, 0.10, 0.12))
+	_rect(img, 116, 66, 24, 24, Color(0.10, 0.10, 0.12))
+	# 1: yield - white inverted triangle, red border.
+	_rect(img, 264, 8, 240, 240, Color(0.94, 0.94, 0.92))
+	for i in 100:
+		var wdt2 := 108 - i
+		_rect(img, 384 - wdt2, 40 + i * 2, wdt2 * 2, 2, Color(0.82, 0.10, 0.10))
+	for i in 66:
+		var wdt3 := 72 - i
+		_rect(img, 384 - wdt3, 72 + i * 2, wdt3 * 2, 2, Color(0.96, 0.96, 0.94))
+	# 2: speed limit 40 - white disc, red ring, digits.
+	_rect(img, 8, 264, 240, 240, Color(0.94, 0.94, 0.92))
+	for y in 240:
+		for x in 240:
+			var d := Vector2(x - 120, y - 120).length()
+			if d < 112.0 and d > 84.0:
+				img.set_pixel(8 + x, 264 + y, Color(0.82, 0.10, 0.10))
+	var digits := _render_pixel_text("40", Color(0.96, 0.96, 0.94), Color(0.08, 0.08, 0.10), 160, 112, 14).get_image()
+	img.blit_rect(digits, Rect2i(0, 0, 160, 112), Vector2i(48, 264 + 64))
+	# 3: parking - blue square, white P (Cyrillic Er glyph shape).
+	_rect(img, 264, 264, 240, 240, Color(0.08, 0.30, 0.72))
+	var plet := _render_pixel_text("Р", Color(0.08, 0.30, 0.72), Color(0.96, 0.96, 0.94), 128, 160, 20).get_image()
+	img.blit_rect(plet, Rect2i(0, 0, 128, 160), Vector2i(264 + 56, 264 + 40))
+	return _tex(img)
+
+# Garage door: corrugated steel with frame, handle and worn bottom.
+static func _make_garage_door() -> ImageTexture:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.55, 0.57, 0.58))
+	for x in range(0, 256, 16):
+		_rect(img, x, 0, 5, 256, Color(0.42, 0.44, 0.45))
+		_rect(img, x + 8, 0, 3, 256, Color(0.66, 0.68, 0.69))
+	_rect(img, 0, 0, 256, 12, Color(0.34, 0.35, 0.36))
+	_rect(img, 0, 244, 256, 12, Color(0.38, 0.32, 0.26))
+	_rect(img, 120, 0, 10, 256, Color(0.40, 0.41, 0.42))
+	_rect(img, 104, 128, 20, 8, Color(0.20, 0.20, 0.22))
+	_rect(img, 132, 128, 20, 8, Color(0.20, 0.20, 0.22))
+	for i in 40:
+		var px := int(_hash2(i, 11, 71) * 240.0)
+		var py := 190 + int(_hash2(i, 13, 73) * 58.0)
+		_rect(img, px, py, 10, 5, Color(0.45, 0.32, 0.22))
 	return _tex(img)

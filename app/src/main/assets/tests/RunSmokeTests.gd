@@ -405,6 +405,33 @@ func _initialize() -> void:
 		return
 	print("[SMOKE] Geo alignment OK: ", align)
 	print("[SMOKE] Ural landscape OK: ", ul)
+	# District detail layer: markings/lamps/signs/private/commerce
+	# over baked GeoJSON, alignment untouched (buried stays 0).
+	var dd: Dictionary = DistrictDetailBuilder.stats
+	var dd_align: Dictionary = dd.get("alignment", {})
+	var bl: Dictionary = dd.get("bridge_levels", {})
+	if int(dd.get("marking", 0)) < 400 or int(dd.get("curb", 0)) < 300 \
+			or int(dd.get("lamp_head", 0)) < 80 \
+			or int(dd.get("sign_plate", 0)) < 20 \
+			or int(dd.get("gable_roof", 0)) < 400 \
+			or int(dd.get("house_window", 0)) < 800 \
+			or int(dd.get("garage_door", 0)) < 60 \
+			or int(dd.get("pump", 0)) < 4 \
+			or int(dd.get("draw_calls", 99)) > 48 \
+			or int(dd_align.get("buried_buildings", 99)) != 0 \
+			or int(dd_align.get("buried_roads", 99)) != 0 \
+			or float(bl.get("oldtown_step", 9.0)) > 0.001 \
+			or float(bl.get("dk_max_step", 9.0)) > 0.13:
+		printerr("[SMOKE] FAIL: district detail thin/over budget: ", dd)
+		quit(1)
+		return
+	for tex_key in ["road_sign_atlas", "garage_door"]:
+		var dtex := ProceduralTextures.get_texture(tex_key)
+		if dtex == null or not dtex.get_image().has_mipmaps():
+			printerr("[SMOKE] FAIL: detail texture without mipmaps: ", tex_key)
+			quit(1)
+			return
+	print("[SMOKE] District detail OK: ", dd)
 
 	# Material strength + burning: wood breaks under a ram hit that only
 	# chips concrete, metal roof voxels resist, fire eats the structure.

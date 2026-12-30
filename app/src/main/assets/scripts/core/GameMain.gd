@@ -117,6 +117,9 @@ func _ready() -> void:
 	# Ural foothill belt + forest + TV tower + LEP/private detail,
 	# after districts so their layout/collisions stay untouched.
 	UralLandscapeBuilder.build(_world_root)
+	# District visual detail (markings/curbs/lamps/signs, private
+	# sector, commerce/garages) over the same baked GeoJSON data.
+	DistrictDetailBuilder.build(_world_root)
 	# GeoJSON alignment debug overlay (F9): footprints, road
 	# centrelines, flat-rect bbox, height probes. Off by default.
 	_geo_debug = GeoAlign.build_debug_overlay(_world_root)
