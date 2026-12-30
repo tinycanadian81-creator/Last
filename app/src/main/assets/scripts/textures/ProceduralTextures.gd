@@ -189,7 +189,7 @@ static func make_material(tex_key: String, albedo_tint: Color = Color.WHITE, rou
 	# All procedural textures carry mipmaps (see get_texture/_tex);
 	# anisotropic filtering keeps facades/signs sharp at grazing angles.
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.texture_repeat = 1
+	mat.texture_repeat = true
 	if uv_scale != Vector2.ONE:
 		mat.uv1_scale = Vector3(uv_scale.x, uv_scale.y, 1.0)
 	return mat
