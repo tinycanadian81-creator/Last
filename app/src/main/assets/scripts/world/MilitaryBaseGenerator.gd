@@ -62,6 +62,21 @@ void fragment() {
 }
 """
 
+const SMOKE_SHADER := """
+shader_type spatial;
+render_mode diffuse_lambert, depth_prepass_alpha, cull_disabled;
+varying float phase;
+void vertex() { phase = INSTANCE_CUSTOM.x; }
+void fragment() {
+	float pulse = 0.75 + 0.25 * sin(TIME * 0.7 + phase * 6.2831);
+	vec2 d = UV - vec2(0.5);
+	float fall = smoothstep(0.5, 0.08, length(d));
+	ALBEDO = COLOR.rgb;
+	ALPHA = COLOR.a * fall * pulse;
+	ROUGHNESS = 1.0;
+}
+"""
+
 const BEACON_SHADER := """
 shader_type spatial;
 render_mode diffuse_lambert;
@@ -82,7 +97,9 @@ static func _reset() -> void:
 	stats = {"draw_calls": 0, "instances": 0, "barracks": 0, "tents": 0,
 		"hangars": 0, "towers": 0, "fence_panels": 0, "windows": 0,
 		"lit_windows": 0, "beacons": 0, "crates": 0, "containers": 0,
-		"fuel_tanks": 0, "collisions": 0, "breach": 1}
+		"fuel_tanks": 0, "collisions": 0, "breach": 1, "lived": 0,
+		"benches": 0, "generators": 0, "hedgehogs": 0, "smoke": 0,
+		"sandbag_line": 0, "route_width": 10.0}
 
 static func _put(kind: String, pos: Vector3, scl: Vector3,
 		yaw: float = 0.0, tint: Color = Color.WHITE,
@@ -132,6 +149,7 @@ static func build(parent: Node3D, physics: Node) -> Dictionary:
 	_repair_park(root)
 	_fuel_and_storage()
 	_apocalypse()
+	_lived_in()
 	_finish(root)
 	stats["ground_h"] = GeoAlign.sample_ground_height(SPAWN_POS.x, SPAWN_POS.z)
 	stats["spawn"] = SPAWN_POS
@@ -526,6 +544,265 @@ static func _apocalypse() -> void:
 	_put("helipad", Vector3(HELIPAD_POS.x, 0.10, HELIPAD_POS.z),
 		Vector3(14.0, 0.16, 14.0))
 
+static func _lived_put(kind: String, pos: Vector3, scl: Vector3,
+		yaw: float = 0.0, tint: Color = Color.WHITE,
+		custom: Color = Color(0, 0, 0, 1)) -> void:
+	_put(kind, pos, scl, yaw, tint, custom)
+	stats["lived"] = int(stats["lived"]) + 1
+
+static func _lived_in() -> void:
+	# "Lived-in, recently held/abandoned" layer. Reuses existing
+	# MultiMesh kinds (0 extra draw calls) + one smoke kind. All
+	# clusters stay low and outside the spawn->gate corridor
+	# (|z| < 6.5 for x > -1425) so start view and tank route stay
+	# clear; route_width stays the full 10 m gate corridor.
+	_lived_barracks()
+	_lived_tents()
+	_lived_repair()
+	_lived_defense()
+	_lived_dusk()
+
+static func _bench(p: Vector2, yaw: float) -> void:
+	_lived_put("wood", Vector3(p.x, 0.48, p.y), Vector3(2.0, 0.12, 0.5), yaw)
+	_lived_put("wood", Vector3(p.x, 0.85, p.y - 0.28), Vector3(2.0, 0.5, 0.1), yaw)
+	for sx in [-0.85, 0.85]:
+		_lived_put("steel", Vector3(p.x + sx, 0.24, p.y), Vector3(0.12, 0.48, 0.45), yaw)
+	stats["benches"] = int(stats["benches"]) + 1
+
+static func _generator(p: Vector2, yaw: float) -> void:
+	_lived_put("steel", Vector3(p.x, 0.55, p.y), Vector3(1.7, 1.1, 0.95), yaw,
+		Color(0.36, 0.42, 0.30))
+	_lived_put("concrete", Vector3(p.x, 0.08, p.y), Vector3(2.0, 0.16, 1.3), yaw)
+	_lived_put("steel", Vector3(p.x + 0.6, 1.35, p.y), Vector3(0.14, 0.6, 0.14), yaw)
+	for i in 4: # light exhaust smoke, emission-free alpha puffs
+		_lived_put("smoke", Vector3(p.x + 0.6 + float(i) * 0.35,
+			1.9 + float(i) * 0.55, p.y + float(i) * 0.18),
+			Vector3(0.8 + float(i) * 0.45, 0.8 + float(i) * 0.45, 1.0),
+			float(i) * 0.8, Color(0.55, 0.56, 0.58, 0.30 - float(i) * 0.05),
+			Color(float(i) * 0.23 + p.x * 0.01, 0, 0, 1))
+		stats["smoke"] = int(stats["smoke"]) + 1
+	stats["generators"] = int(stats["generators"]) + 1
+
+static func _hedgehog(p: Vector2, yaw: float) -> void:
+	for a in [0.7, -0.7, 0.0]:
+		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, a)
+		_put_basis("steel", Vector3(p.x, 0.75, p.y),
+			b.scaled(Vector3(0.22, 2.2, 0.22)), Color(0.30, 0.30, 0.28))
+		stats["lived"] = int(stats["lived"]) + 1
+	_collide(p.x, p.y, 0.9, 0.9, 1.5)
+	stats["hedgehogs"] = int(stats["hedgehogs"]) + 1
+
+static func _lived_barracks() -> void:
+	# Entrances of barracks/HQ/checkpoint: benches, urns, crates,
+	# wall cables/ducts, antennas, extra AC, signposts, evacuation
+	# traces (crate trails, dropped bundles, paper scraps).
+	var blocks := [[-1434.0, -58.0, 20.0, 10.0, 3], [-1434.0, -42.0, 20.0, 10.0, 2],
+		[-1436.0, -22.0, 16.0, 10.0, 3], [-1436.0, 20.0, 16.0, 9.0, 2],
+		[-1378.0, -11.0, 7.0, 5.0, 1]]
+	for bi in blocks.size():
+		var b: Array = blocks[bi]
+		var cx := float(b[0]); var cz := float(b[1])
+		var w := float(b[2]); var d := float(b[3]); var fl := int(b[4])
+		var ez := cz + d * 0.5
+		_bench(Vector2(cx - 3.4, ez + 1.7), 0.0)
+		_bench(Vector2(cx + 3.6, ez + 1.7), 0.06)
+		for sx in [-1.6, 1.7]: # urns by the door
+			_lived_put("barrel", Vector3(cx + sx, 0.38, ez + 1.2),
+				Vector3(0.45, 0.76, 0.45), 0.0, Color(0.24, 0.30, 0.22))
+		for i in 3: # crates + dropped bundle: hasty evacuation
+			_lived_put("crate", Vector3(cx - w * 0.32 + float(i) * 1.15,
+				0.45, ez + 1.5), Vector3(0.95, 0.9, 0.95), float(i) * 0.35)
+			stats["crates"] = int(stats["crates"]) + 1
+		_lived_put("cloth", Vector3(cx + 1.2, 0.32, ez + 2.6),
+			Vector3(0.9, 0.6, 0.7), 0.5, Color(0.40, 0.46, 0.32))
+		for i in 5: # paper scraps on the apron
+			_flat("marking", Vector3(cx - 2.0 + float(i) * 1.1, 0.13,
+				ez + 2.2 + float(i % 2) * 0.9), Vector2(0.42, 0.3),
+				float(i) * 0.9, Color(0.88, 0.87, 0.80))
+			stats["lived"] = int(stats["lived"]) + 1
+		# Cable duct along south wall + vertical drops.
+		_lived_put("steel", Vector3(cx, 2.55, ez + 0.14),
+			Vector3(w * 0.9, 0.14, 0.14), 0.0, Color(0.22, 0.22, 0.20))
+		for i in 4:
+			_lived_put("steel", Vector3(cx - w * 0.36 + float(i) * w * 0.24,
+				1.3, ez + 0.14), Vector3(0.12, 2.5, 0.12), 0.0,
+				Color(0.22, 0.22, 0.20))
+		# Roof antennas + extra AC units (uneven, lived-in).
+		var roof_y := float(fl) * 2.9 + 0.45
+		for i in 2:
+			var ax := cx - w * 0.3 + float(i) * w * 0.55
+			_lived_put("steel", Vector3(ax, roof_y + 1.1, cz),
+				Vector3(0.1, 2.2, 0.1))
+			_lived_put("steel", Vector3(ax, roof_y + 1.9, cz),
+				Vector3(1.1, 0.08, 0.08))
+		for i in 3:
+			_lived_put("ac", Vector3(cx - w * 0.3 + float(i) * w * 0.3,
+				1.15 + float((bi + i) % fl) * 2.9, ez + 0.28),
+				Vector3(0.85, 0.6, 0.4))
+		# Direction signpost at each entrance.
+		_lived_put("steel", Vector3(cx + w * 0.42, 1.1, ez + 2.4),
+			Vector3(0.12, 2.2, 0.12))
+		_lived_put("notice", Vector3(cx + w * 0.42, 1.85, ez + 2.47),
+			Vector3(1.15, 0.55, 1.0))
+
+static func _lived_tents() -> void:
+	# Tent town: tarp walkways between rows, woodpiles, generators
+	# with smoke, canisters, bundles, field crates.
+	for i in 3: # tarp canopies between neighbouring tents
+		var tx := -1416.5 + float(i) * 11.0
+		for rz in [24.0, 35.0]:
+			var b := Basis(Vector3.RIGHT, 0.16).scaled(Vector3(4.6, 0.1, 3.4))
+			_put_basis("tent", Vector3(tx, 2.35, rz), b, Color(0.38, 0.44, 0.30))
+			stats["lived"] = int(stats["lived"]) + 1
+			for sx in [-2.0, 2.0]:
+				_lived_put("steel", Vector3(tx + sx, 1.1, rz + 1.5),
+					Vector3(0.1, 2.2, 0.1))
+	for p in [Vector2(-1427.0, 29.5), Vector2(-1405.0, 29.5),
+			Vector2(-1416.0, 40.5)]: # woodpiles by stove tents
+		for r in 3:
+			for i in 4:
+				_lived_put("wood", Vector3(p.x + float(i) * 0.55,
+					0.25 + float(r) * 0.42, p.y), Vector3(0.5, 0.4, 1.6),
+					0.05 * float(i), Color(0.50, 0.38, 0.24))
+	_generator(Vector2(-1430.0, 20.0), 0.2)
+	_generator(Vector2(-1392.0, 40.0), -0.3)
+	for i in 10: # canisters + bundles + field crates along rows
+		var px := -1426.0 + float(i) * 4.3
+		var pz := 20.6 if i % 2 == 0 else 38.8
+		_lived_put("barrel", Vector3(px, 0.32, pz), Vector3(0.42, 0.64, 0.42),
+			0.0, Color(0.34, 0.40, 0.24) if i % 3 else Color(0.55, 0.30, 0.18))
+		_lived_put("cloth", Vector3(px + 0.8, 0.3, pz + 0.5),
+			Vector3(0.85, 0.55, 0.65), float(i) * 0.4, Color(0.42, 0.47, 0.33))
+		if i % 2 == 0:
+			_lived_put("crate", Vector3(px - 0.9, 0.45, pz),
+				Vector3(0.95, 0.9, 0.95), float(i) * 0.25)
+			stats["crates"] = int(stats["crates"]) + 1
+
+static func _lived_repair() -> void:
+	# Repair park: tire/track stacks, pallets, shelving, barrels,
+	# hoses, oil stains and repair traces by ramps and hangars.
+	for p in [Vector2(-1390.0, -38.0), Vector2(-1414.0, -38.0),
+			Vector2(-1382.0, -34.0)]: # tire stacks
+		for i in 4:
+			_lived_put("tire", Vector3(p.x, 0.35 + float(i) * 0.55, p.y),
+				Vector3(0.95, 0.5, 0.95))
+	for i in 8: # track-link rows by the south hangar wall
+		_lived_put("steel", Vector3(-1412.0 + float(i) * 1.05, 0.22, -38.2),
+			Vector3(0.95, 0.42, 0.6), 0.03 * float(i), Color(0.26, 0.26, 0.24))
+	for p in [Vector2(-1396.0, -36.0), Vector2(-1384.0, -40.0),
+			Vector2(-1408.0, -55.0)]: # pallets with crates
+		_lived_put("wood", Vector3(p.x, 0.14, p.y), Vector3(2.4, 0.24, 1.8),
+			0.1, Color(0.55, 0.43, 0.28))
+		for i in 2:
+			_lived_put("crate", Vector3(p.x - 0.6 + float(i) * 1.2, 0.72, p.y),
+				Vector3(0.95, 0.9, 0.95), float(i) * 0.3)
+			stats["crates"] = int(stats["crates"]) + 1
+	for sx in [-1416.0, -1388.0]: # shelving against hangar walls
+		for i in 3:
+			_lived_put("steel", Vector3(sx, 0.5 + float(i) * 0.85, -56.6),
+				Vector3(4.2, 0.12, 0.9), 0.0, Color(0.40, 0.42, 0.40))
+		for i in 4:
+			_lived_put("crate", Vector3(sx - 1.6 + float(i) * 1.05, 1.85, -56.6),
+				Vector3(0.8, 0.75, 0.8), float(i) * 0.2)
+			stats["crates"] = int(stats["crates"]) + 1
+	for i in 7: # barrels, some tipped
+		var tip := i == 5
+		var b := Basis(Vector3.RIGHT, PI * 0.5) if tip else Basis.IDENTITY
+		_put_basis("barrel", Vector3(-1380.0 + float(i) * 0.85,
+			0.32 if tip else 0.5, -44.0), b.scaled(Vector3(0.62, 1.0, 0.62)),
+			Color(0.32, 0.38, 0.26) if i % 2 else Color(0.50, 0.34, 0.20))
+		stats["lived"] = int(stats["lived"]) + 1
+	for i in 6: # hose arcs (flat track-texture segments)
+		_flat("track", Vector3(-1392.0 + float(i) * 1.5, 0.16,
+			-31.5 + sin(float(i) * 0.9) * 1.2), Vector2(1.7, 0.5),
+			0.5 + float(i) * 0.25, Color(0.18, 0.18, 0.17))
+		stats["lived"] = int(stats["lived"]) + 1
+	for p in [Vector2(-1386, -27), Vector2(-1394, -22), Vector2(-1402, -38),
+			Vector2(-1386, -18), Vector2(-1410, -56)]: # oil stains
+		_flat("puddle", Vector3(p.x, 0.155, p.y), Vector2(3.4, 2.2),
+			float(int(p.x) % 4) * 0.5, Color(0.10, 0.10, 0.11))
+		stats["lived"] = int(stats["lived"]) + 1
+	_generator(Vector2(-1378.0, -52.0), 0.0)
+
+static func _lived_defense() -> void:
+	# Defence line + breach: sandbag arcs, hedgehogs, road barriers,
+	# barbed wire, shields, abandoned loot, extra track marks.
+	# Gate corridor |z|<6.5 stays fully open (route_width = 10 m).
+	var bx := (BREACH_X.x + BREACH_X.y) * 0.5
+	var bz := PERIMETER.position.y + PERIMETER.size.y
+	for i in 5: # second sandbag arc inside the breach
+		var a := -0.7 + float(i) * 0.35
+		var px := bx + sin(a) * 13.0
+		var pz := bz - 13.0 - cos(a) * 2.5
+		_lived_put("sandbag", Vector3(px, 0.6, pz), Vector3(4.4, 1.2, 1.05), a)
+		_collide(px, pz, 2.3, 0.6, 1.2)
+		stats["sandbag_line"] = int(stats["sandbag_line"]) + 1
+	for p in [Vector2(bx - 6.5, bz - 7.0), Vector2(bx + 6.5, bz - 7.0),
+			Vector2(-1366.0, -9.0), Vector2(-1366.0, 10.0),
+			Vector2(-1380.0, -8.5), Vector2(-1380.0, 9.5)]:
+		_hedgehog(p, float(int(p.x) % 3) * 0.4)
+	for p in [Vector2(-1376.0, -8.0), Vector2(-1376.0, 9.0),
+			Vector2(bx - 9.0, bz - 10.0), Vector2(bx + 9.0, bz - 10.0)]:
+		_lived_put("concrete", Vector3(p.x, 0.55, p.y), Vector3(3.2, 1.1, 0.85),
+			0.3, Color(0.72, 0.70, 0.66))
+		_lived_put("cloth", Vector3(p.x, 0.95, p.y), Vector3(3.25, 0.28, 0.9),
+			0.3, Color(0.85, 0.42, 0.14))
+		_collide(p.x, p.y, 1.7, 0.55, 1.1)
+	for i in 6: # barbed wire coils (dark net quads on posts)
+		var px := bx - 10.0 + float(i) * 4.0
+		_lived_put("steel", Vector3(px, 0.55, bz - 5.5), Vector3(0.1, 1.1, 0.1))
+		var nb := Basis(Vector3.UP, 0.2) * Basis(Vector3.RIGHT, 0.5)
+		_put_basis("net", Vector3(px + 1.6, 0.75, bz - 5.5),
+			nb.scaled(Vector3(3.4, 1.1, 1.0)), Color(0.20, 0.20, 0.19, 0.9))
+		stats["lived"] = int(stats["lived"]) + 1
+	for p in [Vector2(bx - 4.5, bz - 12.5), Vector2(bx + 4.5, bz - 12.5),
+			Vector2(-1373.0, -7.5), Vector2(-1373.0, 8.5)]: # shields
+		_lived_put("steel", Vector3(p.x, 0.85, p.y), Vector3(2.4, 1.7, 0.14),
+			0.15, Color(0.38, 0.42, 0.34))
+		_collide(p.x, p.y, 1.25, 0.35, 1.7)
+	for i in 6: # abandoned loot by the breach barricade
+		_lived_put("crate", Vector3(bx - 3.0 + float(i % 3) * 1.2, 0.45,
+			bz - 14.5 + float(i / 3) * 1.2), Vector3(0.95, 0.9, 0.95),
+			float(i) * 0.4)
+		stats["crates"] = int(stats["crates"]) + 1
+	_lived_put("cloth", Vector3(bx + 2.8, 0.3, bz - 14.0),
+		Vector3(1.0, 0.55, 0.75), 0.7, Color(0.44, 0.48, 0.34))
+	for i in 6: # more track marks, breach -> tent town
+		_flat("track", Vector3(bx - 2.0 + float(i) * 0.8, 0.165,
+			bz - 16.0 - float(i) * 3.0), Vector2(2.6, 3.4), -0.12)
+		stats["lived"] = int(stats["lived"]) + 1
+
+static func _lived_dusk() -> void:
+	# Uneven dusk life: duty-room / checkpoint / repair-box windows
+	# with varied emission, portable lamps and beacons (emission
+	# only, no new OmniLight), generator smoke is in _generator.
+	var duty := [[-1374.4, 1.8, -11.0, 0.95], [-1374.4, 1.8, -13.2, 0.55],
+		[-1427.9, 1.8, -22.0, 0.8], [-1427.9, 4.7, -25.2, 0.4],
+		[-1427.9, 7.6, -19.0, 0.65], [-1423.9, 1.8, -58.0, 0.5],
+		[-1423.9, 4.7, -42.0, 0.75]]
+	for wpos in duty: # east faces, uneven brightness
+		_lived_put("window", Vector3(float(wpos[0]), float(wpos[1]),
+			float(wpos[2])), Vector3(1.35, 1.5, 1.0), PI * 0.5, Color.WHITE,
+			Color(1.0, float(wpos[3]), 0, 1))
+		stats["windows"] = int(stats["windows"]) + 1
+		stats["lit_windows"] = int(stats["lit_windows"]) + 1
+	for i in 4: # repair box windows, one flickering-bright
+		_lived_put("window", Vector3(-1410.0 + float(i) * 5.5, 5.5, -38.9),
+			Vector3(1.6, 0.9, 1.0), 0.0, Color.WHITE,
+			Color(1.0, 0.9 if i == 1 else 0.35, 0, 1))
+		stats["windows"] = int(stats["windows"]) + 1
+		stats["lit_windows"] = int(stats["lit_windows"]) + 1
+	for p in [Vector2(-1376.0, -7.0), Vector2(-1398.0, 9.0),
+			Vector2(-1417.0, 27.0), Vector2(-1388.0, -36.0),
+			Vector2(-1428.0, -16.0)]: # portable tripod lamps
+		_lived_put("steel", Vector3(p.x, 0.9, p.y), Vector3(0.12, 1.8, 0.12))
+		_lived_put("lamp", Vector3(p.x, 1.95, p.y), Vector3(0.42, 0.3, 0.42))
+	for p in [Vector2(-1430.0, 20.0), Vector2(-1392.0, 40.0)]:
+		_lived_put("beacon", Vector3(p.x, 1.45, p.y), Vector3(0.26, 0.26, 0.26),
+			0.0, Color.WHITE, Color(absf(p.x) * 0.013, 0, 0, 1))
+		stats["beacons"] = int(stats["beacons"]) + 1
+
+
 static func _mat(col: Color, rough: float = 0.88,
 		metal: float = 0.04, emission: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -593,6 +870,7 @@ static func _finish(root: Node3D) -> void:
 		"scorch": ["quad", _mat(Color.WHITE, 0.97), 240.0, false],
 		"track": ["quad", _tex_mat("track_mark", 0.97), 220.0, false],
 		"puddle": ["quad", _mat(Color(0.16, 0.20, 0.26), 0.12, 0.25), 240.0, false],
+		"smoke": ["quad", _shader_mat(SMOKE_SHADER), 200.0, false],
 	}
 	var draw_calls := 0
 	var instances := 0

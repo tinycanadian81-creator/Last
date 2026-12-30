@@ -50,6 +50,10 @@ func _process(_delta: float) -> bool:
 			_cam.look_at(Vector3(-1406, 0, -48))
 		6:
 			_save("Last-base-repair.png")
+			_cam.position = Vector3(-1388, 30, 74)
+			_cam.look_at(Vector3(-1417, 1, 34))
+		7:
+			_save("Last-base-breach.png")
 			var sun: DirectionalLight3D = null
 			for n in root.find_children("*", "DirectionalLight3D", true, false):
 				if (n as DirectionalLight3D).shadow_enabled:
@@ -64,7 +68,7 @@ func _process(_delta: float) -> bool:
 			AtmosphereBuilder.set_wetness(1.0)
 			_cam.position = Vector3(-1352, 30, 52)
 			_cam.look_at(Vector3(-1412, 2, -18))
-		7:
+		8:
 			_save("Last-base-evening.png")
 			print("[BASE-PREVIEW] done")
 			return true

@@ -87,7 +87,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var bs: Dictionary = MilitaryBaseGenerator.stats
-	if int(bs.get("draw_calls", 99)) > 42 or int(bs.get("instances", 0)) < 700 \
+	if int(bs.get("draw_calls", 99)) > 40 or int(bs.get("instances", 0)) < 1100 \
+			or int(bs.get("lived", 0)) < 300 or int(bs.get("benches", 0)) < 8 \
+			or int(bs.get("generators", 0)) < 3 or int(bs.get("hedgehogs", 0)) < 6 \
+			or int(bs.get("smoke", 0)) < 10 or int(bs.get("sandbag_line", 0)) < 5 \
+			or float(bs.get("route_width", 0.0)) < 8.0 \
 			or int(bs.get("barracks", 0)) < 4 or int(bs.get("tents", 0)) < 8 \
 			or int(bs.get("hangars", 0)) < 3 or int(bs.get("towers", 0)) < 5 \
 			or int(bs.get("fence_panels", 0)) < 80 or int(bs.get("windows", 0)) < 80 \
@@ -99,6 +103,9 @@ func _initialize() -> void:
 	var probes: Array[Vector3] = [Vector3(-1406.0, 0.0, 1.0), Vector3(-1386.0, 0.0, 0.0), Vector3(-1366.0, 0.0, 0.0), Vector3(-1372.0, 0.0, 0.0), Vector3(-1393.9, 0.0, -24.7)]
 	for rx in range(-1406, -1359, 4): # spawn -> gate -> highway route
 		probes.append(Vector3(float(rx), 0.0, 0.0))
+		if rx <= -1374: # corridor width inside base (tank r=2.15)
+			probes.append(Vector3(float(rx), 0.0, 3.2))
+			probes.append(Vector3(float(rx), 0.0, -3.2))
 	for probe in probes:
 		var res: Dictionary = phys.resolve_circle(probe, 2.15)
 		if bool(res.get("hit", false)):
