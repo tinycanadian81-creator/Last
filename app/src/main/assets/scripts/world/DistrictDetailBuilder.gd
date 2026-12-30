@@ -274,9 +274,12 @@ static func _private_sector() -> void:
 		var floors := int(b[5])
 		if kind > 1 or floors > 2:
 			continue
-		var centre := Vector2(float(b[0]), float(b[1]))
-		var w := float(b[2]) * 1.3
-		var dep := float(b[3]) * 1.3
+		# Same fitted footprint as the house body (road setback),
+		# otherwise roofs/windows floated over the asphalt edge.
+		var fit := MiassOldTownBuilder.fitted_building(idx - 1, b)
+		var centre: Vector2 = fit["centre"]
+		var w := float(fit["w"])
+		var dep := float(fit["dep"])
 		var yaw := -deg_to_rad(float(b[4]))
 		var h := float(floors) * 3.0
 		var roof_h := clampf(dep * 0.30, 0.7, 1.7)
@@ -302,7 +305,7 @@ static func _private_sector() -> void:
 				_put("house_window", "old_town", _box_xf(
 					Vector3(wp.x, 1.65, wp.y),
 					yaw + (0.0 if s > 0.0 else PI), Vector3.ONE),
-					Color.WHITE, Color(float(cell), 0.85 if lit else 0.0, 0, 1))
+					Color.WHITE, Color(float(cell), 0.42 if lit else 0.0, 0, 1))
 		if _roll(idx, 4, 4) < 0.38:
 			# Front fence with a gate gap at the centre.
 			var fz := dep * 0.5 + 2.0
@@ -574,7 +577,7 @@ static func _finish(group: Node3D) -> int:
 		"sidewalk": [unit, ProceduralTextures.make_material(
 			"sidewalk", Color.WHITE, 0.92), 0.0],
 		"lamp_pole": [pole, _mat(Color.WHITE, 0.7), 260.0],
-		"lamp_head": [unit, _mat(Color(1.0, 0.86, 0.55), 0.4, 1.9), 300.0],
+		"lamp_head": [unit, _mat(Color(1.0, 0.86, 0.55), 0.4, 1.15), 240.0],
 		"lamp_dead": [unit, _mat(Color(0.20, 0.21, 0.22), 0.9), 260.0],
 		"sign_plate": [sign_quad, _shader_mat(SIGN_SHADER,
 			"road_sign_atlas"), 240.0],
@@ -585,7 +588,7 @@ static func _finish(group: Node3D) -> int:
 		"gable_roof": [_gable_mesh(), _gable_mat(), 0.0],
 		"chimney": [unit, _mat(Color.WHITE, 0.9), 220.0],
 		"house_window": [win_quad, PanelkiGenerator._shader_mat(
-			PanelkiGenerator.WINDOW_SHADER, "window_atlas"), 260.0],
+			PanelkiGenerator.WINDOW_SHADER, "window_atlas"), 220.0],
 		"fence": [unit, _mat(Color.WHITE, 0.95), 200.0],
 		"shed": [unit, _mat(Color.WHITE, 0.95), 240.0],
 		"canopy": [unit, _mat(Color.WHITE, 0.8), 300.0],

@@ -141,7 +141,12 @@ static func build(world_root: Node3D, physics: Node, effects: Node, foliage: Nod
 		_build_village_house(group, physics, Vector3(hp[0], 0.0, hp[1]), hp[2], hi)
 	_build_stary_sobor(group, physics, mat_dirt)
 	_build_village_gas(group, physics, mat_dirt)
-	_build_po2_fence(group, physics)
+	# The generated base owns the perimeter now. The old GLB PO-2
+	# fence still ran 2.5 m inside it (x=-1374.5 vs generator
+	# x=-1372) with a different gate gap (-6..8 vs -4.4..5.6):
+	# double stepped fence + dark stretched panel at the exit.
+	if not USE_GENERATED_BASE:
+		_build_po2_fence(group, physics)
 	_build_ural_ridge(group)
 	_build_roadside_houses(group, physics, effects)
 	_scatter_grass(group)
@@ -1039,6 +1044,9 @@ static func _build_guardrails(group: Node3D, physics: Node, x0: float, x1: float
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# Reflectors/beams had no range: red dots sparkled map-wide.
+		mmi.visibility_range_end = 260.0
+		mmi.visibility_range_end_margin = 24.0
 		mmi.custom_aabb = AABB(Vector3(-1500.0, -2.0, -40.0), Vector3(1700.0, 8.0, 80.0))
 		group.add_child(mmi)
 		mmis.append(mmi)

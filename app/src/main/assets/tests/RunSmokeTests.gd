@@ -228,6 +228,16 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[SMOKE] Stary Gorod levels OK: water=", MiassOldTownBuilder.WATER_TOP_Y, " bank=", MiassOldTownBuilder.BANK_TOP_Y, " road/deck=", MiassOldTownBuilder.ROAD_TOP_Y)
+	# Road setback fit: houses must not overlap the asphalt
+	# (was 512/861 rendered footprints on roads before the fit;
+	# residual = centres sitting on a centreline in OSM data).
+	var ot_overlaps := int(oldtown.get_meta("oldtown_road_overlaps", 999))
+	var ot_fitted := int(oldtown.get_meta("oldtown_fitted", 0))
+	if ot_overlaps > 12 or ot_fitted < 300:
+		printerr("[SMOKE] FAIL: Stary Gorod houses on roads: overlaps=", ot_overlaps, " fitted=", ot_fitted)
+		quit(1)
+		return
+	print("[SMOKE] Stary Gorod road setback OK: fitted=", ot_fitted, " residual_overlaps=", ot_overlaps)
 	# Road-network connectivity: junction discs fill every crossing
 	# corner, near-miss dead ends are stitched, and the key route
 	# turnoff -> Sverdlova -> Proletarskaya -> both bridges -> Lenina

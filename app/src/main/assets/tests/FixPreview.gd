@@ -27,6 +27,10 @@ func _initialize() -> void:
 		["Last-fix-destruction.png", Vector3(-427.0, 5.5, -1.0), Vector3(-446.0, 1.0, -21.0)],
 		["Last-fix-quarter.png", Vector3(-60.0, 26.0, 62.0), Vector3(-30.0, 6.0, 22.0)],
 		["Last-fix-fields.png", Vector3(-895.0, 9.0, 44.0), Vector3(-985.0, 0.0, 6.0)],
+		["Last-fix2-exit.png", Vector3(-1348.0, 9.0, 30.0), Vector3(-1376.0, 1.5, -2.0)],
+		["Last-fix2-oldtown.png", Vector3(-600.0, 34.0, 210.0), Vector3(-575.0, 0.0, 130.0)],
+		["Last-fix2-river.png", Vector3(-520.0, 16.0, 235.0), Vector3(-560.0, 0.0, 185.0)],
+		["Last-fix2-evening.png", Vector3(-615.0, 22.0, 95.0), Vector3(-585.0, 1.0, 55.0)],
 	]
 	var want := OS.get_cmdline_user_args()
 	if not want.is_empty():

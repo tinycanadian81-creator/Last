@@ -25,6 +25,70 @@ const ROAD_TOP_Y := 0.19
 const DECK_TOP_Y := 0.19
 const PIER_TOP_Y := 0.07
 const RAIL_THICKNESS := 0.22
+# Road setback: OSM footprints at 0.22 scale sit closer to the
+# centrelines than our drivable road widths (3.4-6 m) allow, and
+# kind<=1 houses were inflated x1.3 on top: 512 of 861 rendered
+# footprints overlapped the asphalt. fitted_building() nudges the
+# centre away from the worst road (<=3 m) and shrinks the footprint
+# (floor 0.55) until the OBB clears road half-width + 0.35 m
+# sidewalk. GeoJSON data itself is untouched.
+const ROAD_SETBACK := 0.35
+static var _fit_cache: Dictionary = {}
+static var fit_stats: Dictionary = {}
+
+static func fitted_building(idx: int, b: Array) -> Dictionary:
+	if _fit_cache.has(idx):
+		return _fit_cache[idx]
+	var centre := Vector2(float(b[0]), float(b[1]))
+	var w := float(b[2])
+	var dep := float(b[3])
+	var a := deg_to_rad(float(b[4]))
+	var u := Vector2(cos(a), sin(a))
+	var v := Vector2(-sin(a), cos(a))
+	var s := 1.0
+	var shift := 0.0
+	var residual := 0.0
+	for iter in 6:
+		var worst_pen := 0.0
+		var worst_dir := Vector2.ZERO
+		var worst_ext := 0.0
+		for r in MiassOldTownData.ROADS:
+			var ra := Vector2(float(r[0]), float(r[1]))
+			var rc := Vector2(float(r[2]), float(r[3]))
+			if absf(ra.x - centre.x) > 50.0 and absf(rc.x - centre.x) > 50.0:
+				continue
+			var ab := rc - ra
+			var t := 0.0
+			if ab.length_squared() > 0.0001:
+				t = clampf((centre - ra).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			var closest := ra + ab * t
+			var away := centre - closest
+			var dist := away.length()
+			if dist < 0.0001:
+				away = Vector2(-ab.y, ab.x).normalized()
+				dist = 0.0
+			else:
+				away /= dist
+			var ext := (absf(u.dot(away)) * w * 0.5
+				+ absf(v.dot(away)) * dep * 0.5) * s
+			var pen := ext - (dist - float(r[4]) * 0.5 - ROAD_SETBACK)
+			if pen > worst_pen:
+				worst_pen = pen
+				worst_dir = away
+				worst_ext = ext
+		residual = worst_pen
+		if worst_pen <= 0.0:
+			break
+		var move := clampf(minf(worst_pen * 0.7, 2.0), 0.0, 3.0 - shift)
+		centre += worst_dir * move
+		shift += move
+		var rem := worst_pen - move
+		if rem > 0.0 and worst_ext > 0.0:
+			s = maxf(0.55, s * (worst_ext - rem) / worst_ext)
+	var out := {"centre": centre, "w": w * s, "dep": dep * s,
+		"scale": s, "shift": shift, "residual": residual}
+	_fit_cache[idx] = out
+	return out
 
 static func build(world_root: Node3D, physics: Node, foliage: Node = null) -> Dictionary:
 	var group := Node3D.new()
@@ -68,12 +132,47 @@ static func build(world_root: Node3D, physics: Node, foliage: Node = null) -> Di
 		"oldtown_trees": tree_positions.size(),
 	}
 
-static func _water_material() -> ShaderMaterial:
-	# Identical living-water shader to MiassCityBuilder._build_river_bridge.
+const WATER_SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_prepass_alpha, cull_disabled;
+uniform float edge_mode : hint_range(0.0, 1.0) = 1.0;
+uniform vec2 uv_scale = vec2(1.0);
+void fragment() {
+	vec2 uv = UV * uv_scale;
+	// UV in metres (river: along/across, pond: world xz).
+	float w1 = sin(uv.x * 0.55 + TIME * 1.35) + sin(uv.y * 0.85 - TIME * 1.8);
+	float w2 = sin((uv.x + uv.y) * 1.7 - TIME * 2.6);
+	float ripple = w1 * 0.32 + w2 * 0.18;
+	// Depth fake: dark channel centre, pale shallows + foam line
+	// at the banks (river only; pond has no across coordinate).
+	float across = clamp(abs(uv.y) / 5.5, 0.0, 1.0);
+	float depth = mix(0.72, 1.0 - across * across, edge_mode);
+	vec3 deep = vec3(0.055, 0.190, 0.270);
+	vec3 shallow = vec3(0.220, 0.420, 0.480);
+	vec3 col = mix(shallow, deep, depth);
+	col += vec3(0.020, 0.030, 0.032) * ripple;
+	float foam = smoothstep(0.90, 0.995, across) * edge_mode
+		* (0.55 + 0.45 * sin(uv.x * 2.3 + TIME * 2.2));
+	col = mix(col, vec3(0.62, 0.68, 0.66), clamp(foam, 0.0, 1.0) * 0.55);
+	ALBEDO = col;
+	ALPHA = mix(0.94, 0.86, depth);
+	ROUGHNESS = 0.16;
+	SPECULAR = 0.65;
+	// Perturbed normal (view space) so sun glints move like water
+	// in both Compatibility and Mobile; amplitude stays small so
+	// no sparkle-dot noise at distance.
+	NORMAL = normalize(NORMAL + vec3(
+		sin(uv.x * 1.9 + TIME * 2.0) * 0.045,
+		cos(uv.y * 2.4 - TIME * 1.7) * 0.045, 0.0));
+}
+"""
+
+static func _water_material(edge_mode: float = 1.0) -> ShaderMaterial:
 	var sh := Shader.new()
-	sh.code = "shader_type spatial; render_mode blend_mix, depth_prepass_alpha, cull_disabled; void fragment(){ float w = sin(UV.x*0.16 + UV.y*0.11 + TIME*1.6)*0.5 + sin(UV.y*0.21 - UV.x*0.07 - TIME*2.2)*0.5; ALBEDO = mix(vec3(0.05,0.16,0.22), vec3(0.16,0.34,0.42), w*0.5+0.5); ALPHA = 0.88; ROUGHNESS = 0.15; SPECULAR = 0.7; }"
+	sh.code = WATER_SHADER
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
+	sm.set_shader_parameter("edge_mode", edge_mode)
 	return sm
 
 static func _build_river_pond(group: Node3D) -> void:
@@ -86,11 +185,14 @@ static func _build_river_pond(group: Node3D) -> void:
 	var pts: Array[Vector2] = []
 	for q in MiassOldTownData.RIVER:
 		pts.append(Vector2(float(q[0]), float(q[1])))
-	var bank_mat := ProceduralTextures.make_material("dirt", Color(0.40, 0.35, 0.26), 0.95)
+	var bank_mat := ProceduralTextures.make_material("dirt", Color(0.58, 0.52, 0.40), 0.95)
 	bank_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_ribbon(group, pts, 1.3, BANK_TOP_Y, bank_mat, -6.8)
-	_add_ribbon(group, pts, 1.3, BANK_TOP_Y, bank_mat, 6.8)
-	_add_ribbon(group, pts, 5.5, WATER_TOP_Y, _water_material(), 0.0)
+	# Sloped banks: inner edge meets the water at WATER_TOP_Y,
+	# outer edge rises to 0.18 (just under road decks 0.19) --
+	# no flat strip floating 0.02 over the water with a hard step.
+	_add_bank_slope(group, pts, -1.0, bank_mat)
+	_add_bank_slope(group, pts, 1.0, bank_mat)
+	_add_ribbon(group, pts, 5.5, WATER_TOP_Y, _water_material(1.0), 0.0)
 	var poly := PackedVector2Array()
 	for q in MiassOldTownData.POND:
 		poly.append(Vector2(float(q[0]), float(q[1])))
@@ -141,6 +243,56 @@ static func _add_ribbon(group: Node3D, pts: Array[Vector2], half_width: float, y
 	mi.custom_aabb = AABB(Vector3(-790.0, -2.0, -90.0), Vector3(380.0, 10.0, 430.0))
 	group.add_child(mi)
 
+static func _add_bank_slope(group: Node3D, pts: Array[Vector2],
+		side_sign: float, mat: Material) -> void:
+	# One sloped strip per bank: offset 5.5 at water level ->
+	# offset 8.1 at 0.18. Same draw-call count as the old flat
+	# bank ribbons.
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var normals := PackedVector3Array()
+	var dist := 0.0
+	for i in pts.size():
+		var dir := Vector2.ZERO
+		if i > 0:
+			dir += (pts[i] - pts[i - 1]).normalized()
+			dist += pts[i].distance_to(pts[i - 1])
+		if i < pts.size() - 1:
+			dir += (pts[i + 1] - pts[i]).normalized()
+		dir = dir.normalized()
+		var side := Vector2(-dir.y, dir.x) * side_sign
+		var inner: Vector2 = pts[i] + side * 5.5
+		var outer: Vector2 = pts[i] + side * 8.1
+		verts.append(Vector3(inner.x, WATER_TOP_Y, inner.y))
+		verts.append(Vector3(outer.x, 0.18, outer.y))
+		uvs.append(Vector2(dist * 0.25, 0.0))
+		uvs.append(Vector2(dist * 0.25, 0.65))
+		var n := Vector3(-side.x * 0.03, 1.0, -side.y * 0.03).normalized()
+		normals.append(n)
+		normals.append(n)
+	var idx := PackedInt32Array()
+	for i in pts.size() - 1:
+		var a := i * 2
+		if side_sign > 0.0:
+			idx.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+		else:
+			idx.append_array([a, a + 2, a + 1, a + 1, a + 2, a + 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 420.0
+	mi.custom_aabb = AABB(Vector3(-790.0, -2.0, -90.0), Vector3(380.0, 10.0, 430.0))
+	group.add_child(mi)
+
 static func _add_water_polygon(group: Node3D, poly: PackedVector2Array, y: float) -> void:
 	var idx := Geometry2D.triangulate_polygon(poly)
 	if idx.is_empty():
@@ -162,7 +314,7 @@ static func _add_water_polygon(group: Node3D, poly: PackedVector2Array, y: float
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = _water_material()
+	mi.material_override = _water_material(0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 420.0
 	mi.custom_aabb = AABB(Vector3(-780.0, -2.0, 150.0), Vector3(380.0, 10.0, 190.0))
@@ -399,7 +551,12 @@ static func _build_roads(group: Node3D) -> Dictionary:
 	for jp in [Vector2(ENTRY_X, 168.0), Vector2(-691.0, 168.0)]:
 		disc_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(4.5, 0.12, 4.5)), Vector3(jp.x, ROAD_TOP_Y - 0.06, jp.y)))
 		junction_patches += 1
-	var dirt_mat := ProceduralTextures.make_material("dirt", Color(0.42, 0.36, 0.28), 0.95)
+	# Shoulder strip reads as sidewalk/verge between asphalt and
+	# the fitted house setbacks (world triplanar, constant scale).
+	var dirt_mat := ProceduralTextures.make_material("sidewalk", Color(0.60, 0.59, 0.56), 0.95)
+	dirt_mat.uv1_triplanar = true
+	dirt_mat.uv1_world_triplanar = true
+	dirt_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
 	_make_mm(shoulder_xf, dirt_mat, group, false)
 	var road_mat := StandardMaterial3D.new()
 	road_mat.albedo_texture = load("res://textures/road_asphalt.png")
@@ -450,16 +607,23 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 	var roof_buckets := {0: [], 1: [], 2: []}
 	var trim_xf: Array = [] # plinth + eave fascia (AO grounding)
 	var idx := 0
+	var road_overlaps := 0
+	var fitted_count := 0
 	for b in MiassOldTownData.BUILDINGS:
-		var cx := float(b[0]); var cz := float(b[1])
-		var w := float(b[2]); var dep := float(b[3])
+		# Fitted footprint: setback from the road graph (see
+		# fitted_building); no more x1.3 inflation onto asphalt.
+		var fit := fitted_building(idx, b)
+		var centre: Vector2 = fit["centre"]
+		var cx := centre.x; var cz := centre.y
+		var w := float(fit["w"]); var dep := float(fit["dep"])
+		if float(fit["scale"]) < 0.999 or float(fit["shift"]) > 0.01:
+			fitted_count += 1
+		if float(fit["residual"]) > 0.40:
+			road_overlaps += 1
 		var yaw := -deg_to_rad(float(b[4]))
 		var floors := int(b[5])
 		var kind := int(b[6]) % 10
 		var h := float(floors) * 3.0
-		if kind <= 1:
-			w *= 1.3
-			dep *= 1.3
 		var bucket_key := kind
 		if kind == 1 and idx % 2 == 1:
 			bucket_key = 4 # alternate red/ochre brick
@@ -482,12 +646,14 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 		trim_xf.append(Transform3D(
 			Basis(Vector3.UP, yaw).scaled(Vector3(w + 0.30, 0.22, dep + 0.30)),
 			Vector3(cx, h - 0.06, cz)))
-		if physics != null and int(b[6]) < 10:
-			# AABB of the oriented footprint, shrunk a little so narrow
+		if physics != null and int(b[6]) < 10 and float(fit["residual"]) <= 0.40:
+			# AABB of the fitted footprint, shrunk so narrow
 			# old-town streets stay passable for BTR/T-72/BMP-2.
+			# Residual houses (centre on a centreline) render but
+			# never block the road, like kind+10.
 			var ca := absf(cos(yaw)); var sa := absf(sin(yaw))
-			var hw := (float(b[2]) * ca + float(b[3]) * sa) * 0.5 * 0.92
-			var hd := (float(b[2]) * sa + float(b[3]) * ca) * 0.5 * 0.92
+			var hw := (w * ca + dep * sa) * 0.5 * 0.80
+			var hd := (w * sa + dep * ca) * 0.5 * 0.80
 			physics.register_box(cx, cz, hw, hd, h)
 		idx += 1
 	for key in buckets:
@@ -517,6 +683,9 @@ static func _build_buildings(group: Node3D, physics: Node) -> void:
 		trim_mat.albedo_color = Color(0.30, 0.28, 0.25)
 		trim_mat.roughness = 0.95
 		_make_mm(trim_xf, trim_mat, group, false)
+	fit_stats = {"fitted": fitted_count, "road_overlaps": road_overlaps}
+	group.set_meta("oldtown_road_overlaps", road_overlaps)
+	group.set_meta("oldtown_fitted", fitted_count)
 
 static func _make_mm(xforms: Array, mat: Material, parent: Node3D, shadow: bool) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
